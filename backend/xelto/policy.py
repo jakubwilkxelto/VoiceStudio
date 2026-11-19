@@ -96,8 +96,8 @@ RULES: list[tuple[str, str, RouteClass]] = [
     (_ANY, "/watermark/settings", A),
 
     # ── Shared catalogues: everyone reads and imports, the admin curates.
-    (_WRITE, "/gallery/voices/*/to-profile", U),
-    (_WRITE, "/gallery/voices/*/save-as-profile", U),
+    # Saving a gallery voice as a profile fetches remote audio onto the
+    # server; upstream keeps it admin-only (v0.5.8), and so does the catch-all.
     ("GET", "/gallery/*", U),
     (_ANY, "/gallery/*", A),
     ("PUT", "/archetypes/previews", A),
@@ -121,6 +121,7 @@ RULES: list[tuple[str, str, RouteClass]] = [
         "/projects*", "/project-bundles*", "/glossary*", "/export/*", "/batch/*",
         "/audiobook*", "/longform/*", "/stories/*", "/personas*", "/dictation/*",
         "/tasks/*", "/jobs*", "/tools/*", "/watermark/*", "/v1/*", "/ws/*",
+        "/api/sfx/*",
     )),
 ]
 

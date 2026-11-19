@@ -100,6 +100,23 @@ def test_admin_passes_upstream_admin_gates(admin):
     assert admin.post("/pronunciation", headers=CSRF).status_code == 200
 
 
+def test_user_writes_own_content_past_upstreams_admin_write_gate(alice):
+    """v0.5.8 made content writes admin-only for consumers; users own their data here."""
+    assert alice.get("/projects").status_code == 200
+    res = alice.post("/projects", headers=CSRF)
+    assert res.status_code == 200
+    assert res.json() == {"sub": "sub-alice", "client": USER_PEER}
+    assert alice.post("/projects").status_code == 403  # the gate's CSRF check still applies
+
+
+def test_admin_write_gate_keeps_non_user_routes_admin_only(alice, admin):
+    path = "/gallery/voices/v1/to-profile"
+    res = alice.post(path, headers=CSRF)
+    assert res.status_code == 403
+    assert res.json() == {"detail": "admin role required"}
+    assert admin.post(path, headers=CSRF).status_code == 200
+
+
 # Browsers send no Origin on a same-origin GET; Sec-Fetch-Site is their proof.
 SAME_ORIGIN_GET = {"x-voicestudio-csrf": "1", "sec-fetch-site": "same-origin"}
 MODELS = "/api/settings/llm-providers/google-ai/models"

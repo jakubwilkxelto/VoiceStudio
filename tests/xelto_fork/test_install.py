@@ -23,6 +23,7 @@ def test_flag_off_changes_nothing(monkeypatch, keep_init_db):
     install(app)
 
     assert app.user_middleware == before
+    assert app.dependency_overrides == {}
     assert db_module.init_db is original_init_db
     conn = db_module.get_db()
     try:
@@ -36,6 +37,12 @@ def test_flag_off_changes_nothing(monkeypatch, keep_init_db):
 def test_gate_sits_directly_inside_cors(gated_app):
     classes = [m.cls for m in gated_app.user_middleware]
     assert classes == [_Marker, CORSMiddleware, XeltoMultiUserMiddleware]
+
+
+def test_upstream_admin_write_gate_is_overridden(gated_app):
+    from api.dependencies import require_consumer_reads_admin_writes
+
+    assert require_consumer_reads_admin_writes in gated_app.dependency_overrides
 
 
 def test_users_get_a_synthetic_trusted_network(gated_app):

@@ -6,6 +6,7 @@ import logging
 import os
 
 from starlette.middleware import Middleware
+from starlette.requests import Request
 from starlette.middleware.cors import CORSMiddleware
 
 from xelto.config import USER_PEER_NETWORK, ConfigError, Settings, load_settings, multiuser_enabled
@@ -31,6 +32,7 @@ def install(app, *, oidc_transport=None) -> None:
 
     file_guard.configured_mode = settings.files_mode
     _insert_middleware(app, settings, oidc_transport)
+    _relax_owner_writes(app)
     _chain_migrations_after_init_db()
     _build_as_system()
     _scope_data()
@@ -75,6 +77,37 @@ def _insert_middleware(app, settings: Settings, oidc_transport) -> None:
     stack = app.user_middleware
     cors = next((i for i, m in enumerate(stack) if m.cls is CORSMiddleware), None)
     stack.insert(0 if cors is None else cors + 1, entry)
+
+
+def _relax_owner_writes(app) -> None:
+    """Let users write their own content past upstream's admin-write gate.
+
+    Since v0.5.8 upstream guards content routers (profiles, projects, glossary,
+    batch, audiobook, ...) with ``require_consumer_reads_admin_writes``: a
+    consumer — a PIN-paired phone on one shared installation — may read and run
+    generations, but every other write is admin-only. Here every user owns
+    isolated data, so on routes this policy classes USER the gate admits the
+    user as a consumer. The gate in ``middleware.py`` already applied the route
+    policy, CSRF and the per-user ownership checks. Every other class keeps
+    upstream's own check.
+    """
+    from api.dependencies import require_consumer, require_consumer_reads_admin_writes
+
+    from xelto.policy import RouteClass, classify
+
+    async def consumer_reads_user_writes(request: Request) -> None:
+        route = request.scope.get("route")
+        template = getattr(route, "path", None)
+        method = request.method.upper()
+        if template is not None:
+            route_class, _ = classify("GET" if method == "HEAD" else method, template)
+            if route_class is RouteClass.USER:
+                require_consumer(request)
+                return
+        await require_consumer_reads_admin_writes(request)
+
+    consumer_reads_user_writes.__xelto_wrapped__ = True
+    app.dependency_overrides[require_consumer_reads_admin_writes] = consumer_reads_user_writes
 
 
 def _chain_migrations_after_init_db() -> None:

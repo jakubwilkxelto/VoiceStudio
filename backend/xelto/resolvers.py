@@ -17,11 +17,16 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Callable
 
 from xelto import file_guard, hooks, resources, store
 from xelto.identity import Identity
 from xelto.policy import Owner
+
+# Upstream's /audio encode routes (generation.py) and the render ids they encode.
+_ENCODE_TEMPLATES = ("/audio/{audio_id}.mp3", "/audio/{audio_id}.ogg", "/audio/{audio_id}.opus")
+_RENDER_ID = re.compile(r"[0-9a-f]{8}")
 
 
 def _param(params: dict, *names: str) -> str:
@@ -114,8 +119,17 @@ def _bundle(params: dict, identity: Identity, _mode: str, _template: str) -> boo
 
 def file_key(template: str, params: dict) -> str | None:
     """The served file a ``/audio``, ``/voice_audio`` or ``/preview`` request names."""
-    if template in ("/audio/{audio_id}.ogg", "/audio/{audio_id}.opus", "/audio/{audio_id}/quality"):
+    if template == "/audio/{audio_id}/quality":
         return resources.file_key("audio", _param(params, "audio_id") + ".wav")
+    if template in _ENCODE_TEMPLATES:
+        # Upstream's encode routes shadow the /audio mount for every name with
+        # these extensions: an 8-hex render id is encoded from <id>.wav, any
+        # other name (audiobook_<job>.mp3) is served from the mount as is
+        # (upstream #4071; v0.5.8 still answers those with 404).
+        audio_id = _param(params, "audio_id")
+        if _RENDER_ID.fullmatch(audio_id):
+            return resources.file_key("audio", audio_id + ".wav")
+        return resources.file_key("audio", f"{audio_id}.{template.rsplit('.', 1)[1]}")
     if template == "/preview/{filename}":
         return resources.file_key("preview", _param(params, "filename"))
     if template in ("/audio/*", "/voice_audio/*"):

@@ -6,12 +6,17 @@ import sqlite3
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from fastapi import Depends, FastAPI, Request, WebSocket
+from fastapi import APIRouter, Depends, FastAPI, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
 
 import core.db as db_module
-from api.dependencies import require_admin, require_admin_action, require_consumer
+from api.dependencies import (
+    require_admin,
+    require_admin_action,
+    require_consumer,
+    require_consumer_reads_admin_writes,
+)
 from xelto import install, migrate
 from xelto.identity import Identity, current_identity
 
@@ -76,6 +81,24 @@ def build_app() -> FastAPI:
     @app.post("/profiles", dependencies=[Depends(require_consumer)])
     def create_profile(request: Request):
         return who(request)
+
+    # Upstream's content-router gate (v0.5.8): consumers read, admins write.
+    # /projects is USER in the policy, the gallery import is ADMIN.
+    content = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
+
+    @content.get("/projects")
+    def projects(request: Request):
+        return who(request)
+
+    @content.post("/projects")
+    def create_project(request: Request):
+        return who(request)
+
+    @content.post("/gallery/voices/{voice_id}/to-profile")
+    def gallery_to_profile(voice_id: str, request: Request):
+        return who(request)
+
+    app.include_router(content)
 
     @app.get("/engines")
     def engines(request: Request):

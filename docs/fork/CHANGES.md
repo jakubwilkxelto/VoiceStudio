@@ -5,6 +5,18 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Upstream v0.5.8 w `dev` (pierwszy sync przez `xelto-upstream-sync`). Dostosowanie
+  trybu multiuser:
+  - v0.5.8 robi zapisy w routerach treści (profile, projekty, glosariusz,
+    batch, audiobook, dubbing…) tylko dla admina; bez poprawki zwykły user nie
+    utworzyłby projektu ani profilu. Brama forka przepuszcza userów na trasach
+    klasy USER (`docs/fork/multiuser.md` → *Polityka tras*);
+  - zapis głosu z galerii jako profil: tylko admin (jak upstream);
+  - efekty dźwiękowe (`/api/sfx/*`): dla każdego zalogowanego;
+  - eksport MP3 nagrania (`/audio/{id}.mp3`, nowe w v0.5.8) dawał 404 także
+    właścicielowi; brama sprawdza teraz właściwy plik;
+  - znany błąd v0.5.8 (cały upstream): pobranie audiobooka w MP3 daje 404,
+    poprawione w upstreamie po v0.5.8 (#4071), wejdzie z kolejnym stable.
 - Docker multiuser: zapisane klucze LLM i token HF przestawały działać po
   każdym odtworzeniu kontenera (np. `up --build`). Obraz ma pusty
   `/etc/machine-id`, więc klucz szyfrowania brał się z losowej nazwy hosta;

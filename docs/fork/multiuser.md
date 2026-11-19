@@ -208,6 +208,14 @@ uruchomionym wcześniej:
   | DISABLED | udostępnianie LAN/Tailscale, cloud sync, `/system/set-env`, trasy tylko desktopowe |
 
   Klasa to górna granica: bramki upstreamu działają dalej i mogą odmówić więcej.
+  Wyjątek od v0.5.8: routery treści (`profiles`, `projects`, `glossary`, `batch`,
+  `audiobook`, `dub_*`, `sfx`…) mają bramkę `require_consumer_reads_admin_writes`
+  (konsument czyta i generuje, zapisy tylko admin). Upstream ma jedną wspólną
+  instalację, a u nas każdy user ma własne dane, więc `install()` podmienia tę
+  bramkę (`app.dependency_overrides`): na trasach klasy USER user przechodzi jako
+  konsument, na pozostałych działa oryginał upstreamu. Zapis głosu z galerii
+  jako profil (`/gallery/voices/*/to-profile`, `save-as-profile`) jest od v0.5.8
+  ADMIN, jak w upstreamie; `/api/sfx/*` to USER.
 - **Strażnicy merge'y**:
   - `test_policy_completeness.py`: każda nowa trasa upstreamu musi zostać sklasyfikowana;
   - `test_policy_vs_upstream_gates.py`: czyta z AST bramki upstreamu
@@ -309,7 +317,10 @@ Bez nowych haków w upstreamie: wszystko robi brama i podmiana atrybutów moduł
 
   Odmowa to zawsze 404, żeby nie zdradzać, że zasób istnieje.
 - **Pliki** (`file_guard.py`) — dotyczy `/audio/*`, `/voice_audio/*`,
-  `/audio/{id}.ogg|.opus|/quality` i `/preview/{plik}`. Plik jest serwowany, gdy:
+  `/audio/{id}.mp3|.ogg|.opus|/quality` i `/preview/{plik}`. Trasy kodowania
+  (`.mp3|.ogg|.opus`) dla 8-znakowego id hex sprawdzają właściciela `<id>.wav`,
+  a dla każdej innej nazwy (np. `audiobook_<job>.mp3`) samego pliku.
+  Plik jest serwowany, gdy:
   1. leży we wspólnym poddrzewie `/audio` (`voice_gallery/`,
      `archetype_previews/`, `marketplace/`);
   2. należy do wołającego według rejestru `xelto_file_owner`:
