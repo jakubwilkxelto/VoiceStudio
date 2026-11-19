@@ -37,7 +37,7 @@
     <a href="https://github.com/debpalash/Opal?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/opal-dark.svg" /><img src="../../docs/sponsors/opal.svg" alt="Opal" height="32" align="middle" /></picture></a>
     <a href="https://github.com/velixio/supermetry?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/supermetry-dark.svg" /><img src="../../docs/sponsors/supermetry.svg" alt="Supermetry" height="32" align="middle" /></picture></a>
       ·   <sub>Özel sponsor</sub> 
-    <a href="https://app.spicrawl.com/signup?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
+    <a href="https://spicrawl.com?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
   </p>
 </div>
 
@@ -149,6 +149,8 @@ Yukarıdakilerin tümü ücretsizdir, kendi donanımınızda çalışır ve hesa
 
 Sisteminizi seçin, ardından kurulum yöntemini genişletin.
 
+Yerel GGUF motorları AMD, Intel ve NVIDIA GPU’larda motora özgü Vulkan hızlandırmasını da destekler ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF, Windows ve Linux üzerinde GPU’yu ve model boyutunu otomatik seçer. Gizli bir denetim takılırsa Vulkan algılama yerel bir özetle yeniden dener; Windows ve Linux masaüstü derlemeleri Vulkan modülü olmadan sessizce dağıtılmak yerine başarısız olur.
+
 <a id="install-macos"></a>
 
 <details>
@@ -204,6 +206,8 @@ Uygulama kullanıcı arayüzü Intel'de çalışır; başka bir bilgisayardaki V
 
 <details>
 <summary><img src="../../docs/assets/platforms/windows.svg" alt="" width="20" height="20" /> <strong>Windows</strong> · PowerShell · EXE</summary>
+
+Deneysel [Windows ROCm kurulumu](../../docs/install/windows-rocm.md), `gfx1030`, `gfx1031` veya `gfx1032` hedefli belirli RDNA 2 RX 6000 GPU’ları destekler; RX 6500 XT (`gfx1034`) kapsam dışındadır. Sürümü ayrıca sabitlenen CTranslate2 derlemesi, RX 6700 XT üzerinde transkripsiyon için yerel `gfx1031` çekirdekleri içerir; kurulum GPU çekirdeklerinin gerçekten çalıştığını doğrular. RX 6700 XT testleri, yerel Torch konuşma üretimini ve PyTorch Whisper’ı da kapsar. ROCm 10 üzerinde faster-whisper, güvenli CPU seçimi ve CPU’ya geri dönüş için ayrı bir çıkarım süreci kullanır. Diğer kartlar ve iş yükleri kılavuzdaki doğrulama sınırlarına tabidir. Performans ön ayarları, değiştirilen motor seçimlerinin çalışma zamanı hazırlığını kaydetmeden önce çevrimdışı bir alt süreçte doğrular ve kurulu bir çalışma zamanı başarısız olursa geri dönüş seçeneğini korur.
 
 <blockquote>
 
@@ -497,9 +501,9 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | Kurulum yardımı | [Sorun giderme](../../docs/install/troubleshooting.md) · [Model indirmeleri](../../docs/downloading-models.md) |
 | Kılavuzlar | [Birden fazla konuşmacıyla dublaj](../../docs/dubbing/multi-speaker-guide.md) · [Duygulu konuşma](../../docs/expressive-speech.md) · [Dublajları dışa aktarma](../../docs/dubbing/export.md) |
 | Modeller ve kalite | [Motor kılavuzları](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [Karşılaştırmalar](../../docs/benchmarks.md) |
-| Entegrasyonlar | [Yerel API](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Örnekler](../../examples/README.md) |
+| Entegrasyonlar | [CLI](../../docs/install/script.md#terminal-command) · [Yerel API](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Örnekler](../../examples/README.md) |
 | Telefon uygulamaları | [iOS ve Android](../../docs/mobile.md) |
-| Geliştirme | [Katkıda bulunuyor](../../.github/CONTRIBUTING.md) ([CLA'yı imzalayın](../../.github/CONTRIBUTING.md#contribution-licensing) ilk PR'ınızdan önce) · [Değişiklik günlüğü](../../CHANGELOG.md) |
+| Geliştirme | [Katkıda bulunuyor](../../.github/CONTRIBUTING.md) ([CLA'yı imzalayın](../../.github/CONTRIBUTING.md#contribution-licensing) ilk PR'ınızdan önce) · [Değişiklik günlüğü](../../CHANGELOG.md) · [Kod imzalama politikası](../code-signing-policy.md) |
 
 Ajan becerileri: `npx skills add debpalash/VoiceStudio` (ses çalışmaları için **voicestudio**, depo bakımı için **voicestudio-maintainer**).
 

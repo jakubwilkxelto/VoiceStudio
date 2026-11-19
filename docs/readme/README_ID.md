@@ -37,7 +37,7 @@
     <a href="https://github.com/debpalash/Opal?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/opal-dark.svg" /><img src="../../docs/sponsors/opal.svg" alt="Opal" height="32" align="middle" /></picture></a>
     <a href="https://github.com/velixio/supermetry?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/supermetry-dark.svg" /><img src="../../docs/sponsors/supermetry.svg" alt="Supermetry" height="32" align="middle" /></picture></a>
       ·   <sub>Sponsor khusus</sub> 
-    <a href="https://app.spicrawl.com/signup?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
+    <a href="https://spicrawl.com?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
   </p>
 </div>
 
@@ -149,6 +149,8 @@ Semua yang di atas gratis, berjalan di perangkat keras Anda sendiri, dan tidak m
 
 Pilih sistem Anda, lalu perluas metode instalasi.
 
+Mesin GGUF native juga mendukung akselerasi Vulkan khusus mesin pada GPU AMD, Intel, dan NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF memilih GPU dan ukuran model secara otomatis di Windows dan Linux. Jika pemeriksaan tersembunyi macet, deteksi Vulkan mencoba lagi dengan ringkasan native; build desktop Windows dan Linux gagal alih-alih diam-diam dikirim tanpa modul Vulkan.
+
 <a id="install-macos"></a>
 
 <details>
@@ -204,6 +206,8 @@ UI aplikasi berjalan pada Intel; sambungkan ke backend VoiceStudio di komputer l
 
 <details>
 <summary><img src="../../docs/assets/platforms/windows.svg" alt="" width="20" height="20" /> <strong>Windows</strong> · PowerShell · EXE</summary>
+
+[Penyiapan Windows ROCm](../../docs/install/windows-rocm.md) eksperimental mendukung GPU RDNA 2 RX 6000 tertentu dengan target `gfx1030`, `gfx1031`, atau `gfx1032`; RX 6500 XT (`gfx1034`) tidak termasuk. Build CTranslate2 yang versinya dikunci secara terpisah menyertakan kernel asli `gfx1031` untuk transkripsi RX 6700 XT; penyiapan memeriksa eksekusi kernel GPU yang sebenarnya. Pengujian RX 6700 XT juga mencakup pembuatan suara Torch asli dan PyTorch Whisper. Pada ROCm 10, faster-whisper memakai proses inferensi terpisah agar pemilihan CPU dan peralihan ke CPU tetap aman. Kartu dan beban kerja lain tetap mengikuti batas validasi dalam panduan. Preset performa memvalidasi perubahan pilihan mesin dalam proses anak offline sebelum menyimpannya, dengan mempertahankan pilihan cadangan jika runtime yang terpasang gagal.
 
 <blockquote>
 
@@ -497,9 +501,9 @@ Mengupgrade dari 0.5.3 atau lebih lama (aplikasi Tauri)? [Instal aplikasi baru s
 | Bantuan pengaturan | [Pemecahan Masalah](../../docs/install/troubleshooting.md) · [Unduhan model](../../docs/downloading-models.md) |
 | Panduan | [Sulih suara multi-pembicara](../../docs/dubbing/multi-speaker-guide.md) · [Ucapan ekspresif](../../docs/expressive-speech.md) · [Mengekspor sulih suara](../../docs/dubbing/export.md) |
 | Model & kualitas | [Panduan mesin](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [Tolok ukur](../../docs/benchmarks.md) |
-| Integrasi | [API Lokal](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Contoh](../../examples/README.md) |
+| Integrasi | [CLI](../../docs/install/script.md#terminal-command) · [API Lokal](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Contoh](../../examples/README.md) |
 | Aplikasi telepon | [iOS dan Android](../../docs/mobile.md) |
-| Perkembangan | [Berkontribusi](../../.github/CONTRIBUTING.md) ([menandatangani CLA](../../.github/CONTRIBUTING.md#contribution-licensing) sebelum PR pertama Anda) · [Changelog](../../CHANGELOG.md) |
+| Perkembangan | [Berkontribusi](../../.github/CONTRIBUTING.md) ([menandatangani CLA](../../.github/CONTRIBUTING.md#contribution-licensing) sebelum PR pertama Anda) · [Changelog](../../CHANGELOG.md) · [Kebijakan penandatanganan kode](../code-signing-policy.md) |
 
 Skill agen: `npx skills add debpalash/VoiceStudio` (**voicestudio** untuk pekerjaan audio, **voicestudio-maintainer** untuk repositori).
 

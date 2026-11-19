@@ -37,7 +37,7 @@
     <a href="https://github.com/debpalash/Opal?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/opal-dark.svg" /><img src="../../docs/sponsors/opal.svg" alt="Opal" height="32" align="middle" /></picture></a>
     <a href="https://github.com/velixio/supermetry?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/supermetry-dark.svg" /><img src="../../docs/sponsors/supermetry.svg" alt="Supermetry" height="32" align="middle" /></picture></a>
       ·   <sub>Спеціальний спонсор</sub> 
-    <a href="https://app.spicrawl.com/signup?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
+    <a href="https://spicrawl.com?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
   </p>
 </div>
 
@@ -149,6 +149,8 @@
 
 Виберіть свою систему, а потім розгорніть спосіб встановлення.
 
+Нативні рушії GGUF також підтримують власне прискорення Vulkan на GPU AMD, Intel і NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF автоматично вибирає GPU та розмір моделі у Windows і Linux. Якщо прихована перевірка зависає, виявлення Vulkan повторює спробу з нативним зведенням; настільні збірки для Windows і Linux завершуються помилкою замість непомітного випуску без модуля Vulkan.
+
 <a id="install-macos"></a>
 
 <details>
@@ -204,6 +206,8 @@ curl -fsSL https://voicestudio.sh/install | sh
 
 <details>
 <summary><img src="../../docs/assets/platforms/windows.svg" alt="" width="20" height="20" /> <strong>Windows</strong> · PowerShell · EXE</summary>
+
+Експериментальне [налаштування Windows ROCm](../../docs/install/windows-rocm.md) підтримує окремі GPU RDNA 2 RX 6000 з цільовими архітектурами `gfx1030`, `gfx1031` або `gfx1032`; RX 6500 XT (`gfx1034`) не підтримується. Окремо закріплена збірка CTranslate2 містить нативні ядра `gfx1031` для транскрипції на RX 6700 XT; налаштування перевіряє їхнє фактичне виконання на GPU. Тести RX 6700 XT також охоплюють нативне генерування мовлення Torch і PyTorch Whisper. У ROCm 10 faster-whisper використовує окремий процес інференсу для безпечного вибору CPU та повернення до нього в разі збою. Для інших карт і навантажень діють обмеження перевірки з посібника. Профілі продуктивності перевіряють змінений вибір рушіїв в автономному дочірньому процесі перед збереженням, залишаючи запасний варіант, якщо встановлене середовище виконання не працює.
 
 <blockquote>
 
@@ -497,9 +501,9 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | Довідка з налаштування | [Усунення несправностей](../../docs/install/troubleshooting.md) · [Завантаження моделі](../../docs/downloading-models.md) |
 | Посібники | [Дубляж із кількома мовцями](../../docs/dubbing/multi-speaker-guide.md) · [Виразне мовлення](../../docs/expressive-speech.md) · [Експорт дубляжу](../../docs/dubbing/export.md) |
 | Моделі та якість | [Посібники рушіїв](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [Порівняльні тести](../../docs/benchmarks.md) |
-| Інтеграції | [Локальний API](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Приклади](../../examples/README.md) |
+| Інтеграції | [CLI](../../docs/install/script.md#terminal-command) · [Локальний API](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Приклади](../../examples/README.md) |
 | Програми для телефону | [iOS та Android](../../docs/mobile.md) |
-| Розробка | [Участь у розробці](../../.github/CONTRIBUTING.md) ([підпишіть CLA](../../.github/CONTRIBUTING.md#contribution-licensing) перед першим PR) · [Журнал змін](../../CHANGELOG.md) |
+| Розробка | [Участь у розробці](../../.github/CONTRIBUTING.md) ([підпишіть CLA](../../.github/CONTRIBUTING.md#contribution-licensing) перед першим PR) · [Журнал змін](../../CHANGELOG.md) · [Політика підпису коду](../code-signing-policy.md) |
 
 Навички агентів: `npx skills add debpalash/VoiceStudio` (**voicestudio** для роботи зі звуком, **voicestudio-maintainer** для репозиторію).
 

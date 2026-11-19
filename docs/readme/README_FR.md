@@ -37,7 +37,7 @@
     <a href="https://github.com/debpalash/Opal?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/opal-dark.svg" /><img src="../../docs/sponsors/opal.svg" alt="Opal" height="32" align="middle" /></picture></a>
     <a href="https://github.com/velixio/supermetry?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/supermetry-dark.svg" /><img src="../../docs/sponsors/supermetry.svg" alt="Supermetry" height="32" align="middle" /></picture></a>
       ·   <sub>Commanditaire spécial</sub> 
-    <a href="https://app.spicrawl.com/signup?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
+    <a href="https://spicrawl.com?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
   </p>
 </div>
 
@@ -149,6 +149,8 @@ Tout ce qui précède est gratuit, tourne sur ton propre matériel et ne demande
 
 Choisissez votre système, puis développez une méthode d'installation.
 
+Les moteurs GGUF natifs prennent aussi en charge une accélération Vulkan propre à chaque moteur sur les GPU AMD, Intel et NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF choisit automatiquement le GPU et la taille du modèle sous Windows et Linux. Si une vérification masquée se bloque, la détection Vulkan réessaie avec un résumé natif ; les compilations de bureau Windows et Linux échouent plutôt que de livrer silencieusement une version sans module Vulkan.
+
 <a id="install-macos"></a>
 
 <details>
@@ -204,6 +206,8 @@ L'interface utilisateur de l'application fonctionne sur Intel ; connectez-le à
 
 <details>
 <summary><img src="../../docs/assets/platforms/windows.svg" alt="" width="20" height="20" /> <strong>Windows</strong> · PowerShell · EXE</summary>
+
+La [configuration expérimentale Windows ROCm](../../docs/install/windows-rocm.md) prend en charge certains GPU RDNA 2 RX 6000 ciblant `gfx1030`, `gfx1031` ou `gfx1032` ; la RX 6500 XT (`gfx1034`) est exclue. La version de CTranslate2 épinglée séparément inclut des noyaux natifs `gfx1031` pour la transcription sur RX 6700 XT ; la configuration vérifie leur exécution réelle sur le GPU. Les tests de la RX 6700 XT couvrent aussi la génération vocale native avec Torch et PyTorch Whisper. Sous ROCm 10, faster-whisper utilise un processus d’inférence séparé pour sélectionner le CPU ou s’y replier sans risque. Les autres cartes et charges de travail restent soumises aux limites de validation du guide. Les préréglages de performances vérifient les changements de moteur dans un processus enfant hors ligne avant de les enregistrer, en conservant le repli si un environnement installé échoue.
 
 <blockquote>
 
@@ -497,9 +501,9 @@ Vous effectuez une mise à niveau à partir de la version 0.5.3 ou antérieure (
 | Aide à la configuration | [Dépannage](../../docs/install/troubleshooting.md) · [Téléchargements de modèles](../../docs/downloading-models.md) |
 | Guides | [Doublage avec plusieurs locuteurs](../../docs/dubbing/multi-speaker-guide.md) · [Voix expressive](../../docs/expressive-speech.md) · [Exporter les doublages](../../docs/dubbing/export.md) |
 | Modèles & qualité | [Guides du moteur](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [Benchmarks](../../docs/benchmarks.md) |
-| Intégrations | [API locale](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Exemples](../../examples/README.md) |
+| Intégrations | [CLI](../../docs/install/script.md#terminal-command) · [API locale](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Exemples](../../examples/README.md) |
 | Applications téléphoniques | [iOS et Android](../../docs/mobile.md) |
-| Développement | [Contribuer](../../.github/CONTRIBUTING.md) ([signez le CLA](../../.github/CONTRIBUTING.md#contribution-licensing) avant votre premier PR) · [Changelog](../../CHANGELOG.md) |
+| Développement | [Contribuer](../../.github/CONTRIBUTING.md) ([signez le CLA](../../.github/CONTRIBUTING.md#contribution-licensing) avant votre premier PR) · [Changelog](../../CHANGELOG.md) · [Politique de signature du code](../code-signing-policy.md) |
 
 Compétences pour les agents : `npx skills add debpalash/VoiceStudio` (**voicestudio** pour le travail audio, **voicestudio-maintainer** pour le dépôt).
 

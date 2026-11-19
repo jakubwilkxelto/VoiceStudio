@@ -38,7 +38,7 @@
     <a href="https://github.com/debpalash/Opal?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/opal-dark.svg" /><img src="../../docs/sponsors/opal.svg" alt="Opal" height="32" align="middle" /></picture></a>
     <a href="https://github.com/velixio/supermetry?utm_source=voicestudio&utm_medium=sponsor&utm_campaign=strategic-sponsor&utm_content=readme-logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/supermetry-dark.svg" /><img src="../../docs/sponsors/supermetry.svg" alt="Supermetry" height="32" align="middle" /></picture></a>
       ·   <sub>특별 후원사</sub> 
-    <a href="https://app.spicrawl.com/signup?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
+    <a href="https://spicrawl.com?utm_source=voicestudio&amp;utm_medium=github_readme&amp;utm_campaign=special_sponsor&amp;utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/sponsors/spicrawl-dark.svg" /><img src="../../docs/sponsors/spicrawl.svg" alt="Spicrawl" height="32" align="middle" /></picture></a>
   </p>
 </div>
 
@@ -150,6 +150,8 @@
 
 운영체제를 선택하고 원하는 설치 방법을 펼쳐 보세요.
 
+네이티브 GGUF 엔진은 AMD, Intel 및 NVIDIA GPU에서 엔진별 Vulkan 가속도 지원합니다([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF는 Windows와 Linux에서 GPU와 모델 크기를 자동으로 선택합니다. 숨겨진 검사가 멈추면 Vulkan 감지는 네이티브 요약으로 다시 시도합니다. Windows 및 Linux 데스크톱 빌드는 Vulkan 모듈 없이 조용히 배포되는 대신 실패합니다.
+
 <a id="install-macos"></a>
 
 <details>
@@ -205,6 +207,8 @@ Intel Mac에서는 앱 UI를 사용할 수 있습니다. 다른 컴퓨터의 Voi
 
 <details>
 <summary><img src="../../docs/assets/platforms/windows.svg" alt="" width="20" height="20" /> <strong>Windows</strong> · PowerShell · EXE</summary>
+
+실험적인 [Windows ROCm 설정](../../docs/install/windows-rocm.md)은 대상이 `gfx1030`, `gfx1031` 또는 `gfx1032`인 일부 RDNA 2 RX 6000 GPU를 지원하며, RX 6500 XT(`gfx1034`)는 제외됩니다. 별도로 버전을 고정한 CTranslate2 빌드에는 RX 6700 XT 전사용 네이티브 `gfx1031` 커널이 포함되며, 설정 중 GPU 커널의 실제 실행을 확인합니다. RX 6700 XT 테스트에는 네이티브 Torch 음성 생성과 PyTorch Whisper도 포함됩니다. ROCm 10의 faster-whisper는 안전한 CPU 선택과 CPU 대체 실행을 위해 별도의 추론 프로세스를 사용합니다. 다른 카드와 작업에는 가이드에 명시된 검증 범위 제한이 적용됩니다. 성능 프리셋은 변경된 엔진 선택을 저장하기 전에 오프라인 자식 프로세스에서 런타임 준비 상태를 검증하며, 설치된 런타임이 실패해도 대체 경로를 유지합니다.
 
 <blockquote>
 
@@ -500,9 +504,9 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | 설치 도움말 | [문제 해결](../../docs/install/troubleshooting.md) · [모델 다운로드](../../docs/downloading-models.md) |
 | 가이드 | [다중 화자 더빙](../../docs/dubbing/multi-speaker-guide.md) · [표현력 있는 음성](../../docs/expressive-speech.md) · [더빙 내보내기](../../docs/dubbing/export.md) |
 | 모델과 음질 | [엔진 가이드](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [벤치마크](../../docs/benchmarks.md) |
-| 연동 | [로컬 API](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [예제](../../examples/README.md) |
+| 연동 | [CLI](../../docs/install/script.md#terminal-command) · [로컬 API](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [예제](../../examples/README.md) |
 | 휴대폰 앱 | [iOS 및 Android](../../docs/mobile.md) |
-| 개발 | [기여하기](../../.github/CONTRIBUTING.md) (첫 PR 전에 [CLA 서명](../../.github/CONTRIBUTING.md#contribution-licensing) 필요) · [변경 기록](../../CHANGELOG.md) |
+| 개발 | [기여하기](../../.github/CONTRIBUTING.md) (첫 PR 전에 [CLA 서명](../../.github/CONTRIBUTING.md#contribution-licensing) 필요) · [변경 기록](../../CHANGELOG.md) · [코드 서명 정책](../code-signing-policy.md) |
 
 에이전트 스킬: `npx skills add debpalash/VoiceStudio` (오디오 작업에는 **voicestudio**, 저장소 관리에는 **voicestudio-maintainer**).
 

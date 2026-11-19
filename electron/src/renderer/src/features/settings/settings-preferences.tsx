@@ -26,6 +26,7 @@ import i18n, { APP_LANGUAGE_ITEMS, APP_LANGUAGES, setAppLanguage, type AppLocale
 import { PalettePicker } from './palette-picker';
 import { useXeltoThemeLocked } from '@/xelto/theme-lock'; // XELTO: one theme in multi-user mode
 import { SettingsRow, SettingsSection } from './settings-layout';
+import { TerminalCommandSettings } from './terminal-command-settings';
 
 /** Settings → Appearance. */
 export function AppearanceSettings() {
@@ -202,6 +203,7 @@ export function GeneralSettings() {
             ))}
           </div>
         </SettingsRow>
+        <TerminalCommandSettings />
       </>
     </SettingsSection>
   );
