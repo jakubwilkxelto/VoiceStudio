@@ -61,7 +61,8 @@ codes follow the new address.
     switch) settings stops LAN traffic. Allow local network access or turn
     the VPN off.
 - **The page opens but asks for a PIN:** enter the PIN from the panel, or scan
-  the QR code, which includes it. A new PIN is made every time sharing starts.
+  the QR code, which includes it. A new PIN is made every time sharing starts,
+  and it can be rotated while sharing stays on.
 
 For access from outside your network, use Tailscale (below) instead of opening
 ports on your router.
@@ -80,14 +81,20 @@ to `localhost`, because on that device it is not VoiceStudio.
 
 ### How the PIN works
 - A fresh 6-digit PIN is generated each time you enable sharing; it is never written to disk.
+- `POST /system/network/rotate-pin` issues a new PIN on the running listener: guests holding the previous PIN (or its `ov_pin` cookie) are bounced to the PIN form, and the share port, its addresses and every other guest's connection stay up. Like the rest of `/system/*`, the control surface is loopback-only. Rotating also clears the PIN lockout state, so a guest locked out under the old PIN starts clean.
 - The QR encodes the PIN (`…/?pin=######`) so scanning connects in one step. Typing the bare URL instead prompts for the PIN.
 - Requests from other devices must present the PIN (sent automatically once entered/scanned); requests from this machine never need it. In Docker the host's own browser does not count as this machine and needs the PIN unless you opt in with `OMNIVOICE_TRUST_HOST_LOOPBACK=1` (see [Docker install](install/docker.md#trust-host-loopback)).
 
 ### Security model
-- **Loopback-only is the default on every launch** — you must explicitly enable sharing each session; it never auto-exposes.
+- **Loopback-only is the default on every launch** — you enable sharing each session unless you turn on **Start Local network sharing on launch** (off by default). Turning that switch on is the confirmation: later launches start sharing once the backend is ready, without asking again, with a fresh PIN each launch. Turning it off only affects the next launch; **Stop sharing** still stops the current share.
 - When sharing is off, **nothing is bound** to the network interface (the port is closed, not merely firewalled).
-- The control surface and all `/system/*` endpoints are **loopback-only** — a device on the LAN cannot enable sharing, read the PIN, or change settings, even while sharing is on.
+- The control surface and all `/system/*` endpoints are **loopback-only** — a device on the LAN cannot enable sharing, read the PIN, or change settings, even while sharing is on. (A Docker deployment is the one exception: server mode there admits an administrator API key on those routes, because NAT cannot show a request as loopback — see [Docker install](install/docker.md).)
 - The LAN path is plain **HTTP**. For encryption / access from outside your LAN, use Tailscale (below).
+
+The share PIN authorizes HTTP consumption only. Live dictation, streaming TTS
+and sidebar live updates use WebSockets and additionally require loopback,
+an explicitly trusted network, or an administrator API key/session. Browser
+WebSockets also validate their origin. See [WebSocket access](api-auth.md#websocket-access).
 
 ## Tailscale (private remote access, from anywhere)
 
@@ -100,6 +107,8 @@ If you have [Tailscale](https://tailscale.com/download) installed and signed in,
    - If your tailnet has **HTTPS Certificates** enabled (admin console → DNS → *HTTPS Certificates*), it serves over **HTTPS** instead and you get an `https://…ts.net` URL. (Forcing HTTPS without that feature is what produces the `error enabling https feature: 404` — so we detect it and fall back to HTTP automatically.)
    - Tailscale serve settings are shared by every app on the machine, so VoiceStudio does not replace another app's share. If another service occupies the default port (80 for HTTP or 443 for HTTPS), VoiceStudio tries port **10000** and includes it in the address, such as `http://<machine>.<tailnet>:10000`. If that port is also occupied, VoiceStudio leaves the configuration unchanged and reports an error.
 4. Open the displayed URL on any device signed in to the same tailnet. **Disable** removes only serve handlers that target this VoiceStudio backend, using `tailscale serve --http=<port> off`; it preserves every other app's share and never runs `tailscale serve reset`.
+
+**Start Tailscale serve on launch** (off by default, shown when Tailscale is installed) runs the same Enable when VoiceStudio starts, if Tailscale is running. A share already running, whether started at launch or left on from before, shows its URL and **Stop Tailscale serve** when you open Settings; a Stop pressed while VoiceStudio is still starting keeps it off, even if the launch-time Enable has not run yet.
 
 Tailscale proxies the loopback backend directly, so — like LAN sharing — it never restarts the backend or drops the loaded model.
 

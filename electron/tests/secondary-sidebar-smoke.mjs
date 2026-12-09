@@ -10,6 +10,7 @@ const page = await browser.newPage();
 const baseUrl = process.env.VOICESTUDIO_UI_URL || "http://localhost:3912";
 await page.addInitScript(() => {
   localStorage.setItem("voicestudio.setup.complete.v1", "1");
+  localStorage.setItem("omni_transcriptions", JSON.stringify([{ id: 1, text: "Saved transcript", timestamp: "2026-01-01T12:00:00Z" }]));
 });
 try {
   for (const width of [1920, 1440, 960]) {
@@ -29,6 +30,13 @@ try {
       await page.waitForTimeout(100);
       const sideCandidates = page.locator("[data-slot=secondary-sidebar]");
       await sideCandidates.first().waitFor({ state: "attached" });
+      if (route === "dub") {
+        const projectSetup = page.getByRole("button", { name: "Project setup", exact: true });
+        // Dubbing is kept alive between visits: it starts closed, then reopens as it was left.
+        const expanded = await projectSetup.getAttribute("aria-expanded");
+        if (width === 1920) assert.equal(expanded, "false");
+        if (expanded === "false") await projectSetup.click();
+      }
       await sideCandidates.first().getByRole("separator").waitFor({ state: "visible" });
       const compactMain = page.locator("[data-slot=compact-main-sidebar]");
       // A section with its own pane keeps navigation to the icon rail at every width.
@@ -41,12 +49,12 @@ try {
         await page.locator('[data-slot="account-corner"] button .lucide-bell').count(),
         1,
       );
-      // Voice, Stories and Dubbing are flyout group buttons; the other five are direct links.
+      // The rail exposes its four groups (Voice, Stories, Dubbing, Automate) and four links (Home, Transcribe, Projects, Tools).
       const compactNav = compactMain.getByRole("navigation", {
         name: "Workspaces",
       });
-      assert.equal(await compactNav.getByRole("button").count(), 3);
-      assert.equal(await compactNav.getByRole("link").count(), 5);
+      assert.equal(await compactNav.getByRole("button").count(), 4);
+      assert.equal(await compactNav.getByRole("link").count(), 4);
       assert.equal(
         await page.locator(".brand-sidebar:not([data-slot=compact-main-sidebar])")
           .count(),
@@ -82,9 +90,11 @@ try {
       await expandedMain.getByRole("button", { name: "Close" }).click();
       await compactMain.waitFor();
       await page.waitForFunction(() => {
-        const elements = document.querySelectorAll(
-          '[data-slot="secondary-sidebar"]',
-        );
+        // Count rendered sidebars only: a page kept alive (Dubbing) stays in the
+        // document, hidden, with its own sidebar.
+        const elements = [
+          ...document.querySelectorAll('[data-slot="secondary-sidebar"]'),
+        ].filter((element) => element.getClientRects().length > 0);
         return (
           elements.length === 1 &&
           elements[0].getBoundingClientRect().width >= 192
@@ -110,19 +120,30 @@ try {
           `Dubbing transcript was squeezed to ${transcript?.width ?? 0}px at ${width}px viewport`,
         );
       }
-      await side.getByRole("button", { name: "Collapse pane", exact: true }).click();
-      assert.ok(
-        await side.evaluate(
-          (element) => element.getBoundingClientRect().width < 50,
-        ),
-      );
-      // Collapsed, the pane has one expand control and an empty titlebar row.
-      assert.equal(await side.locator("[data-slot=secondary-sidebar-header] button").count(), 0);
-      await side.locator("[data-slot=secondary-sidebar-expand]").click();
-      await page.waitForFunction((expected) =>
-        document.querySelector("[data-slot=secondary-sidebar]")?.getBoundingClientRect().width === expected,
-        expanded.width,
-      );
+      if (route === "dub") {
+        // Dubbing opens and closes its pane from the title bar: no header, no collapsed rail.
+        assert.equal(await side.locator("[data-slot=secondary-sidebar-header]").count(), 0);
+        const setup = page.getByRole("button", { name: "Project setup", exact: true });
+        if ((await setup.getAttribute("aria-expanded")) !== "true") await setup.click();
+        await setup.click();
+        await side.waitFor({ state: "hidden" });
+        await setup.click();
+        await side.waitFor({ state: "visible" });
+      } else {
+        await side.getByRole("button", { name: "Collapse pane", exact: true }).click();
+        assert.ok(
+          await side.evaluate(
+            (element) => element.getBoundingClientRect().width < 50,
+          ),
+        );
+        // Collapsed, the pane has one expand control and an empty titlebar row.
+        assert.equal(await side.locator("[data-slot=secondary-sidebar-header] button").count(), 0);
+        await side.locator("[data-slot=secondary-sidebar-expand]").click();
+        await page.waitForFunction((expected) =>
+          document.querySelector("[data-slot=secondary-sidebar]")?.getBoundingClientRect().width === expected,
+          expanded.width,
+        );
+      }
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -138,12 +159,18 @@ try {
     .click();
   await page.getByRole("link", { name: "Clone", exact: true }).click();
   await page.waitForURL("**/#/clone");
-  // Clone shows its library as a context pane, so navigation stays an icon rail.
+  // Clone keeps the icon rail while the chooser presents saved voices in the workspace.
   assert.equal(
     await page.locator("[data-slot=compact-main-sidebar]").count(),
     1,
   );
-  await page.getByRole("tab", { name: "Saved voices", exact: true }).waitFor();
+  const chooser = page.locator("[data-slot=voice-chooser]");
+  await chooser.getByRole("heading", { name: "Saved voices", exact: true }).waitFor();
+  const library = page.locator('[data-slot=secondary-sidebar][data-variant=library]');
+  await library.waitFor({ state: "attached" });
+  assert.equal(await library.isVisible(), false, "The chooser already lists saved voices");
+  await page.getByRole("button", { name: "Recent takes", exact: true }).click();
+  await library.getByRole("tab", { name: "Saved voices", exact: true }).waitFor();
   await page.setViewportSize({ width: 640, height: 900 });
   for (const route of [
     "stories",
@@ -158,6 +185,10 @@ try {
   ]) {
     await page.goto(baseUrl + "/#/" + route);
     await page.locator("[data-slot=compact-main-sidebar]").waitFor();
+    if (route === "dub") {
+      const projectSetup = page.getByRole("button", { name: "Project setup", exact: true });
+      if ((await projectSetup.getAttribute("aria-expanded")) === "false") await projectSetup.click();
+    }
     const side = page.locator("[data-slot=secondary-sidebar]").first();
     const narrowSide = await side.boundingBox();
     const primary = side.locator("xpath=following-sibling::*[1]");
@@ -183,12 +214,12 @@ try {
     const row = page.locator("[data-slot=settings-row]").first();
     await row.waitFor();
     const bounds = await row.boundingBox();
-    assert.ok(
-      // Settings now sits beside both the main sidebar and its own nav; the content must
-      // still reach the right edge of the window (minus the page gutter).
-      bounds.x + bounds.width >= width - 48,
-      "Settings content should fill available width",
-    );
+    const pane = await row.locator('xpath=ancestor::section[header][1]').boundingBox();
+    // The content column is centered and capped on wide windows. On smaller
+    // windows it uses the available pane width, allowing for gutters and scrollbars.
+    assert.ok(bounds.width >= Math.min(pane.width, 1152) - 120, 'Settings row width');
+    assert.ok(Math.abs((bounds.x + bounds.width / 2) - (pane.x + pane.width / 2)) < 20,
+      'Settings content should be centered in its pane');
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

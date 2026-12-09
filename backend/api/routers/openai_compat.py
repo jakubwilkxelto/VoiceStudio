@@ -635,6 +635,9 @@ _STREAM_CHUNK = 32 * 1024
 
 
 def _speech_event(event: dict) -> str:
+    if event.get("type") == "error":
+        from core.api_activity import mark_error_current
+        mark_error_current()
     return f"data: {json.dumps(event)}\n\n"
 
 
@@ -657,12 +660,16 @@ def _sse_events(audio: bytes):
 
 async def _stream_speech_pcm(first: bytes, sentences: list[str], render, *, sse: bool):
     """Render on demand so a disconnected client does not queue more speech."""
+    from core import diagnostic_reports
+    diagnostic_epoch = diagnostic_reports.inherited_grant()
     for chunk in _audio_chunks(first):
         yield _speech_delta(chunk) if sse else chunk
     for sentence in sentences:
         try:
-            audio = await render(sentence)
-        except Exception:
+            audio = await diagnostic_reports.await_owned(render(sentence), diagnostic_epoch)
+        except Exception as exc:
+            if diagnostic_epoch is not None:
+                diagnostic_reports.capture_failure("generation", error=exc, expected_epoch=diagnostic_epoch)
             if not sse:
                 raise
             logger.warning("Progressive OpenAI TTS failed after the first segment")
@@ -697,11 +704,20 @@ async def _native_pcm_stream(backend, text, kw, *, sse, timed=False):
     from services.tts_backend import EngineBusyError, MLXAudioBackend, engine_in_use
     from services.watermark import mark_synthetic
 
+    from core import diagnostic_reports
+    diagnostic_epoch = diagnostic_reports.inherited_grant()
     closed = False
+    generating = False
 
     def encode_next():
+        nonlocal generating
         if closed:
             return None
+        if not generating:
+            # Admission waits for a GPU worker; the request stays queued until here.
+            from core.api_activity import update_current
+            update_current(stage="generating")
+            generating = True
         started = perf_counter()
         wav = next(iterator, None)
         if wav is None:
@@ -761,17 +777,22 @@ async def _native_pcm_stream(backend, text, kw, *, sse, timed=False):
             raise _native_pcm_busy() from None
         entered = True
         iterator = backend.stream_audio(text, **kw)
-        while (chunk := await run_on_gpu_pool_guarded(
-            encode_mlx_next if mlx else encode_next,
-            what="Native TTS generate" if timed else "Native OpenAI TTS generate",
-            executor=None if mlx else _native_pcm_worker,
-            timeout=generate_timeout_s(text, engine=backend),
-        )) is not None:
+        while True:
+            chunk = await diagnostic_reports.await_owned(run_on_gpu_pool_guarded(
+                encode_mlx_next if mlx else encode_next,
+                what="Native TTS generate" if timed else "Native OpenAI TTS generate",
+                executor=None if mlx else _native_pcm_worker,
+                timeout=generate_timeout_s(text, engine=backend),
+            ), diagnostic_epoch)
+            if chunk is None:
+                break
             emitted = True
             yield _speech_delta(chunk) if sse else chunk
         if not emitted:
             raise RuntimeError("Native speech generation produced no audio.")
-    except Exception:
+    except Exception as exc:
+        if diagnostic_epoch is not None:
+            diagnostic_reports.capture_failure("generation", error=exc, engine_id=backend.id, expected_epoch=diagnostic_epoch)
         if not emitted or not sse:
             raise
         logger.exception("Native OpenAI TTS failed after the first chunk")
@@ -842,6 +863,9 @@ async def create_speech(req: SpeechRequest):
     except ModelLicenceNotAccepted as exc:
         # OpenAI's error shape; `detail` keeps the models for VoiceStudio clients.
         raise OpenAIError(403, exc.detail(), param="model", code=exc.detail()["code"]) from exc
+
+    from core.api_activity import bind as bind_activity, update_current
+    update_current(engine=backend.id)
 
     # Compressed formats need ffmpeg: fail fast, before any model load or GPU
     # work, and never fall back to a body that doesn't match the format.
@@ -930,9 +954,11 @@ async def create_speech(req: SpeechRequest):
     # (#2617), resolves the reference clip; anything else is forwarded as an
     # engine preset (e.g. KittenTTS).
     voice = req.voice
+    pronunciation_profile_id = None
     if not _name_is_reserved(voice):
         row = _resolve_voice_profile(voice)
         if row:
+            pronunciation_profile_id = row["id"]
             from core.config import VOICES_DIR
             if row["is_locked"] and row["locked_audio_path"]:
                 kw["ref_audio"] = contained_join(VOICES_DIR, row["locked_audio_path"])
@@ -952,13 +978,13 @@ async def create_speech(req: SpeechRequest):
             # Not a profile — forward as an engine preset name.
             kw["voice"] = voice
 
-    # Engine-agnostic text normalization (junk strip, numbers→words,
-    # abbreviations) at this route's text→engine choke point — the same
-    # pre-pass as /generate, applied exactly once per request. `req.language`
-    # is everything this route knows about the language (None → universal
-    # safety filters only). Pref-gated (default ON), idempotent, never raises.
-    from services.text_normalization import normalize_for_tts
-    text = normalize_for_tts(req.input, req.language)
+    # Normalize, then resolve saved/inline pronunciation before either native
+    # streaming or sentence dispatch. Use the resolved profile ID, even when
+    # the caller selected that profile by name.
+    from services.pronunciation import prepare_speech_text
+    text = await asyncio.to_thread(
+        prepare_speech_text, req.input, req.language, profile_id=pronunciation_profile_id,
+    )
 
     can_stream = getattr(backend, "can_stream", None)
     native = (
@@ -991,12 +1017,20 @@ async def create_speech(req: SpeechRequest):
     # loading gets OMNIVOICE_MODEL_LOAD_TIMEOUT (default 1200s); once warm
     # this is a per-request no-op.
     from services.model_manager import _model_load_timeout
+    from core import diagnostic_reports
+    diagnostic_epoch = diagnostic_reports.inherited_grant()
+    update_current(stage="queued")
+
+    def load_for_request():
+        update_current(stage="loading_model")
+        return backend.ensure_ready()
+
     try:
-        await run_on_gpu_pool_guarded(
-            backend.ensure_ready,
+        await diagnostic_reports.await_owned(run_on_gpu_pool_guarded(
+            bind_activity(load_for_request),
             what=f"TTS engine '{backend.id}' model load",
             timeout=_model_load_timeout(),
-        )
+        ), diagnostic_epoch)
     # Catch the BUILTIN TimeoutError base, not GpuJobTimeoutError by name:
     # several tests reload services.model_manager mid-suite, so a class
     # imported at call time can differ in identity from the one the guard
@@ -1019,6 +1053,8 @@ async def create_speech(req: SpeechRequest):
     except Exception as e:
         if type(e).__name__ == "ModelLoadInterruptedByShutdown":
             raise
+        if diagnostic_epoch is not None:
+            diagnostic_reports.capture_failure("model_load", error=e, engine_id=backend.id, expected_epoch=diagnostic_epoch)
         # A sidecar engine's load can also hit the #1172 class (broken venv
         # interpreter / placeholder binary) — surface the typed 503 here too.
         http = _typed_speech_http_error(e)
@@ -1069,28 +1105,33 @@ async def create_speech(req: SpeechRequest):
 
     async def render(segment: str) -> tuple[bytes, str, str]:
         def generate():
+            update_current(stage="generating")
             with engine_in_use(backend, yield_to_native=True):
                 return _run_tts(backend, segment, kw)
 
         try:
+            update_current(stage="queued")
             wav, sr = await run_on_gpu_pool_guarded(
-                generate, what="OpenAI TTS generate",
+                bind_activity(generate), what="OpenAI TTS generate",
                 timeout=generate_timeout_s(segment, engine=backend))
         except EngineBusyError:
             # A native stream owns this engine until it closes.
             raise _native_pcm_busy() from None
+        update_current(stage="encoding")
         return await _encode_audio(wav, sr, req.response_format, ffmpeg)
 
     # Finish the first segment before sending headers so validation and
     # first-render errors retain their normal HTTP status.
+    diagnostic_epoch = diagnostic_reports.inherited_grant()
     try:
         if native:
+            update_current(stage="queued")
             sse = req.stream_format == "sse"
             stream = _native_pcm_stream(backend, text, kw, sse=sse)
-            first = await anext(stream)
+            first = await diagnostic_reports.await_owned(anext(stream), diagnostic_epoch)
             mime_type, ext = ("text/event-stream" if sse else "audio/pcm"), "pcm"
         else:
-            audio_bytes, mime_type, ext = await render(sentences[0])
+            audio_bytes, mime_type, ext = await diagnostic_reports.await_owned(render(sentences[0]), diagnostic_epoch)
     except HTTPException:
         raise
     except Exception as e:
@@ -1098,6 +1139,8 @@ async def create_speech(req: SpeechRequest):
         if http is not None:
             logger.warning("OpenAI TTS failed (typed): %s", e)
             raise http from e
+        if diagnostic_epoch is not None:
+            diagnostic_reports.capture_failure("generation", error=e, engine_id=backend.id, expected_epoch=diagnostic_epoch)
         logger.exception("OpenAI TTS failed: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1157,6 +1200,25 @@ async def create_speech(req: SpeechRequest):
 # ── STT: POST /v1/audio/transcriptions and /v1/audio/translations ──────────
 
 _TRANSCRIPT_FORMATS = ("json", "text", "srt", "verbose_json", "vtt")
+#: Uploads for transcription are staged in chunks under this cap.
+MAX_TRANSCRIPTION_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
+_UPLOAD_CHUNK_BYTES = 1024 * 1024
+
+
+def _discard(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass  # already gone, or still held open; staging cleanup is best-effort
+
+
+def _close_and_discard(staged, path: str) -> None:
+    try:
+        staged.close()
+    except OSError:
+        pass  # the partial file is discarded either way
+    finally:
+        _discard(path)
 
 
 class _TaskUnsupported(Exception):
@@ -1255,7 +1317,12 @@ async def _transcribe_request(
     language: Optional[str], prompt: Optional[str],
     response_format: str, temperature: Optional[float],
     timestamp_granularities: Optional[list[str]] = None, stream: Optional[bool] = None,
+    require_installed: bool = False,
 ):
+    """``require_installed`` makes every engine the loader tries, fallbacks
+    included, refuse missing weights instead of downloading them."""
+    from core import diagnostic_reports
+    diagnostic_epoch = diagnostic_reports.inherited_grant()
     from services.asr_backend import (
         ASRModelMissingError,
         asr_model_missing_detail,
@@ -1302,14 +1369,40 @@ async def _transcribe_request(
 
     # Write uploaded file to a temp location
     # Content is probed by ffmpeg, so an unusable extension just gets ".wav".
+    # Streamed to disk in chunks under a cap, never read whole into memory.
     suffix = upload_suffix(file.filename, ".wav") or ".wav"
     try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-            content = await file.read()
-            tmp.write(content)
-            tmp_path = tmp.name
+        fd, tmp_path = tempfile.mkstemp(suffix=suffix)
+    except OSError as e:
+        raise OpenAIError(500, f"Could not stage the audio file: {e}", param="file") from None
+    tmp = os.fdopen(fd, "wb")
+    total = 0
+    try:
+        while chunk := await file.read(_UPLOAD_CHUNK_BYTES):
+            total += len(chunk)
+            if total > MAX_TRANSCRIPTION_UPLOAD_BYTES:
+                raise OpenAIError(
+                    413, "The audio file is larger than 2 GB. Split it, or transcribe "
+                    "it in the app's Transcriptions page.",
+                    param="file", code="file_too_large",
+                )
+            await asyncio.to_thread(tmp.write, chunk)
+        tmp.close()
+    except OpenAIError:
+        _close_and_discard(tmp, tmp_path)
+        raise
+    except asyncio.CancelledError:
+        # Cancellation mid-upload: drop the partial file, keep the cancellation.
+        # The interrupted write may still be running on its worker thread, and
+        # closing the file waits for it: do that off the event loop.
+        asyncio.get_running_loop().run_in_executor(None, _close_and_discard, tmp, tmp_path)
+        raise
     except Exception as e:
+        _close_and_discard(tmp, tmp_path)
         raise OpenAIError(400, f"Could not read audio file: {e}", param="file")
+    except BaseException:
+        _close_and_discard(tmp, tmp_path)
+        raise
 
     options = {
         "language": language or None,
@@ -1340,7 +1433,10 @@ async def _transcribe_request(
         explicit_engine = model if _is_asr_engine_id(model) else None
 
         def _run():
-            backend = load_active_asr_backend(warm=True)
+            from core.api_activity import update_current
+            update_current(stage="loading_model")
+            backend = load_active_asr_backend(warm=True, require_installed=require_installed)
+            update_current(stage="generating", engine=getattr(backend, "id", None))
             if explicit_engine and getattr(backend, "id", None) != explicit_engine:
                 raise _ModelNotActive(explicit_engine, getattr(backend, "id", "?"))
             extra = _backend_request_kwargs(backend, options)
@@ -1352,7 +1448,10 @@ async def _transcribe_request(
                 raise _TaskUnsupported(backend.id)
             return backend.transcribe(tmp_path, word_timestamps=word_ts, **extra)
 
-        result = await run_transcribe_guarded(_gpu_pool, _run, what="OpenAI")
+        from core.api_activity import bind as bind_activity, update_current
+        update_current(stage="queued")
+        result = await diagnostic_reports.await_owned(
+            run_transcribe_guarded(_gpu_pool, bind_activity(_run), what="OpenAI", audio_path=tmp_path), diagnostic_epoch)
 
         segments = _result_segments(result)
         full_text = (result.get("text") or "").strip() if not segments else " ".join(
@@ -1442,15 +1541,20 @@ async def _transcribe_request(
         raise OpenAIError(403, e.detail(), param="model", code=e.detail()["code"]) from e
     except TimeoutError as e:
         # ASRTimeoutError (subclass): backend alive, ASR too heavy for compute.
+        if diagnostic_epoch is not None:
+            diagnostic_reports.capture_failure("transcription", error=e, expected_epoch=diagnostic_epoch)
         logger.warning("OpenAI transcription timed out: %s", e)
         raise HTTPException(status_code=504, detail=str(e))
     except Exception as e:
         from core.failure import NO_AUDIO_TRACK_MESSAGE, NoAudioTrackError
         from services.ffmpeg_utils import raise_for_audio_extract_failure
         try:
-            await asyncio.to_thread(raise_for_audio_extract_failure, str(e), tmp_path)
+            await diagnostic_reports.await_owned(
+                asyncio.to_thread(raise_for_audio_extract_failure, str(e), tmp_path), diagnostic_epoch)
         except NoAudioTrackError:
             raise OpenAIError(400, NO_AUDIO_TRACK_MESSAGE, param="file", code="no_audio_track")
+        if diagnostic_epoch is not None:
+            diagnostic_reports.capture_failure("transcription", error=e, expected_epoch=diagnostic_epoch)
         logger.exception("OpenAI transcription failed: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
     finally:

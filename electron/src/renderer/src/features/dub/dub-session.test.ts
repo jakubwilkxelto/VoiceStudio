@@ -1,18 +1,81 @@
 import { translationActivity } from './translation-activity';
 import { ingestDubUrl, isDubUrl } from './dub-session';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
-import { apiJson } from '@/lib/api/client';
+import { ApiError, apiJson } from '@/lib/api/client';
 import { consumeTaskStream, IncompleteTaskStreamError } from '@/lib/api/event-stream';
+import { dubInputSelection, setDubInputSelection } from './dub-input-selection';
+const diagnosticCapture = vi.hoisted(() => vi.fn());
+const preparedCapture = vi.hoisted(() => vi.fn());
+const cookiePolicy = vi.hoisted(() => ({ allowed: true }));
+vi.mock('@shared/utils/cookieExport', async (load) => ({
+  ...(await load<typeof import('@shared/utils/cookieExport')>()),
+  _cookieTransportAllowed: () => cookiePolicy.allowed,
+}));
+const diagnosticGrant = vi.hoisted(() => ({
+  active: false,
+  observation: { revision: 1, observedAtMs: 1, grantEpoch: 'a'.repeat(32) },
+}));
+vi.mock('@/lib/diagnostic-reports', () => ({
+  captureDiagnosticException: diagnosticCapture,
+  prepareDiagnosticException: (_error: unknown, category: string, stage: string) =>
+    diagnosticGrant.active
+      ? { input: { category, stage, source: 'renderer' }, observation: diagnosticGrant.observation }
+      : null,
+  capturePreparedDiagnostic: preparedCapture,
+  initializeDiagnosticReporting: vi.fn(),
+  observeDiagnosticConsent: () => (diagnosticGrant.active ? diagnosticGrant.observation : null),
+  diagnosticConsentStillCurrent: (observation: unknown) =>
+    diagnosticGrant.active && observation === diagnosticGrant.observation,
+}));
+beforeEach(() => {
+  cookiePolicy.allowed = true;
+  diagnosticGrant.active = false;
+  diagnosticCapture.mockClear();
+  preparedCapture.mockClear();
+});
+it.each(['transport', 'too-large'] as const)(
+  'does not report local cookie %s validation as an operation failure',
+  async (kind) => {
+    const previous = dubSession.state;
+    const text = vi.fn(async () => 'private fixture cookies');
+    const cookieFile = { size: kind === 'too-large' ? 10_000_000 : 1, text } as unknown as File;
+    cookiePolicy.allowed = kind !== 'transport';
+    vi.mocked(apiJson).mockClear();
+    diagnosticGrant.active = true;
+    try {
+      dubSession.setState((current) => ({ ...current, phase: 'idle', recovery: null }));
+      await ingestDubUrl('https://fixture.invalid/video', cookieFile);
+      expect(dubSession.state.error).toBe(
+        kind === 'too-large' ? 'DUB_COOKIE_TOO_LARGE' : 'DUB_COOKIE_TRANSPORT',
+      );
+      expect(diagnosticCapture).not.toHaveBeenCalled();
+      expect(preparedCapture).not.toHaveBeenCalled();
+      expect(text).not.toHaveBeenCalled();
+      expect(apiJson).not.toHaveBeenCalled();
+    } finally {
+      dubSession.setState(() => previous);
+    }
+  },
+);
 import {
+  applyDubQc,
+  attachDubProject,
   applyDubTranslationRows,
   replaceDubSegmentTexts,
+  restoreDubSegments,
   uploadDub,
   setDubProduction,
   setDubFitOptions,
   dubSession,
+  openDubProject,
   generateDub,
+  generateDubBatch,
+  planDubIncremental,
   resumeDub,
+  transcribeDub,
+  canTranscribeDub,
+  editDubCueText,
   editDubSegment,
   clearDubEditHistory,
   clearDubDraftForReset,
@@ -29,15 +92,597 @@ import {
   removeDubSource,
   dubSourceRemovable,
   translateDub,
+  translateDubBatch,
   translateDubBatchWithAgent,
   translateDubWithAgent,
   setDubTarget,
+  switchDubEditingLanguage,
   keepDubSourceText,
   splitDubSegment,
   undoDubEdit,
   nextDubSpeakerId,
   setDubSegmentsSpeaker,
+  recordDubSavedFile,
+  flushDubDraft,
 } from './dub-session';
+
+it.each([
+  [
+    'generate',
+    (targets: Array<{ lang: string; code: string }>) => generateDubBatch(targets, 'google'),
+  ],
+  [
+    'translate',
+    (targets: Array<{ lang: string; code: string }>) => translateDubBatch(targets, 'google'),
+  ],
+  [
+    'agent',
+    (targets: Array<{ lang: string; code: string }>) =>
+      translateDubBatchWithAgent(targets, 'codex'),
+  ],
+] as const)(
+  'keeps QC attached to the restored language when the %s batch fails',
+  async (_, batch) => {
+    const prior = dubSession.state;
+    try {
+      dubSession.setState((state) => ({
+        ...state,
+        jobId: 'batch-qc',
+        phase: 'editing',
+        recovery: null,
+        quality: 'fast',
+        target: 'Spanish',
+        segments: [
+          {
+            id: 'a',
+            start: 0,
+            end: 1,
+            text: 'Hola',
+            text_original: 'Hello',
+            translations: { es: 'Hola', fr: 'Bonjour' },
+            qc_flagged: true,
+            qc_recognized: 'Hola',
+            qcByLang: {
+              es: { qc_flagged: true, qc_recognized: 'Hola' },
+              fr: { qc_flagged: false, qc_recognized: 'Bonjour' },
+            },
+          },
+          { id: 'b', start: 1, end: 2, text: 'Otra frase', text_original: 'Another line' },
+        ],
+      }));
+      vi.mocked(apiJson).mockRejectedValueOnce(new Error('Translation unavailable'));
+
+      await expect(batch([{ lang: 'French', code: 'fr' }])).resolves.toEqual(['French']);
+      expect(dubSession.state.target).toBe('French');
+      expect(dubSession.state.segments[0]).toMatchObject({
+        text: 'Bonjour',
+        qc_flagged: false,
+        qc_recognized: 'Bonjour',
+      });
+    } finally {
+      dubSession.setState(() => prior);
+    }
+  },
+);
+
+it('preserves silent and completed cues during automatic batch translation', async () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      jobId: 'batch-with-silence',
+      phase: 'editing',
+      recovery: null,
+      quality: 'fast',
+      target: 'Spanish',
+      segments: [
+        {
+          id: 'a',
+          start: 0,
+          end: 1,
+          text: '',
+          text_original: 'Quiet',
+          translations: { es: '' },
+          silentTranslationLanguages: ['es'],
+        },
+        {
+          id: 'b',
+          start: 1,
+          end: 2,
+          text: 'Hola',
+          text_original: 'Hello',
+          translations: { es: 'Hola' },
+        },
+        { id: 'c', start: 2, end: 3, text: 'Goodbye', text_original: 'Goodbye' },
+      ],
+    }));
+    const api = vi.mocked(apiJson);
+    api
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce({
+        translated: [{ id: 'c', text: 'Adios' }],
+      });
+    await expect(translateDub('es', 'google', { forGeneration: true })).resolves.toBe(true);
+    const request = api.mock.calls.find(([path]) => path === '/dub/translate');
+    expect(
+      JSON.parse(String(request?.[1]?.body)).segments.map((cue: { id: string }) => cue.id),
+    ).toEqual(['c']);
+    expect(dubSession.state.segments.map((cue) => cue.translations?.es)).toEqual([
+      '',
+      'Hola',
+      'Adios',
+    ]);
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
+it.each([true, false])(
+  'retries another language without replacing the displayed cue or its QC (failed rows only %s)',
+  async (retryFailed) => {
+    const prior = dubSession.state;
+    try {
+      const spanishQc = { qc_flagged: true, qc_recognized: 'Hola' };
+      dubSession.setState((state) => ({
+        ...state,
+        jobId: 'retry-language',
+        phase: 'editing',
+        recovery: null,
+        quality: 'fast',
+        target: 'Spanish',
+        segments: [
+          {
+            id: 'a',
+            start: 0,
+            end: 1,
+            text: 'Hola',
+            text_original: 'Hello',
+            translations: { es: 'Hola' },
+            translate_error: 'Network failure',
+            translate_errors: { fr: 'Network failure' },
+            ...spanishQc,
+            qcByLang: { es: spanishQc },
+          },
+        ],
+      }));
+      vi.mocked(apiJson)
+        .mockReset()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce({
+          translated: [{ id: 'a', text: 'Bonjour' }],
+        });
+      await expect(
+        translateDub('fr', 'google', { retryFailed, keepActiveLanguage: true }),
+      ).resolves.toBe(true);
+      expect(dubSession.state.segments[0]).toMatchObject({
+        text: 'Hola',
+        translations: { es: 'Hola', fr: 'Bonjour' },
+        ...spanishQc,
+        qcByLang: { es: spanishQc },
+      });
+      expect(dubSession.state.segments[0].translate_errors).toBeUndefined();
+      expect(dubSession.state.segments[0].translate_error).toBeUndefined();
+    } finally {
+      dubSession.setState(() => prior);
+    }
+  },
+);
+
+it('keeps a legacy translation error with the language that failed', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      target: 'Spanish',
+      segments: [
+        {
+          id: 'a',
+          start: 0,
+          end: 1,
+          text: 'Hello',
+          text_original: 'Hello',
+          translations: { fr: 'Bonjour' },
+          translate_error: 'Network failure',
+        },
+      ],
+    }));
+    setDubTarget('French', 'fr');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Bonjour',
+      translate_errors: { es: 'Network failure' },
+    });
+    expect(dubSession.state.segments[0].translate_error).toBeUndefined();
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0].translate_error).toBe('Network failure');
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
+it('corrects the source in a fresh transcript and scopes later edits to the active translation', () => {
+  const prior = dubSession.state;
+  try {
+    const cue = { id: 'a', start: 0, end: 2, text: 'Source', text_original: 'Source' };
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      sourceLanguage: 'en',
+      sourceLang: 'en',
+      subtitleTargetLang: undefined,
+      target: 'Spanish',
+      tracks: [],
+      segments: [cue],
+    }));
+    editDubCueText('a', 'Corrected source');
+    expect(dubSession.state.segments[0]).toMatchObject({ text_original: 'Corrected source' });
+    dubSession.setState((state) => ({
+      ...state,
+      target: 'French',
+      segments: [
+        { ...state.segments[0], translations: { es: 'Texto' }, translate_errors: { fr: 'Failed' } },
+      ],
+    }));
+    editDubCueText('a', 'Texte');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Texte',
+      text_original: 'Corrected source',
+      translations: { es: 'Texto', fr: 'Texte' },
+    });
+    expect(dubSession.state.segments[0].translate_errors).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
+it.each(['generating', 'recovery'] as const)('keeps the transcript language during %s', (state) => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((current) => ({
+      ...current,
+      phase: state === 'generating' ? 'generating' : 'editing',
+      recovery: state === 'recovery' ? 'generating' : null,
+      target: 'Spanish',
+      multiTargets: [{ lang: 'French', code: 'fr' }],
+      segments: [
+        {
+          id: 'a',
+          start: 0,
+          end: 2,
+          text: 'Hola',
+          text_original: 'Hello',
+          translations: { es: 'Hola', fr: 'Salut' },
+        },
+      ],
+    }));
+    const busy = dubSession.state;
+    expect(switchDubEditingLanguage({ lang: 'French', code: 'fr' })).toBe(false);
+    expect(dubSession.state).toBe(busy);
+    dubSession.setState((current) => ({ ...current, phase: 'editing', recovery: null }));
+    expect(switchDubEditingLanguage({ lang: 'French', code: 'fr' })).toBe(true);
+    expect(dubSession.state.target).toBe('French');
+    expect(dubSession.state.segments[0].text).toBe('Salut');
+    expect(dubSession.state.multiTargets).toEqual([{ lang: 'Spanish', code: 'es' }]);
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
+it('uses corrected target subtitles as source and drops old Agent provenance', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      target: 'French',
+      subtitleTargetLang: 'fr',
+      segments: [
+        {
+          id: 'a',
+          start: 0,
+          end: 2,
+          text: 'Bonjour',
+          text_original: 'Bonjour',
+          translations: { fr: 'Bonjour', es: 'Hola' },
+          agent_generated_lang: 'fr',
+          agent_generated_langs: ['fr', 'es'],
+        },
+      ],
+    }));
+    editDubCueText('a', 'Salut');
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Salut',
+      text_original: 'Salut',
+      translations: undefined,
+      agent_generated_lang: undefined,
+      agent_generated_langs: undefined,
+    });
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
+it('falls back to source text for a damaged saved translation', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      target: 'English',
+      segments: [
+        {
+          id: 'a',
+          start: 0,
+          end: 2,
+          text: 'Hello',
+          text_original: 'Hello',
+          translations: JSON.parse('{"es":0}'),
+        },
+      ],
+    }));
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0].text).toBe('Hello');
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
+it('keeps an intentionally silent translation after switching away and back', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      target: 'Spanish',
+      segments: [
+        {
+          id: 'a',
+          start: 0,
+          end: 2,
+          text: 'Hola',
+          text_original: 'Hello',
+          translations: { es: 'Hola', fr: 'Salut' },
+        },
+      ],
+    }));
+    editDubCueText('a', '');
+    setDubTarget('French', 'fr');
+    expect(dubSession.state.segments[0].text).toBe('Salut');
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: '',
+      text_original: 'Hello',
+      translations: { es: '', fr: 'Salut' },
+      silentTranslationLanguages: ['es'],
+    });
+    editDubCueText('a', 'De vuelta');
+    expect(dubSession.state.segments[0].silentTranslationLanguages).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
+it('links a completed first save to its edited draft and preserves a different saved copy', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({ ...state, jobId: 'shared-job', project: undefined }));
+    const unsaved = dubSession.state;
+    dubSession.setState((state) => ({ ...state, filename: 'edited.wav' }));
+    const saved = { id: 'first-save', name: 'First save', state: {} };
+    attachDubProject(unsaved, saved);
+    expect(dubSession.state.project?.id).toBe('first-save');
+    expect(dubSession.state.playbackDraftId).toBe(unsaved.playbackDraftId);
+    expect(dubSession.state.filename).toBe('edited.wav');
+
+    const oldDraft = dubSession.state;
+    dubSession.setState((state) => ({
+      ...state,
+      project: { id: 'another-copy', name: 'Another copy', state: {} },
+    }));
+    attachDubProject(oldDraft, saved);
+    expect(dubSession.state.project?.id).toBe('another-copy');
+    expect(openDubProject(saved)).toBe(true);
+    expect(dubSession.state.playbackDraftId).not.toBe(oldDraft.playbackDraftId);
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
+it('undoes adjacent edits in each language independently and displays the current language', () => {
+  const prior = dubSession.state;
+  clearDubEditHistory();
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      target: 'French',
+      segments: [
+        {
+          id: 'a',
+          start: 0,
+          end: 2,
+          text: 'Bonjour',
+          text_original: 'Hello',
+          translations: { es: 'Hola', fr: 'Bonjour' },
+        },
+      ],
+    }));
+    editDubCueText('a', 'Salut');
+    setDubTarget('Spanish', 'es');
+    editDubCueText('a', 'Buenos días');
+    undoDubEdit();
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Hola',
+      translations: { es: 'Hola', fr: 'Salut' },
+    });
+    undoDubEdit();
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Hola',
+      translations: { es: 'Hola', fr: 'Bonjour' },
+    });
+    redoDubEdit();
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Hola',
+      translations: { es: 'Hola', fr: 'Salut' },
+    });
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
+it('keeps French verification when Spanish is edited and clears it for a shared timing edit', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      target: 'Spanish',
+      segments: [
+        {
+          id: 'a',
+          start: 0,
+          end: 2,
+          text: 'Hola',
+          text_original: 'Hello',
+          translations: { es: 'Hola', fr: 'Salut' },
+        },
+      ],
+    }));
+    const mark = { seg_id: 'a', drift: 0.5, flagged: true, recognized_text: 'Test' };
+    applyDubQc('fr', [mark]);
+    applyDubQc('es', [mark]);
+    editDubCueText('a', 'Buenas');
+    expect(dubSession.state.segments[0].qcByLang?.fr?.qc_flagged).toBe(true);
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+    expect(dubSession.state.segments[0].qcByLang?.es).toBeUndefined();
+    applyDubQc('es', [mark]);
+    replaceDubSegmentTexts([{ id: 'a', text: 'Buenos días' }], 'es');
+    expect(dubSession.state.segments[0].qcByLang?.fr?.qc_flagged).toBe(true);
+    expect(dubSession.state.segments[0].qcByLang?.es).toBeUndefined();
+    moveResizeDubSegment('a', { start: 0, end: 1 });
+    expect(dubSession.state.segments[0].qcByLang).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
+it('matches verification by cue ID and preserves an unchanged language when undoing', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      target: 'French',
+      sourceLanguage: 'en',
+      sourceLang: 'en',
+      subtitleTargetLang: undefined,
+      segments: [
+        {
+          id: '1',
+          start: 0,
+          end: 1,
+          text: 'Bonjour',
+          text_original: 'Hello',
+          translations: { fr: 'Bonjour', es: 'Hola' },
+        },
+        { id: '0_new', start: 1, end: 2, text: 'New', text_original: 'New' },
+      ],
+    }));
+    editDubCueText('1', 'Salut');
+    setDubTarget('Spanish', 'es');
+    applyDubQc('es', [{ seg_id: '1', drift: 0.6, flagged: true, recognized_text: 'Hola' }]);
+    applyDubQc('fr', [{ seg_id: '1', drift: 0.4, flagged: true, recognized_text: 'Salut' }]);
+    expect(dubSession.state.segments[1].qcByLang).toBeUndefined();
+    undoDubEdit();
+    expect(dubSession.state.segments[0]).toMatchObject({ text: 'Hola', qc_recognized: 'Hola' });
+    expect(dubSession.state.segments[0].qcByLang?.fr).toBeUndefined();
+    setDubTarget('French', 'fr');
+    expect(dubSession.state.segments[0].text).toBe('Bonjour');
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
+it('versions every published mix even when it reuses the same speech takes', async () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      jobId: 'mixed-job',
+      recovery: null,
+      quality: 'fast',
+      target: 'Spanish',
+      segments: [{ id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello' }],
+      publishedRevisionByLang: { fr: 'french-mix' },
+    }));
+    for (const task_id of ['first-mix', 'reused-takes-mix']) {
+      vi.mocked(apiJson).mockResolvedValueOnce({ task_id });
+      vi.mocked(consumeTaskStream).mockImplementationOnce(async (_path, emit) => {
+        emit({
+          type: 'done',
+          language_code: 'es',
+          tracks: ['es', 'fr'],
+          seg_hashes: { a: 'same-take' },
+        });
+      });
+      await expect(generateDub('Spanish', 'es')).resolves.toBe(true);
+      expect(dubSession.state.publishedRevisionByLang).toEqual({ es: task_id, fr: 'french-mix' });
+    }
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
+it('keeps verification marks with the language that was checked', async () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((current) => ({
+      ...current,
+      phase: 'editing',
+      jobId: 'qc-job',
+      recovery: null,
+      quality: 'fast',
+      target: 'Spanish',
+      segments: [{ id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello' }],
+    }));
+    applyDubQc('fr', [{ seg_id: 'a', drift: 0.5, flagged: true, recognized_text: 'Bonjour' }]);
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+    applyDubQc('es', [{ seg_id: 'a', drift: 0.6, flagged: true, recognized_text: 'Hola' }]);
+    vi.mocked(apiJson).mockClear().mockResolvedValueOnce({ task_id: 'qc-task' });
+    vi.mocked(consumeTaskStream).mockImplementationOnce(async (_path, emit) => {
+      emit({ type: 'done', language_code: 'es', tracks: ['es', 'fr'] });
+    });
+    await expect(generateDub('Spanish', 'es')).resolves.toBe(true);
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+    setDubTarget('French', 'fr');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      qc_flagged: true,
+      qc_recognized: 'Bonjour',
+    });
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
 vi.mock('@/lib/api/client', async (load) => ({
   ...(await load<typeof import('@/lib/api/client')>()),
   apiJson: vi.fn(),
@@ -46,6 +691,70 @@ vi.mock('@/lib/api/event-stream', async (load) => ({
   ...(await load<typeof import('@/lib/api/event-stream')>()),
   consumeTaskStream: vi.fn(),
 }));
+
+it('clears staged source and subtitles only after a saved project opens', () => {
+  const previousInput = dubInputSelection.state;
+  const previousSession = dubSession.state;
+  const captions = new File(['caption'], 'pending.srt');
+  const translatedCaptions = new File(['translation'], 'translated.srt');
+  const project = { id: 'saved', name: 'Saved', state: { dubJobId: 'saved-job' } };
+  try {
+    dubSession.setState((state) => ({ ...state, recovery: null }));
+    setDubInputSelection({ captions, translatedCaptions, submitting: true });
+    expect(openDubProject(project)).toBe(false);
+    expect(dubInputSelection.state.captions).toBe(captions);
+    expect(dubInputSelection.state.translatedCaptions).toBe(translatedCaptions);
+
+    setDubInputSelection({ submitting: false });
+    expect(openDubProject(project)).toBe(true);
+    expect(dubSession.state.project).toBe(project);
+    expect(dubInputSelection.state.captions).toBeUndefined();
+    expect(dubInputSelection.state.translatedCaptions).toBeUndefined();
+  } finally {
+    dubInputSelection.setState(() => previousInput);
+    dubSession.setState(() => previousSession);
+  }
+});
+
+it.each(['Auto', 'English'])(
+  'plans incremental speech with its %s generation language',
+  async (language) => {
+    const previous = dubSession.state;
+    try {
+      dubSession.setState((current) => ({
+        ...current,
+        fingerprintsByLang: { en: { a: 'stored' } },
+        segments: [
+          {
+            id: 'a',
+            start: 0,
+            end: 1,
+            text: 'cats',
+            text_original: 'cats',
+            profile_id: 'pron-voice',
+          },
+        ],
+      }));
+      vi.mocked(apiJson)
+        .mockReset()
+        .mockResolvedValueOnce({ stale: [], fresh: ['a'] });
+      await expect(planDubIncremental('en', undefined, language)).resolves.toEqual({
+        stale: [],
+        fresh: ['a'],
+      });
+      expect(apiJson).toHaveBeenCalledOnce();
+      const [path, request] = vi.mocked(apiJson).mock.calls[0];
+      expect(path).toBe('/tools/incremental');
+      expect(JSON.parse(request!.body as string)).toMatchObject({
+        lang: 'en',
+        language,
+        stored_hashes: { a: 'stored' },
+      });
+    } finally {
+      dubSession.setState(() => previous);
+    }
+  },
+);
 
 it('translates the current dubbing segments with an installed local CLI agent', async () => {
   let logListener: ((event: { requestId: string; text: string }) => void) | undefined;
@@ -83,17 +792,28 @@ it('translates the current dubbing segments with an installed local CLI agent', 
     ...current,
     jobId: 'agent-job',
     phase: 'editing',
+    target: 'Spanish',
     recovery: null,
     sourceLang: 'en',
     dialect: 'es-MX',
     translationInstructions: 'Warm and conversational',
     segments: [
-      { id: 'a', start: 0, end: 1.25, text: 'Hello', text_original: 'Hello' },
+      {
+        id: 'a',
+        start: 0,
+        end: 1.25,
+        text: 'Hello',
+        text_original: 'Hello',
+        qc_flagged: true,
+        qcByLang: { es: { qc_flagged: true }, fr: { qc_recognized: 'Bonjour' } },
+      },
       { id: 'b', start: 1.25, end: 3, text: 'Goodbye', text_original: 'Goodbye' },
     ],
   }));
 
   await expect(translateDubWithAgent('es', 'codex')).resolves.toBe(true);
+  expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+  expect(dubSession.state.segments[0].qcByLang).toEqual({ fr: { qc_recognized: 'Bonjour' } });
   expect(unsubscribe).toHaveBeenCalledOnce();
   expect(translationActivity.state.runs.at(-1)).toMatchObject({
     status: 'complete',
@@ -124,6 +844,153 @@ it('translates the current dubbing segments with an installed local CLI agent', 
     ['es'],
     ['es'],
   ]);
+  dubSession.setState((current) => ({ ...current, quality: 'fast', agentCli: undefined }));
+  vi.clearAllMocks();
+  delete (window as Partial<Window>).voicestudio;
+});
+
+it('retries a failed agent translation from the first unfinished line', async () => {
+  let fail = true;
+  const translate = vi.fn(async (request: { segments: Array<{ id: string }> }) => {
+    if (fail && request.segments[0].id === 's20') throw new Error('agent stopped');
+    return {
+      agent: 'codex',
+      translations: request.segments.map((segment) => ({
+        id: segment.id,
+        text: `es ${segment.id}`,
+      })),
+    };
+  });
+  Object.defineProperty(window, 'voicestudio', {
+    configurable: true,
+    value: {
+      repair: { translate, stopTranslation: vi.fn().mockResolvedValue(undefined) },
+    } as unknown as Window['voicestudio'],
+  });
+  vi.mocked(apiJson).mockReset();
+  vi.mocked(apiJson).mockResolvedValue([]);
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'resume-job',
+    phase: 'editing',
+    target: 'Spanish',
+    recovery: null,
+    sourceLang: 'en',
+    segments: Array.from({ length: 44 }, (_, index) => ({
+      id: `s${index}`,
+      start: index,
+      end: index + 1,
+      text: `line ${index}`,
+      text_original: `line ${index}`,
+    })),
+  }));
+
+  await translateDubWithAgent('es', 'codex').catch(() => false);
+  expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'failed' });
+  expect(dubSession.state.segments[0].text).toBe('line 0');
+
+  // Another language failing in between leaves these lines alone.
+  await translateDubWithAgent('fr', 'codex').catch(() => false);
+  // A line resized since the failure is asked again, with everything after it.
+  dubSession.setState((current) => ({
+    ...current,
+    phase: 'editing',
+    segments: current.segments.map((segment) =>
+      segment.id === 's18' ? { ...segment, end: segment.end - 0.5 } : segment,
+    ),
+  }));
+  fail = false;
+  translate.mockClear();
+  await translationActivity.state.runs.find((run) => run.target === 'es')!.retry!();
+
+  // Lines 0-17 are reused; the rest are sent, reading on from line 17.
+  expect(translate.mock.calls.flatMap(([request]) => request.segments.map((s) => s.id))).toEqual(
+    Array.from({ length: 26 }, (_, index) => `s${index + 18}`),
+  );
+  expect(
+    (translate.mock.calls[0][0] as { context?: Array<{ text: string }> }).context?.at(-1)?.text,
+  ).toBe('es s17');
+  expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'complete', resumed: 18 });
+  expect(dubSession.state.segments.map((segment) => segment.text)).toEqual(
+    Array.from({ length: 44 }, (_, index) => `es s${index}`),
+  );
+
+  // A finished run leaves nothing behind: the next one starts from line one.
+  dubSession.setState((current) => ({
+    ...current,
+    phase: 'editing',
+    segments: current.segments.map((segment) => ({ ...segment, text: segment.text_original! })),
+  }));
+  translate.mockClear();
+  await translateDubWithAgent('es', 'codex');
+  expect(translate.mock.calls.map(([request]) => request.segments.length)).toEqual([20, 24]);
+  dubSession.setState((current) => ({ ...current, quality: 'fast', agentCli: undefined }));
+  vi.clearAllMocks();
+  delete (window as Partial<Window>).voicestudio;
+});
+
+it('translates a long script in batches, reporting the lines done after each', async () => {
+  const seen: Array<{ done: number; active?: { from: number; to: number } }> = [];
+  const translate = vi.fn(
+    async (request: {
+      segments: Array<{ id: string }>;
+      context?: Array<{ sourceText: string; text: string }>;
+    }) => {
+      const run = translationActivity.state.runs.at(-1)!;
+      seen.push({ done: run.rows.filter((row) => row.text).length, active: run.active });
+      return {
+        agent: 'codex',
+        translations: request.segments.map((segment) => ({
+          id: segment.id,
+          // One answer longer than the context limit must not break the next batch.
+          text: segment.id === 's16' ? 'x'.repeat(10_001) : `es ${segment.id}`,
+        })),
+      };
+    },
+  );
+  Object.defineProperty(window, 'voicestudio', {
+    configurable: true,
+    value: {
+      repair: { translate, stopTranslation: vi.fn().mockResolvedValue(undefined) },
+    } as unknown as Window['voicestudio'],
+  });
+  vi.mocked(apiJson).mockReset();
+  vi.mocked(apiJson).mockResolvedValueOnce([]);
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'long-job',
+    phase: 'editing',
+    target: 'Spanish',
+    recovery: null,
+    sourceLang: 'en',
+    segments: Array.from({ length: 44 }, (_, index) => ({
+      id: `s${index}`,
+      start: index,
+      end: index + 1,
+      text: `line ${index}`,
+      text_original: `line ${index}`,
+    })),
+  }));
+
+  await expect(translateDubWithAgent('es', 'codex')).resolves.toBe(true);
+
+  expect(translate.mock.calls.map(([request]) => request.segments.length)).toEqual([20, 24]);
+  expect(seen).toEqual([
+    { done: 0, active: { from: 0, to: 20 } },
+    { done: 20, active: { from: 20, to: 44 } },
+  ]);
+  // The second batch reads on from the first batch's last lines.
+  expect(translate.mock.calls[0][0].context).toBeUndefined();
+  expect(translate.mock.calls[1][0].context).toEqual([
+    { sourceText: 'line 16', text: 'x'.repeat(10_000) },
+    { sourceText: 'line 17', text: 'es s17' },
+    { sourceText: 'line 18', text: 'es s18' },
+    { sourceText: 'line 19', text: 'es s19' },
+  ]);
+  expect(dubSession.state.segments.map((segment) => segment.text)).toEqual(
+    Array.from({ length: 44 }, (_, index) => (index === 16 ? 'x'.repeat(10_001) : `es s${index}`)),
+  );
+  expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'complete' });
   dubSession.setState((current) => ({ ...current, quality: 'fast', agentCli: undefined }));
   vi.clearAllMocks();
   delete (window as Partial<Window>).voicestudio;
@@ -225,11 +1092,13 @@ it('replaces spoken text from find-and-replace as one undoable edit', () => {
   expect(dubSession.state.segments[0].translations).toEqual({ es: 'Hola ACME' });
 });
 
-it('does not mark untranslated rows as translated when find-and-replace edits them', () => {
+it('keeps source text and other translations when find-and-replace fills a target', () => {
   dubSession.setState((current) => ({
     ...current,
     phase: 'editing',
     recovery: null,
+    sourceLanguage: 'en',
+    subtitleTargetLang: undefined,
     segments: [
       { id: 'a', start: 0, end: 1, text: 'Hello ACME', text_original: 'Hello ACME' },
       {
@@ -252,10 +1121,16 @@ it('does not mark untranslated rows as translated when find-and-replace edits th
       'es',
     ),
   ).toBe(2);
-  expect(dubSession.state.segments[0].text).toBe('Hello Apex');
-  expect(dubSession.state.segments[0].translations).toBeUndefined();
-  // Like a row edit, the corrected source replaces stale translations of the old words.
-  expect(dubSession.state.segments[1].translations).toBeUndefined();
+  expect(dubSession.state.segments[0]).toMatchObject({
+    text: 'Hello Apex',
+    text_original: 'Hello ACME',
+    translations: { es: 'Hello Apex' },
+  });
+  expect(dubSession.state.segments[1]).toMatchObject({
+    text: 'Bye Apex',
+    text_original: 'Bye ACME',
+    translations: { es: 'Bye Apex', fr: 'Au revoir ACME' },
+  });
 });
 
 it('keeps find-and-replace corrections on untranslated rows as the source for translation', () => {
@@ -518,6 +1393,10 @@ it.each([
   { event: { segment: 1, segment_id: 'first' }, expectedId: 'first' },
   { event: { segment: 2 }, expectedId: undefined },
   { event: { segment: -1 }, expectedId: undefined },
+  {
+    event: { segment: 1, error_code: 'dub_timing_overflow', speech_saved: 1 },
+    expectedId: 'second',
+  },
 ])('locates missing speech in the submitted transcript ($event)', async ({ event, expectedId }) => {
   dubSession.setState((current) => ({
     ...current,
@@ -540,6 +1419,7 @@ it.each([
 
   await expect(generateDub('Spanish', 'es')).resolves.toBe(false);
   expect(dubSession.state.event?.segment_id).toBe(expectedId);
+  if ('speech_saved' in event) expect(dubSession.state.event?.speech_saved).toBe(1);
   expect(dubSession.state.recovery).toBeNull();
   expect(dubSession.state.phase).toBe('editing');
 });
@@ -555,6 +1435,104 @@ it('a dropped preparation stream never advances to transcription or done', async
   vi.mocked(apiJson).mockClear();
   await uploadDub(new File(['other'], 'other.wav', { type: 'audio/wav' }));
   expect(apiJson).not.toHaveBeenCalled();
+});
+
+it.each(['preparing', 'generating'] as const)(
+  'a resumed %s task the backend lost to a restart ends instead of reattaching (#4463)',
+  async (recovery) => {
+    const interrupted = 'Job was interrupted by a server restart.';
+    dubSession.setState((current) => ({
+      ...current,
+      jobId: 'lost-job',
+      taskId: 'lost-task',
+      phase: 'idle',
+      recovery,
+      error: null,
+      segments: [],
+    }));
+    vi.mocked(apiJson)
+      .mockReset()
+      .mockResolvedValueOnce({ id: 'lost-task', status: 'failed', error: interrupted })
+      .mockResolvedValueOnce({ id: 'lost-task', status: 'failed', error: interrupted });
+    vi.mocked(consumeTaskStream).mockClear().mockRejectedValueOnce(new IncompleteTaskStreamError());
+    await resumeDub();
+    expect(vi.mocked(apiJson).mock.calls.map((call) => call[0])).toEqual([
+      '/jobs/lost-task',
+      '/jobs/lost-task',
+    ]);
+    expect(dubSession.state).toMatchObject({
+      recovery: null,
+      taskId: null,
+      phase: 'idle',
+      error: interrupted,
+    });
+    // The way out is open again: a new source reaches the backend.
+    vi.mocked(apiJson).mockReset().mockRejectedValueOnce(new Error('fixture upload stop'));
+    await uploadDub(new File(['audio'], 'next.wav', { type: 'audio/wav' }));
+    expect(apiJson).toHaveBeenCalled();
+  },
+);
+
+it('a resumed task the backend cancelled while the stream was lost is no longer offered', async () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'gone-job',
+    taskId: 'gone-task',
+    phase: 'idle',
+    recovery: 'preparing',
+    error: null,
+  }));
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({ status: 'running' })
+    .mockResolvedValueOnce({ status: 'cancelled' });
+  vi.mocked(consumeTaskStream).mockClear().mockRejectedValueOnce(new IncompleteTaskStreamError());
+  await resumeDub();
+  expect(dubSession.state).toMatchObject({ recovery: null, taskId: null });
+});
+
+it.each([
+  ['gone', new ApiError(404, 'No such job'), null],
+  ['unreachable', new TypeError('Failed to fetch'), 'preparing'],
+] as const)(
+  'an incomplete replay whose job record is %s keeps the stream error',
+  async (_label, recordError, recovery) => {
+    dubSession.setState((current) => ({
+      ...current,
+      jobId: 'unknown-job',
+      taskId: 'unknown-task',
+      phase: 'idle',
+      recovery: 'preparing',
+      error: null,
+    }));
+    vi.mocked(apiJson)
+      .mockReset()
+      .mockResolvedValueOnce({ status: 'running' })
+      .mockRejectedValueOnce(recordError);
+    vi.mocked(consumeTaskStream).mockClear().mockRejectedValueOnce(new IncompleteTaskStreamError());
+    await resumeDub();
+    expect(dubSession.state.recovery).toBe(recovery);
+    expect(dubSession.state.error).toContain('without a terminal event');
+  },
+);
+
+it('an incomplete replay of a task that may still be running stays resumable', async () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'busy-job',
+    taskId: 'busy-task',
+    phase: 'idle',
+    recovery: 'preparing',
+    error: null,
+  }));
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({ status: 'running' })
+    .mockResolvedValueOnce({ status: 'running' });
+  vi.mocked(consumeTaskStream).mockClear().mockRejectedValueOnce(new IncompleteTaskStreamError());
+  await resumeDub();
+  expect(dubSession.state).toMatchObject({ recovery: 'preparing', taskId: 'busy-task' });
+  expect(dubSession.state.error).toContain('without a terminal event');
 });
 
 it('resumes the existing generation task instead of generating duplicate audio', async () => {
@@ -642,7 +1620,23 @@ it('preserves a disconnected generation and blocks edits and duplicate generatio
   expect(apiJson).toHaveBeenCalledTimes(1);
 });
 it('a terminal backend failure releases recovery instead of trapping the draft', async () => {
-  vi.mocked(apiJson).mockResolvedValueOnce({ status: 'error' });
+  diagnosticGrant.active = true;
+  diagnosticCapture.mockClear();
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'diagnostic-job',
+    taskId: 'diagnostic-task',
+    recovery: 'generating',
+    phase: 'editing',
+    segments: [{ id: '1', start: 0, end: 2, text: 'Hello', text_original: 'Hello' }],
+  }));
+  vi.mocked(apiJson)
+    .mockResolvedValueOnce({ status: 'error' })
+    .mockResolvedValueOnce({
+      job: { id: 'diagnostic-task', status: 'error', created_at: 1, updated_at: 2 },
+      events: [],
+      event_watermark: { seq: 1, created_at: 2 },
+    });
   vi.mocked(consumeTaskStream).mockImplementationOnce(async (_path, emit) => {
     emit({ type: 'error', reason: 'fixture failure' });
   });
@@ -653,6 +1647,56 @@ it('a terminal backend failure releases recovery instead of trapping the draft',
     phase: 'editing',
     error: 'fixture failure',
   });
+  expect(diagnosticCapture).not.toHaveBeenCalled();
+  expect(preparedCapture).not.toHaveBeenCalled();
+});
+
+it('does not capture a backend-cancelled dub task as a diagnostic failure', async () => {
+  diagnosticGrant.active = true;
+  diagnosticCapture.mockClear();
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'cancelled-job',
+    taskId: 'cancelled-task',
+    recovery: 'generating',
+    phase: 'editing',
+  }));
+  vi.mocked(apiJson)
+    .mockResolvedValueOnce({ status: 'cancelled' })
+    .mockResolvedValueOnce({
+      job: { id: 'cancelled-task', status: 'cancelled', created_at: 1, updated_at: 2 },
+      events: [],
+      event_watermark: { seq: 1, created_at: 2 },
+    });
+  vi.mocked(consumeTaskStream).mockImplementationOnce(async (_path, emit) => {
+    emit({ type: 'cancelled' });
+  });
+  await resumeDub();
+  expect(diagnosticCapture).not.toHaveBeenCalled();
+  expect(preparedCapture).not.toHaveBeenCalled();
+});
+
+it('reports a fresh submitted terminal failure under the same active diagnostic grant', async () => {
+  diagnosticGrant.active = true;
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'fresh-job',
+    taskId: null,
+    recovery: null,
+    phase: 'editing',
+    segments: [{ id: '1', start: 0, end: 2, text: 'Hello', text_original: 'Hello' }],
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValueOnce({ task_id: 'fresh-task' });
+  vi.mocked(consumeTaskStream).mockImplementationOnce(async (_path, emit) => {
+    emit({ type: 'error', reason: 'fixture failure' });
+  });
+  await generateDub('English', 'en');
+  await vi.waitFor(() => expect(preparedCapture).toHaveBeenCalledOnce());
+  expect(preparedCapture.mock.calls[0][0]).toMatchObject({
+    input: { category: 'generation_failed', stage: 'dub' },
+    observation: diagnosticGrant.observation,
+  });
+  expect(diagnosticCapture).not.toHaveBeenCalled();
 });
 
 it('imports SRT using server-matched voice references and invalidates stale tracks', async () => {
@@ -850,6 +1894,16 @@ it('sets and clears Smart Fit speed limits, keeping the rest of the overrides', 
   expect(dubSession.state.fitOptions).toEqual({ allow_video_retime: false });
 });
 
+it('keeps a saved file path in memory, never in the draft', () => {
+  dubSession.setState((current) => ({ ...current, jobId: 'job-path', speed: 1.05 }));
+  recordDubSavedFile(dubSession.state, '/Users/someone/Movies/dub.wav');
+  expect(dubSession.state.lastExport?.path).toBe('/Users/someone/Movies/dub.wav');
+  flushDubDraft();
+  const draft = localStorage.getItem('voicestudio.dub.session.v1') ?? '';
+  expect(draft).toContain('job-path');
+  expect(draft).not.toContain('/Users/someone');
+});
+
 it('does not recreate a cleared draft from a pending write or pagehide', async () => {
   localStorage.setItem('voicestudio.dub.session.v1', 'old');
   dubSession.setState((current) => ({ ...current, speed: 1.1 }));
@@ -864,10 +1918,21 @@ it('does not generate-ready an Agent Fit translation that fell back without an L
     ...current,
     jobId: 'agent-fit',
     phase: 'editing',
+    target: 'Spanish',
     recovery: null,
     quality: 'agent',
     translationFallback: false,
-    segments: [{ id: '1', start: 0, end: 2, text: 'Hello', text_original: 'Hello' }],
+    segments: [
+      {
+        id: '1',
+        start: 0,
+        end: 2,
+        text: 'Hello',
+        text_original: 'Hello',
+        qc_flagged: true,
+        qcByLang: { es: { qc_flagged: true }, fr: { qc_recognized: 'Bonjour' } },
+      },
+    ],
   }));
   vi.mocked(apiJson)
     .mockClear()
@@ -878,11 +1943,34 @@ it('does not generate-ready an Agent Fit translation that fell back without an L
     });
 
   await expect(translateDub('es', 'google')).resolves.toBe(false);
+  expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+  expect(dubSession.state.segments[0].qcByLang).toEqual({ fr: { qc_recognized: 'Bonjour' } });
   expect(dubSession.state).toMatchObject({
     phase: 'editing',
     quality: 'agent',
     translationFallback: true,
     segments: [{ text: 'Hola', agent_generated_lang: undefined }],
+  });
+});
+
+it('offers no Retry for a translation blocked on the missing source language (#4347)', async () => {
+  const { ApiError } = await import('@/lib/api/client');
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'no-source',
+    phase: 'editing',
+    recovery: null,
+    segments: [{ id: '1', start: 0, end: 2, text: 'Hello', text_original: 'Hello' }],
+  }));
+  vi.mocked(apiJson)
+    .mockClear()
+    .mockResolvedValueOnce([])
+    .mockRejectedValueOnce(new ApiError(400, 'raw', { code: 'source_language_required' }));
+
+  await expect(translateDub('pt', 'argos')).resolves.toBe(false);
+  expect(translationActivity.state.runs.at(-1)).toMatchObject({
+    status: 'failed',
+    retry: undefined,
   });
 });
 
@@ -991,6 +2079,19 @@ it('echoes an imported cue only while no paste or edit has replaced its words (#
   setDubTarget('English', 'en');
   expect(dubSession.state.segments[0].text).toBe('Hello');
   expect(await generatedCueId()).toBe('imp:0');
+
+  reset();
+  editDubSegment('0', { text: 'Bye' });
+  restoreDubSegments();
+  expect(dubSession.state.segments[0].text).toBe('Hello');
+  expect(await generatedCueId()).toBe('imp:0');
+  // Restore Original also revives a row already edited back to the original.
+  reset();
+  editDubSegment('0', { text: 'Bye' });
+  editDubSegment('0', { text: 'Hello' });
+  expect(await generatedCueId()).toBeUndefined();
+  restoreDubSegments();
+  expect(await generatedCueId()).toBe('imp:0');
 });
 
 it('resetDubSession drops the loaded source but keeps production preferences', () => {
@@ -1021,6 +2122,118 @@ it('resetDubSession drops the loaded source but keeps production preferences', (
   expect(dubSession.state.error).toBeNull();
   expect(dubSession.state.target).toBe('French');
   expect(dubSession.state.quality).toBe('cinematic');
+});
+
+it('keeps a cancelled transcription retryable from its prepared media', async () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'prepared-cancel',
+    taskId: null,
+    recovery: 'transcribing',
+    phase: 'idle',
+    segments: [],
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValue({});
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(
+      (_path, _emit, signal) =>
+        new Promise((_resolve, reject) =>
+          signal?.addEventListener('abort', () =>
+            reject(new DOMException('Cancelled', 'AbortError')),
+          ),
+        ),
+    );
+  const running = resumeDub();
+  await vi.waitFor(() => expect(dubSession.state.phase).toBe('transcribing'));
+  await cancelDub();
+  await running;
+  // Not back to an empty editor: Retry (or Discard) is still offered.
+  expect(dubSession.state).toMatchObject({
+    jobId: 'prepared-cancel',
+    phase: 'idle',
+    recovery: 'transcribing',
+  });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({
+        type: 'final',
+        segments: [{ id: '1', start: 0, end: 1, text: 'Again' }],
+        source_lang: 'en',
+      });
+      emit({ type: 'done' });
+    });
+  await resumeDub();
+  expect(consumeTaskStream).toHaveBeenCalledOnce();
+  expect(vi.mocked(consumeTaskStream).mock.calls[0][0]).toMatch(
+    /^\/dub\/transcribe-stream\/prepared-cancel(\?|$)/,
+  );
+  expect(dubSession.state).toMatchObject({ recovery: null, phase: 'editing' });
+  // A second cancel of an idle, already-stopped job clears it as before.
+  dubSession.setState((current) => ({
+    ...current,
+    segments: [],
+    phase: 'idle',
+    recovery: 'transcribing',
+  }));
+  await cancelDub();
+  expect(dubSession.state.recovery).toBeNull();
+  dubSession.setState((current) => ({ ...current, jobId: null, phase: 'idle' }));
+});
+
+it('transcribes a reopened project whose transcription never finished', async () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'reopened',
+    taskId: null,
+    recovery: null,
+    phase: 'idle',
+    duration: 346,
+    segments: [],
+    skipTranscription: false,
+    failedPhase: undefined,
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValue({});
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({
+        type: 'final',
+        segments: [{ id: '1', start: 0, end: 1, text: 'Continued' }],
+        source_lang: 'en',
+      });
+      emit({ type: 'done' });
+    });
+  await transcribeDub();
+  expect(vi.mocked(consumeTaskStream).mock.calls[0][0]).toMatch(
+    /^\/dub\/transcribe-stream\/reopened(\?|$)/,
+  );
+  expect(dubSession.state).toMatchObject({ phase: 'editing', segments: [{ text: 'Continued' }] });
+  // Nothing to do once it has a transcript.
+  vi.mocked(consumeTaskStream).mockClear();
+  await transcribeDub();
+  expect(consumeTaskStream).not.toHaveBeenCalled();
+  dubSession.setState((current) => ({ ...current, jobId: null, segments: [], phase: 'idle' }));
+});
+
+it('offers transcription only for a prepared source with nothing settling', () => {
+  const ready = {
+    jobId: 'job',
+    segments: [],
+    skipTranscription: false,
+    recovery: null,
+    duration: 12,
+    failedPhase: undefined,
+  } as Parameters<typeof canTranscribeDub>[0];
+  expect(canTranscribeDub(ready, false)).toBe(true);
+  // A cancel still being confirmed ends in the recovery banner instead.
+  expect(canTranscribeDub(ready, true)).toBe(false);
+  expect(canTranscribeDub({ ...ready, recovery: 'transcribing' }, false)).toBe(false);
+  expect(canTranscribeDub({ ...ready, duration: 0 }, false)).toBe(false);
+  expect(canTranscribeDub({ ...ready, failedPhase: 'preparing' }, false)).toBe(false);
+  expect(canTranscribeDub({ ...ready, skipTranscription: true }, false)).toBe(false);
+  expect(canTranscribeDub({ ...ready, jobId: null }, false)).toBe(false);
 });
 
 it('cancelDub exposes cancel-in-flight state so removal stays disabled', async () => {
@@ -1246,4 +2459,521 @@ it('warns when a cached job has no background stem (#3751)', async () => {
   await uploadDub(new File(['audio'], 'voice.wav', { type: 'audio/wav' }));
   expect(warning.mock.calls.map((call) => call[0])).toEqual(['dub.bg_separation_failed']);
   warning.mockRestore();
+});
+
+it('validates supplied subtitles before upload and skips transcription', async () => {
+  resetDubSession();
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({ imported: 1 })
+    .mockResolvedValueOnce({ job_id: 'with-srt', task_id: 'prep-srt' })
+    .mockResolvedValueOnce({
+      segments: [{ id: 0, start: 2, end: 4, text: 'Hola' }],
+      stats: { imported: 1 },
+    });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({ type: 'ready', duration: 6 });
+    });
+  await uploadDub(new File(['video'], 'test.mp4'), new File(['srt'], 'test.srt'));
+  expect(vi.mocked(apiJson).mock.calls.map(([path]) => path)).toEqual([
+    '/dub/validate-srt',
+    '/dub/upload',
+    '/dub/import-srt/with-srt',
+  ]);
+  expect(vi.mocked(consumeTaskStream).mock.calls.map(([path]) => path)).toEqual([
+    '/tasks/stream/prep-srt',
+  ]);
+  expect(dubSession.state.segments[0].text).toBe('Hola');
+  expect(dubSession.state.phase).toBe('editing');
+});
+
+it('does not prepare media or start ASR when supplied subtitles are invalid', async () => {
+  resetDubSession();
+  const open = [{ id: 'kept', start: 0, end: 1, text: 'Current work', text_original: 'Trabajo' }];
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'open-project',
+    filename: 'open.mp4',
+    phase: 'editing',
+    segments: open,
+  }));
+  vi.mocked(apiJson).mockReset().mockRejectedValueOnce(new Error('No valid subtitle cues'));
+  vi.mocked(consumeTaskStream).mockReset();
+  await expect(
+    uploadDub(new File(['video'], 'test.mp4'), new File(['bad'], 'bad.srt')),
+  ).rejects.toBeInstanceOf(Error);
+  expect(apiJson).toHaveBeenCalledTimes(1);
+  expect(consumeTaskStream).not.toHaveBeenCalled();
+  // The rejected replacement leaves the open project untouched.
+  expect(dubSession.state).toMatchObject({ jobId: 'open-project', filename: 'open.mp4' });
+  expect(dubSession.state.segments).toEqual(open);
+});
+
+it('imports target-language subtitles for a target the source picker does not list', async () => {
+  resetDubSession();
+  setDubTarget('Uyghur', 'ug');
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({ imported: 1 })
+    .mockResolvedValueOnce({ job_id: 'ug-job', task_id: 'prep-ug' })
+    .mockResolvedValueOnce({
+      segments: [{ id: 0, start: 1, end: 3, text: 'target text' }],
+      stats: { imported: 1 },
+    });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({ type: 'ready', duration: 5 });
+    });
+  await uploadDub(new File(['video'], 'video.mp4'), new File(['srt'], 'target.srt'), 'voice', {
+    subtitlesInTarget: true,
+  });
+  expect(dubSession.state.subtitleTargetLang).toBe('ug');
+  expect(dubSession.state.segments[0].translations).toEqual({ ug: 'target text' });
+});
+
+it('restores the timing narration replaced when new subtitles replace its blocks', async () => {
+  resetDubSession();
+  const caption = { id: 'c', start: 0, end: 1, text: 'Hi', text_original: 'Hola' };
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    timingStrategy: 'concise',
+    segments: [caption],
+    narration: {
+      enabled: true,
+      language: 'en',
+      captions: [caption],
+      blocks: [caption],
+      sourceKey: 'k',
+      previousTiming: 'strict_slot',
+    },
+  }));
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({
+      segments: [{ id: 0, start: 2, end: 4, text: 'Hola' }],
+      stats: { imported: 1 },
+    });
+  await importDubSubtitles(new File(['srt'], 'new.srt'));
+  expect(dubSession.state.narration).toBeUndefined();
+  expect(dubSession.state.timingStrategy).toBe('strict_slot');
+});
+
+it('opens an SRT-only audio session with a selected voice without media requests', async () => {
+  resetDubSession();
+  setDubProduction({ sourceLanguage: 'es' });
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({
+      job_id: 'only-srt',
+      filename: 'test.srt',
+      duration: 9,
+      source_lang: 'es',
+      segments: [{ id: 0, start: 2, end: 4, text: 'Hola' }],
+      stats: { imported: 1 },
+    });
+  vi.mocked(consumeTaskStream).mockReset();
+  await importDubSubtitles(new File(['srt'], 'test.srt'), 'voice');
+  expect(vi.mocked(apiJson).mock.calls[0][0]).toBe('/dub/from-srt');
+  expect(consumeTaskStream).not.toHaveBeenCalled();
+  expect(dubSession.state).toMatchObject({
+    jobId: 'only-srt',
+    subtitleOnly: true,
+    inputType: 'audio',
+    sourceLang: 'es',
+    duration: 9,
+  });
+  expect(dubSession.state.segments[0].profile_id).toBe('voice');
+});
+
+it('imports a target-language SRT as ready translations without calling a translator', async () => {
+  resetDubSession();
+  setDubProduction({ sourceLanguage: 'es' });
+  setDubTarget('English', 'en');
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({
+      job_id: 'target-srt',
+      filename: 'english.srt',
+      duration: 5,
+      source_lang: 'en',
+      segments: [{ id: 0, start: 1, end: 3, text: 'Hello world' }],
+      stats: { imported: 1 },
+    });
+  await importDubSubtitles(new File(['srt'], 'english.srt'), 'voice', { subtitlesInTarget: true });
+  expect(apiJson).toHaveBeenCalledTimes(1);
+  const [path, request] = vi.mocked(apiJson).mock.calls[0];
+  expect(path).toBe('/dub/from-srt');
+  expect((request?.body as FormData).get('source_lang')).toBe('en');
+  expect(dubSession.state.subtitleTargetLang).toBe('en');
+  expect(dubSession.state.sourceLanguage).toBe('es');
+  expect(dubSession.state.sourceLang).toBe('en');
+  expect(dubSession.state.segments[0]).toMatchObject({
+    text: 'Hello world',
+    translations: { en: 'Hello world' },
+    profile_id: 'voice',
+  });
+});
+
+it('passes voice-only preparation and retains target-language subtitle intent through upload', async () => {
+  resetDubSession();
+  setDubProduction({ sourceLanguage: 'es' });
+  setDubTarget('English', 'en');
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({ imported: 1 })
+    .mockResolvedValueOnce({ job_id: 'voice-only', task_id: 'prep-voice-only' })
+    .mockResolvedValueOnce({
+      segments: [{ id: 0, start: 1, end: 3, text: 'Already translated' }],
+      stats: { imported: 1 },
+    });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({ type: 'demucs_done', has_bg: false, skipped: true });
+      emit({ type: 'ready', duration: 5 });
+    });
+  await uploadDub(new File(['video'], 'video.mp4'), new File(['srt'], 'target.srt'), 'voice', {
+    separateBackground: false,
+    subtitlesInTarget: true,
+  });
+  const request = vi.mocked(apiJson).mock.calls.find(([path]) => path === '/dub/upload')![1];
+  expect((request?.body as FormData).get('separate_background')).toBe('false');
+  expect(dubSession.state).toMatchObject({
+    separateBackground: false,
+    subtitleTargetLang: 'en',
+    phase: 'editing',
+  });
+  expect(dubSession.state.exportOptions?.excluded).toBeUndefined();
+  expect(dubSession.state.segments[0].translations).toEqual({ en: 'Already translated' });
+  expect(vi.mocked(consumeTaskStream).mock.calls).toHaveLength(1);
+});
+
+it('keeps completed takes playable before the track finishes, including after a later error', async () => {
+  const { speechPreviewFor } = await import('./dub-speech-preview');
+  const segment = { id: 'ready-a', start: 0, end: 1, text: 'Hello', text_original: 'Hola' };
+  const previewUrl = '/dub/speech-preview/job/' + 'a'.repeat(32) + '/' + 'b'.repeat(64);
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    recovery: null,
+    quality: 'fast',
+    target: 'English',
+    segments: [segment],
+    speechPreviews: {},
+    autoFitOverflow: undefined,
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValueOnce({ task_id: 'task' });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({
+        type: 'segment_ready',
+        segment_id: 'ready-a',
+        language_code: 'en',
+        preview_url: previewUrl,
+      });
+      expect(dubSession.state.phase).toBe('generating');
+      expect(speechPreviewFor(segment, dubSession.state, 'en')).toBe(previewUrl);
+      expect(speechPreviewFor(segment, dubSession.state, 'fr')).toBeUndefined();
+      emit({ type: 'error', error: 'second line failed' });
+    });
+  await expect(generateDub('English', 'en')).resolves.toBe(false);
+  expect(speechPreviewFor(segment, dubSession.state, 'en')).toBe(previewUrl);
+  expect(JSON.parse(vi.mocked(apiJson).mock.calls[0][1]!.body as string).auto_fit_overflow).toBe(
+    false,
+  );
+  editDubSegment('ready-a', { text: 'Changed words' });
+  expect(speechPreviewFor(dubSession.state.segments[0], dubSession.state, 'en')).toBeUndefined();
+});
+
+it('marks only a confirmed export of the current project revision as exported', async () => {
+  const { recordDubExport } = await import('./dub-session');
+  const { dubExportRevision } = await import('./dub-generation-request');
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'export-test',
+    target: 'English',
+    phase: 'done',
+    recovery: null,
+    segments: [
+      { id: 'a', start: 0, end: 1, text: 'Hello', text_original: 'Hello', profile_id: 'voice' },
+    ],
+    exportedRequestKeys: {},
+  }));
+  const saved = dubSession.state;
+  recordDubExport(saved, 'en');
+  expect(dubSession.state.exportedRequestKeys?.en).toBe(dubExportRevision(saved, 'en'));
+  dubSession.setState((current) => ({
+    ...current,
+    exportedRequestKeys: {},
+    segments: [{ ...current.segments[0], text: 'Edited while saving' }],
+  }));
+  recordDubExport(saved, 'en');
+  expect(dubSession.state.exportedRequestKeys?.en).toBeUndefined();
+});
+
+it('keeps a stable repair target for an assembly error after a reload', async () => {
+  const { restoreDubDraft } = await import('./dub-draft');
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'failed-audio',
+    phase: 'editing',
+    recovery: null,
+    target: 'English',
+    quality: 'fast',
+    segments: [
+      { id: 'row', start: 0, end: 1, text: 'Hello', text_original: 'Hello', profile_id: 'voice' },
+    ],
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValueOnce({ task_id: 'failed-task' });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({
+        type: 'error',
+        segment: 0,
+        error_code: 'dub_speech_missing',
+        error: 'A speech segment is silent',
+      });
+    });
+  await generateDub('English', 'en');
+  expect(dubSession.state.lastGenerationError?.segment_id).toBe('row');
+  const restored = restoreDubDraft(JSON.stringify(dubSession.state), dubSession.state);
+  expect(restored.lastGenerationError?.reason).toBe('A speech segment is silent');
+});
+
+it('saves an error event that only carries its reason with that reason', async () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'failed-reason',
+    phase: 'editing',
+    recovery: null,
+    target: 'English',
+    quality: 'fast',
+    segments: [
+      { id: 'row', start: 0, end: 1, text: 'Hello', text_original: 'Hello', profile_id: 'voice' },
+    ],
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValueOnce({ task_id: 'reason-task' });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({ type: 'error', reason: 'The voice model could not generate this dub.' });
+    });
+  await generateDub('English', 'en');
+  expect(dubSession.state.lastGenerationError?.reason).toBe(
+    'The voice model could not generate this dub.',
+  );
+});
+
+it.each([restoreDubSegments, keepDubSourceText])(
+  'restores a deliberately blank source cue via %p',
+  (restore) => {
+    dubSession.setState((current) => ({
+      ...current,
+      phase: 'editing',
+      recovery: null,
+      segments: [
+        { id: 'blank', start: 0, end: 1, text: 'Added translation', text_original: '' },
+        { id: 'old', start: 1, end: 2, text: 'Legacy cue' } as (typeof current.segments)[number],
+      ],
+    }));
+    restore();
+    expect(dubSession.state.segments.map((cue) => cue.text)).toEqual(['', 'Legacy cue']);
+  },
+);
+
+it('returns the row that survives a merge in either direction', () => {
+  const rows = ['a', 'b', 'c'].map((id, index) => ({
+    id,
+    start: index,
+    end: index + 1,
+    text: id,
+    text_original: id,
+  }));
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'merge-job',
+    phase: 'editing',
+    recovery: null,
+    segments: rows,
+  }));
+  expect(mergeDubSegment('c', 'prev')).toBe('b');
+  expect(dubSession.state.segments.map((row) => row.id)).toEqual(['a', 'b']);
+  expect(mergeDubSegment('a', 'next')).toBe('a');
+  expect(mergeDubSegment('a', 'prev')).toBeUndefined();
+});
+
+it.each([
+  [['a'], true],
+  [['a', 'b'], false],
+])(
+  'records the full track key after a partial run only when it covers every stale row (stale %j)',
+  async (stale, full) => {
+    const { dubGenerationKey } = await import('./dub-generation-request');
+    const rows = ['a', 'b'].map((id, index) => ({
+      id,
+      start: index,
+      end: index + 1,
+      text: id,
+      text_original: id,
+      profile_id: 'voice',
+    }));
+    dubSession.setState((current) => ({
+      ...current,
+      jobId: 'partial-job',
+      phase: 'editing',
+      recovery: null,
+      target: 'English',
+      quality: 'fast',
+      narration: undefined,
+      segments: rows,
+      fingerprintsByLang: { en: { a: 'old', b: 'same' } },
+      generatedRequestKeys: {},
+    }));
+    const before = dubSession.state;
+    vi.mocked(apiJson)
+      .mockReset()
+      .mockResolvedValueOnce({ stale, fresh: ['a', 'b'].filter((id) => !stale.includes(id)) })
+      .mockResolvedValueOnce({ task_id: 'partial-task' });
+    vi.mocked(consumeTaskStream)
+      .mockReset()
+      .mockImplementationOnce(async (_path, emit) => {
+        emit({ type: 'done', tracks: ['en'], language_code: 'en' });
+      });
+    await generateDub('English', 'en', { regenOnly: ['a'] });
+    const fullKey = dubGenerationKey(before, 'English', 'en');
+    expect(dubSession.state.generatedRequestKeys?.en === fullKey).toBe(full);
+    expect(dubSession.state.generatedRequestKeys?.en).toBeTruthy();
+  },
+);
+
+it('refuses target-language subtitles for an unresolved target before replacing the project', async () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'open-project',
+    phase: 'editing',
+    recovery: null,
+    target: 'French ',
+  }));
+  vi.mocked(apiJson).mockReset();
+  await expect(
+    uploadDub(
+      new File(['video'], 'clip.mp4', { type: 'video/mp4' }),
+      new File(['1\n00:00:00,000 --> 00:00:01,000\nBonjour'], 'fr.srt'),
+      undefined,
+      { subtitlesInTarget: true },
+    ),
+  ).rejects.toThrow();
+  expect(dubSession.state.jobId).toBe('open-project');
+  expect(apiJson).not.toHaveBeenCalled();
+});
+
+it('does not leave a finished preparation to replay when the paired SRT import fails', async () => {
+  dubSession.setState((current) => ({ ...current, jobId: null, phase: 'idle', recovery: null }));
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({}) // validate-srt
+    .mockResolvedValueOnce({ job_id: 'paired-job', task_id: 'prep-task' })
+    .mockRejectedValueOnce(new Error('import failed'));
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({ type: 'ready', duration: 4 });
+    });
+  await uploadDub(
+    new File(['video'], 'clip.mp4', { type: 'video/mp4' }),
+    new File(['1\n00:00:00,000 --> 00:00:01,000\nHello'], 'clip.srt'),
+  );
+  expect(dubSession.state).toMatchObject({ jobId: 'paired-job', taskId: null, recovery: null });
+  expect(dubSession.state.error).toBeTruthy();
+});
+
+it('sends both subtitles with the selected target and keeps the source reference', async () => {
+  resetDubSession();
+  setDubProduction({ sourceLanguage: 'es' });
+  setDubTarget('English', 'en');
+  const original = new File(['source'], 'source.srt');
+  const translated = new File(['translation'], 'english.srt');
+  vi.mocked(apiJson)
+    .mockReset()
+    .mockResolvedValueOnce({ imported: 1 })
+    .mockResolvedValueOnce({ job_id: 'paired', task_id: 'prep' })
+    .mockResolvedValueOnce({
+      segments: [
+        {
+          id: 0,
+          start: 0,
+          end: 4,
+          text_original: 'Hola',
+          text: 'Hello',
+          profile_id: 'auto:speaker_1',
+          translations: { en: 'Hello' },
+        },
+      ],
+      stats: { imported: 1 },
+    });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({ type: 'ready', duration: 5 });
+    });
+  await uploadDub(new File(['audio'], 'audio.wav'), original, '', {
+    translatedCaptions: translated,
+  });
+  const calls = vi.mocked(apiJson).mock.calls;
+  expect(calls.map(([path]) => path)).toEqual([
+    '/dub/validate-srt',
+    '/dub/upload',
+    '/dub/import-paired-srt/paired',
+  ]);
+  for (const index of [0, 2]) {
+    const body = calls[index][1]?.body as FormData;
+    expect(body.get('translated')).toBe(translated);
+    expect(body.get('file')).toBe(original);
+  }
+  expect((calls[2][1]?.body as FormData).get('target')).toBe('en');
+  expect(dubSession.state.segments[0]).toMatchObject({
+    profile_id: 'auto:speaker_1',
+    text_original: 'Hola',
+    translations: { en: 'Hello' },
+  });
+});
+
+it('tells the running batch which earlier languages failed', async () => {
+  const prior = dubSession.state;
+  const seen: string[][] = [];
+  const subscription = dubSession.subscribe(() => {
+    const progress = dubSession.state.batchProgress;
+    if (progress?.current === 2) seen.push(progress.skipped ?? []);
+  });
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      jobId: 'batch-skipped',
+      phase: 'editing',
+      recovery: null,
+      quality: 'fast',
+      segments: [{ id: 'a', start: 0, end: 1, text: 'Hello', text_original: 'Hello' }],
+    }));
+    vi.mocked(apiJson).mockRejectedValue(new Error('Translation unavailable'));
+    await translateDubBatch(
+      [
+        { lang: 'Spanish', code: 'es' },
+        { lang: 'French', code: 'fr' },
+      ],
+      'google',
+    );
+    expect(seen[0]).toEqual(['Spanish']);
+  } finally {
+    (subscription as { unsubscribe?: () => void }).unsubscribe?.();
+    vi.mocked(apiJson).mockReset();
+    dubSession.setState(() => prior);
+  }
 });

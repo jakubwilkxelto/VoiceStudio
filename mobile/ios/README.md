@@ -82,6 +82,8 @@ The screen layout uses short labels and semantic icons with one primary action, 
 
 The app icon and launch logo are generated from `docs/logo.png` by `scripts/generate-brand-assets.swift` through `prepare_resources.py`. The icon is opaque; its canvas and the light/dark launch background come from shared tokens. XcodeGen prepares the ignored asset catalog before discovering resources, and each app build refreshes it. No generated artwork is committed. First-run consent says the choice is saved on this phone and sends nothing.
 
+Clip/stem package exports check the output workspace's volume before writing media. A positive important-usage capacity takes priority, followed by ordinary volume capacity and filesystem free space. Insufficient or unknown capacity stops export; a lower positive estimate is not bypassed by a larger fallback reading.
+
 ## Computer workflows
 
 Connect accepts the desktop Network QR or manual URL/PIN/API key. Health validation rejects unrelated services. API keys are exchanged once for bearer sessions and never saved. Keychain uses `AfterFirstUnlockThisDeviceOnly`; host metadata and job checkpoints use local preferences. PIN-only pairing authorizes HTTP consumption, not remote dictation. Disconnect revokes bearer sessions and clears local credentials even when the host is unavailable. Failed pairing preserves the current host; host changes cancel old operations and clear host-scoped media/data. Redirects are rejected for every paired-host request. Public hosts require HTTPS and system certificate validation; private/LAN/Tailnet hosts may use HTTP.
@@ -142,7 +144,7 @@ Desktop-only workspaces are not advertised as available mobile features.
 ## Native iOS presentation
 
 The app supports iOS 17 and later, using system navigation and tab-bar materials, semantic system
-text styles, native capsule buttons, grouped Settings/Models forms and platform
+text styles, native rounded rectangular buttons, grouped Settings/Models forms and platform
 sheet geometry. The Home wordmark and bundled Electron artwork retain VoiceStudio's
 identity and generated palette choices. Content scrolls behind native chrome;
 All five tabs use compact leading navigation titles, with Home aligned opposite
@@ -228,7 +230,7 @@ before generation, and Dictate explains the required download. The same first-us
 flows are implemented on Android. Licence acceptance remains explicit and closing
 a review preserves the speech draft without starting a download.
 
-Gallery opens the public [community catalogue](https://github.com/debpalash/omnivoice-gallery)
+Gallery opens the public [community catalogue](https://github.com/debpalash/voicestudio-gallery)
 directly on the phone: named design recipes, recorded voices, packs and language
 filters, with author and licence credits. A bundled snapshot and validated cache
 keep browsing useful offline; opening Gallery refreshes its public manifest.

@@ -6,6 +6,7 @@ import os
 import re
 import uuid
 import weakref
+import tempfile
 import time
 import shutil
 import threading
@@ -21,7 +22,7 @@ from core.config import VOICES_DIR, OUTPUTS_DIR
 from core import event_bus, voice_leases
 from core.scrub import scrub_text
 from core.personalities import get_personalities
-from omnivoice.utils.voice_design import heal_design_instruct, sanitize_instruct
+from omnivoice.utils.voice_design import heal_design_instruct
 from core.media_types import media_upload_suffix
 from core.path_security import UnsafePath, resolve_within
 from services.reference_transcript import take_reference_transcript
@@ -85,9 +86,31 @@ async def _auto_transcribe_reference(audio_path: str) -> str:
     timeout = _reference_transcribe_timeout()
     try:
         from services.asr_backend import transcribe_reference
+        from services.model_manager import offload_tts_for_asr, restore_tts_after_asr
+
+        # Clone uploads auto-transcribe a reference while the TTS model is
+        # resident. Let the ASR model load against a released/relocated TTS
+        # model, then restore it only after the transcription attempt ends.
+        # The clone path forces a unified-memory release because the WhisperX
+        # cold-load is itself the freeze trigger, not ordinary memory pressure.
+        def _offload_transcribe_restore() -> str:
+            # One worker owns the whole sequence, so a response-deadline
+            # timeout (which only cancels the awaiting task, never the
+            # thread) cannot restore TTS to the GPU while ASR still holds
+            # memory: the restore runs when transcription actually ends.
+            if offload_tts_for_asr(force_unified_release=True) is False:
+                logger.warning(
+                    "reference transcription skipped: the TTS model is in use "
+                    "and could not be released; saving without a transcript"
+                )
+                return ""
+            try:
+                return transcribe_reference(audio_path)
+            finally:
+                restore_tts_after_asr()
 
         return (await asyncio.wait_for(
-            asyncio.to_thread(transcribe_reference, audio_path), timeout,
+            asyncio.to_thread(_offload_transcribe_restore), timeout,
         ) or "").strip()
     except asyncio.TimeoutError:
         logger.warning(
@@ -98,6 +121,17 @@ async def _auto_transcribe_reference(audio_path: str) -> str:
     except Exception as exc:  # noqa: BLE001 — profile save remains usable
         logger.warning("reference transcription during profile save failed: %s", exc)
         return ""
+
+
+_MAX_INSTRUCT_CHARS = 2000
+
+
+def _clean_instruct(value: str) -> str:
+    """Store Style text as typed: control characters out, whitespace trimmed,
+    bounded. OmniVoice's tag whitelist is applied right before its model call
+    (``tag_safe_instruct``), not here, so prose for free-form engines survives."""
+    cleaned = "".join(ch for ch in value if ch.isprintable() or ch in "\n\t")
+    return cleaned.strip()[:_MAX_INSTRUCT_CHARS]
 
 
 class ProfileUpdate(BaseModel):
@@ -212,13 +246,10 @@ async def create_profile(
             recipe_data["engine"] = design_engine
             stored_recipe = _json.dumps(recipe_data, ensure_ascii=False)
     else:
-        # Clone-kind saves get the same server-side choke point (audit finding:
-        # this class — "Unsupported instruct items" 400s on every later use —
-        # recurred THREE times via clients that bypassed the frontend filter,
-        # and the save-time heal above was gated to design-kind). A clone
-        # profile has no vd_states to rebuild from, so this is sanitize-only:
-        # valid tags survive, prose/"[object Object]" is dropped.
-        instruct = sanitize_instruct(instruct)
+        # Clone Style is stored as typed. Tag-only engines (OmniVoice) reduce
+        # it to valid tags at render time (tag_safe_instruct, profile_instruct),
+        # so prose no longer vanishes at save for free-form engines (#4474).
+        instruct = _clean_instruct(instruct)
 
     profile_id = str(uuid.uuid4())[:8]
     portrait = None
@@ -262,7 +293,7 @@ async def create_profile(
         # Preserve the identity sample for an already resident engine; otherwise
         # use the existing pending-sample path, rendered on explicit preview.
         from pathlib import Path
-        from api.routers.archetypes import _render_archetype_wav
+        from api.routers.archetypes import _FALLBACK_SCRIPT, _render_archetype_wav
         from services.model_manager import get_model_status
         audio_path = os.path.join(VOICES_DIR, f"{profile_id}.wav")
         audio_filename = None
@@ -281,6 +312,10 @@ async def create_profile(
                     allow_model_load=False,
                 )
                 audio_filename = f"{profile_id}.wav"
+                # The sample speaks the fallback when no line was given;
+                # store it so the sample stays paired with its own script.
+                if not (ref_text or "").strip():
+                    ref_text = _FALLBACK_SCRIPT
             except Exception:
                 # OOM / inference failure — defer the sample, clearing partials.
                 logging.getLogger("omnivoice.profiles").info(
@@ -379,28 +414,33 @@ def update_profile(profile_id: str, patch: ProfileUpdate):
             if col == "name" and not val.strip():
                 raise HTTPException(status_code=400, detail="A voice profile needs a name.")
             if col == "instruct":
-                # Never let an edit persist a validator-rejecting instruct
-                # (prose / "[object Object]"); keep only whitelist tags.
-                val = sanitize_instruct(val)
-                edited_instruct = val
+                # Stored as typed (#4474); tag-only engines filter at render.
+                val = _clean_instruct(val)
+                # An unchanged Style must not reset traits/recipe/sample.
+                if val != _clean_instruct(existing["instruct"] or ""):
+                    edited_instruct = val
             fields.append(f"{col} = ?")
             params.append(val.strip() if col in ("name", "language") else val)
         if edited_instruct is not None and existing["kind"] == "design":
-            # A legacy tag editor cannot change a free-form recipe; a real
-            # instruction edit starts a new design instead of keeping old prose.
+            # A real instruction edit starts a new design: the edited prose
+            # becomes its recipe, so free-form engines receive it as typed
+            # while tag-only engines keep the tags derived from it (#4474).
             import json
 
+            from api.routers.generation import _design_recipe_json
             from core.describe_voice import instruct_to_vd_states
 
             fields.append("vd_states = ?")
             params.append(json.dumps(instruct_to_vd_states(edited_instruct)))
-            if edited_instruct != (existing["instruct"] or ""):
-                fields.append("design_recipe = NULL")
-        if (
-            existing["kind"] == "design"
-            and edited_instruct is not None
-            and edited_instruct != (existing["instruct"] or "")
-        ):
+            fields.append("design_recipe = ?")
+            params.append(
+                _design_recipe_json(
+                    json.dumps({"description": edited_instruct, "picks": {}}, ensure_ascii=False)
+                )
+                if edited_instruct
+                else None
+            )
+        if existing["kind"] == "design" and edited_instruct is not None:
             # A genuine voice-design edit invalidates its prior sample.
             # Transcript/language corrections must *not* discard a saved
             # voice's reference audio. Pending renders still compare their
@@ -643,7 +683,7 @@ def _replacement_fields(
         raise HTTPException(status_code=400, detail="A voice profile needs a name.")
     return (
         name.strip() if name is not None else None,
-        sanitize_instruct(instruct) if instruct is not None else None,
+        _clean_instruct(instruct) if instruct is not None else None,
         language.strip() if language is not None else None,
         personality,
     )
@@ -972,7 +1012,10 @@ def _design_preview_inputs(row) -> tuple:
     return tuple(row[column] for column in _DESIGN_PREVIEW_FIELDS)
 
 
-def _publish_design_preview(profile_id: str, expected: tuple, staged, target, filename: str) -> None:
+def _publish_design_preview(
+    profile_id: str, expected: tuple, staged, target, filename: str,
+    script: str = "",
+) -> None:
     """Publish a completed preview only if its saved voice has not changed.
 
     Both the row comparison and the atomic file install run while SQLite owns
@@ -999,9 +1042,16 @@ def _publish_design_preview(profile_id: str, expected: tuple, staged, target, fi
 
         restore, finalize = _install_staged(str(staged), str(target))
         try:
+            # A blank transcript is filled with the script the sample was
+            # rendered from, in the same write that records the audio. Blank
+            # uses the renderer's own test (str.strip): SQLite TRIM keeps tabs
+            # and newlines, which the renderer treats as no transcript.
+            ref_text = current["ref_text"]
+            if not (ref_text or "").strip():
+                ref_text = script or None
             conn.execute(
-                "UPDATE voice_profiles SET ref_audio_path=? WHERE id=?",
-                (filename, profile_id),
+                "UPDATE voice_profiles SET ref_audio_path=?, ref_text=? WHERE id=?",
+                (filename, ref_text, profile_id),
             )
             # Commit *before* leaving the protected section, so a failed
             # commit can restore the previous WAV (DB and file stay in sync).
@@ -1044,6 +1094,7 @@ async def _materialize_design_sample(profile_id: str, row) -> Optional[str]:
 
     async def _materialize() -> None:
         """Render into staging, then publish only if the design is still current."""
+        from api.routers.archetypes import _FALLBACK_SCRIPT
         from services.voice_design_profiles import recipe_engine
 
         staged = Path(audio_path).with_name(
@@ -1066,6 +1117,7 @@ async def _materialize_design_sample(profile_id: str, row) -> Optional[str]:
                 await _render_native_design_sample(row, staged, engine_id)
             _publish_design_preview(
                 profile_id, expected, staged, Path(audio_path), audio_filename,
+                (row["ref_text"] or "").strip() or _FALLBACK_SCRIPT,
             )
         finally:
             # Stale, cancelled and failed renders must not leave a playable
@@ -1084,7 +1136,7 @@ async def _materialize_design_sample(profile_id: str, row) -> Optional[str]:
             detail=(
                 "The voice engine isn't ready yet, so this designed voice's "
                 "preview sample can't be rendered. Finish setup / download a "
-                f"model, then try again. ({e})"
+                f"model, then try again. ({scrub_text(str(e))})"
             ),
         ) from e
     return audio_filename
@@ -1234,10 +1286,6 @@ async def unlock_profile(profile_id: str):
 
 _MIN_CONSENT_AUDIO_BYTES = 1000  # same floor as the frontend recorder
 
-# Upload filename extension whitelist — anything else falls back to .wav so a
-# crafted filename can never influence the on-disk path (py/path-injection).
-_CONSENT_EXT_RE = re.compile(r"^\.[A-Za-z0-9]{1,8}$")
-
 
 def _voices_path(filename: str) -> Optional[str]:
     """Resolve a DB-stored audio filename strictly inside VOICES_DIR.
@@ -1274,9 +1322,17 @@ async def record_consent(
     if not row:
         raise HTTPException(status_code=404, detail="Profile not found")
 
+    # The file is served back from /voice_audio, so it must be audio under an
+    # audio extension: a client-chosen ".html" became a stored page there.
     ext = upload_suffix(consent_audio.filename)
-    if not ext or not _CONSENT_EXT_RE.fullmatch(ext):
+    if not ext:
         ext = ".wav"
+    ext = ext.lower()
+    if ext not in _REF_AUDIO_EXTS:
+        raise HTTPException(
+            status_code=415,
+            detail="Choose a supported audio file: WAV, MP3, M4A, FLAC, OGG, Opus, AAC, or WebM.",
+        )
     audio_filename = f"{profile_id}_consent{ext}"
     audio_path = _voices_path(audio_filename)
     if audio_path is None:  # profile_id is server-generated; this is belt+braces
@@ -1286,6 +1342,21 @@ async def record_consent(
     # so consent metadata and audio never disagree.
     recorded_at = time.time()
     staged_path = f"{audio_path}.part"
+    # Check the content is audio before taking the (thread) lock, which must
+    # not be held across an await.
+    fd, probe_path = tempfile.mkstemp(prefix="consent-", suffix=ext)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        decodable = await _is_decodable_audio(probe_path)
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(probe_path)
+    if not decodable:
+        raise HTTPException(
+            status_code=422,
+            detail="That file could not be read as audio. Choose another recording.",
+        )
     with _voice_file_lock:
         with db_conn() as conn:
             current = conn.execute(

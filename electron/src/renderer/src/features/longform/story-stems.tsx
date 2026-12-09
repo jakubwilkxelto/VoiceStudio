@@ -9,6 +9,7 @@ import { renderStoryStems } from './story-preview';
 import { storyVoicesReady } from './story-inputs';
 import { saveLocalFile } from '@/lib/local-export';
 import type { Draft } from './longform-session';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 export function StoryStems({
   draft,
@@ -30,7 +31,7 @@ export function StoryStems({
     [],
   );
   useEffect(() => () => controller.current?.abort(), []);
-  useEffect(() => () => stems.forEach((stem) => URL.revokeObjectURL(stem.url)), [stems]);
+  useEffect(() => () => stems.forEach((stem) => revokeObjectUrl(stem.url)), [stems]);
   useEffect(() => {
     setStems([]);
   }, [
@@ -87,7 +88,6 @@ export function StoryStems({
             return {
               name,
               blob,
-              url: URL.createObjectURL(blob),
               // Strip control characters forbidden in native filenames.
               // eslint-disable-next-line no-control-regex
               filename: `story-${index + 1}-${name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 80)}.${extension}`,
@@ -95,7 +95,7 @@ export function StoryStems({
           }),
         );
         if (!current.signal.aborted) {
-          setStems(outputs);
+          setStems(outputs.map((stem) => ({ ...stem, url: URL.createObjectURL(stem.blob) })));
           if (usedFallback) toast.warning(t('stories.mp3Fallback'));
         }
       }

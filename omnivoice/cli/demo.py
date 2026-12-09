@@ -32,7 +32,8 @@ try:
     import gradio as gr
 except ImportError as exc:  # gradio lives in the optional `ui` extra
     raise SystemExit(
-        "omnivoice-demo needs Gradio. Install it with: uv sync --extra ui"
+        "omnivoice-demo needs Gradio. In a source checkout run: uv sync --extra ui; "
+        "for a pip install run: python -m pip install \"omnivoice[ui]\""
     ) from exc
 import numpy as np
 import torch
@@ -530,6 +531,7 @@ def main(argv=None) -> int:
         checkpoint,
         device_map=device,
         dtype=getattr(torch, tts_dtype_name(device)),
+        allow_tokenizer_fallback=True,
         load_asr=not args.no_asr,
     )
     print("Model loaded.")

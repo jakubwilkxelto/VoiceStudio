@@ -7,6 +7,7 @@ the list made every load raise ``TypeError``, and the buffer came back as
 uninitialized memory, so synthesis produced NaN/Inf.
 """
 import importlib.util
+import sys
 import types
 from pathlib import Path
 
@@ -92,6 +93,23 @@ def pristine_loader(monkeypatch):
     monkeypatch.setattr(_Base, "_adjust_missing_and_unexpected_keys", method)
 
 
+@pytest.fixture(params=[False, True], ids=["original-module", "rebound-module"])
+def runtime_transformers(request, monkeypatch):
+    """Model a sys.modules restore replacing the collection-time module."""
+    import transformers as current
+
+    if request.param:
+        rebound = types.ModuleType("transformers")
+        rebound.__dict__.update(vars(current))
+        # transformers is a _LazyModule: ``__version__`` is only in its __dict__
+        # once something has read it. A module re-imported after a sys.modules
+        # restore, with nothing having read it yet, would otherwise copy without it.
+        rebound.__version__ = current.__version__
+        monkeypatch.setitem(sys.modules, "transformers", rebound)
+        current = rebound
+    return current
+
+
 @pytest.mark.skipif(not _TF5, reason="transformers 4 accepts a list")
 def test_a_listed_ignore_pattern_breaks_the_unpatched_load(checkpoint, pristine_loader):
     with pytest.raises(TypeError):
@@ -138,3 +156,48 @@ def test_restore_runs_once_per_model_and_keeps_device_and_dtype(checkpoint, pris
 def test_non_module_models_pass_through(pristine_loader):
     model = types.SimpleNamespace()
     assert _sidecar()._restore_non_persistent_buffers(model) is model
+
+
+def _fake_adjust(combine):
+    def adjust(self, *args, **kwargs):
+        return combine(self._keys_to_ignore_on_load_unexpected or [], ["extra"])
+
+    return adjust
+
+
+@pytest.mark.parametrize("version", ["4.57.1", "5.8.0", "5.9.0", "5.20.2"])
+def test_patterns_load_whichever_container_transformers_combines(
+    pristine_loader, monkeypatch, version, runtime_transformers,
+):
+    """The shim must not depend on the version number (#4484): a release that
+    concatenates with `+` and one that unions with `|` both load."""
+    sidecar = _sidecar()
+    monkeypatch.setattr(runtime_transformers, "__version__", version)
+    for combine in (lambda a, b: a + b, lambda a, b: a | set(b)):
+        monkeypatch.setattr(_Base, "_adjust_missing_and_unexpected_keys", _fake_adjust(combine))
+        sidecar._accept_list_ignore_patterns()
+
+        class Model:
+            _keys_to_ignore_on_load_unexpected = ["a"]
+
+        model = Model()
+        result = _Base._adjust_missing_and_unexpected_keys(model)
+        assert list(result) == ["a", "extra"] or set(result) == {"a", "extra"}
+
+
+def test_a_failing_load_keeps_the_declared_lists(pristine_loader, monkeypatch):
+    sidecar = _sidecar()
+
+    def broken(self, *args, **kwargs):
+        raise TypeError("unrelated")
+
+    monkeypatch.setattr(_Base, "_adjust_missing_and_unexpected_keys", broken)
+    sidecar._accept_list_ignore_patterns()
+
+    class Model:
+        _keys_to_ignore_on_load_unexpected = ["a"]
+
+    model = Model()
+    with pytest.raises(TypeError, match="unrelated"):
+        _Base._adjust_missing_and_unexpected_keys(model)
+    assert model._keys_to_ignore_on_load_unexpected == ["a"]

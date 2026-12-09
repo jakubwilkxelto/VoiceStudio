@@ -9,11 +9,20 @@ import psutil
 import asyncio
 import logging
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Query, Request
+from pydantic import BaseModel
+from typing import Optional
+from core.upload_copy import copy_upload
 from core.prefs import delete as prefs_delete, set_ as prefs_set
 from services import network_share
 from services import tailscale as _tailscale
 from api.schemas import SysinfoResponse, SystemInfoResponse, ModelStatusResponse
-from api.dependencies import is_loopback, require_admin, require_admin_action
+from api.dependencies import (
+    is_loopback,
+    require_admin,
+    require_admin_action,
+    require_admin_diagnostics,
+    require_loopback,
+)
 from fastapi.responses import FileResponse, StreamingResponse
 import torch
 import shutil
@@ -662,7 +671,7 @@ def _tauri_log_candidates():
     return _tauri_plugin_log_candidates() + _backend_redirect_log_candidates()
 
 
-@router.get("/system/logs")
+@router.get("/system/logs", dependencies=[Depends(require_admin_diagnostics)])
 async def system_logs(tail: int = 200):
     """Tail the rolling runtime log — everything Python logged since last rotation.
 
@@ -692,14 +701,14 @@ async def system_logs(tail: int = 200):
             # report can then say whether it crossed a rollover.
             "paths": paths,
         }
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=f"Could not read log at {path}: {e}. Check file permissions or delete it manually.",
+            detail="Could not read the log file. Check its permissions or delete it manually.",
         )
 
 
-@router.get("/system/logs/tauri")
+@router.get("/system/logs/tauri", dependencies=[Depends(require_admin_diagnostics)])
 async def system_logs_tauri(tail: int = 200):
     """Tail the Tauri plugin log (or backend stdout redirect, whichever exists)."""
     try:
@@ -724,7 +733,7 @@ async def system_logs_tauri(tail: int = 200):
     return {"lines": [], "path": None, "exists": False, "candidates": candidates}
 
 
-@router.get("/system/logs/stream")
+@router.get("/system/logs/stream", dependencies=[Depends(require_admin_diagnostics)])
 async def stream_logs(
     source: str = Query("backend", description="'backend' or 'tauri'"),
     interval: float = Query(1.0, ge=0.3, le=10.0, description="Poll interval in seconds"),
@@ -818,10 +827,13 @@ async def clear_system_logs():
             try:
                 await asyncio.to_thread(_truncate_file, p)
                 cleared_any = True
-            except Exception as e:
+            except Exception:
                 raise HTTPException(
                     status_code=500,
-                    detail=f"Could not clear log at {p}: {e}. The file may be open in another process or read-only — close tailing tools and retry.",
+                    detail=(
+                        "Could not clear the log file. It may be open in another program or "
+                        "read-only; close anything tailing it and try again."
+                    ),
                 )
     if cleared_any:
         # The crash log just shrank to zero — drop any stored ack so a stale
@@ -1205,7 +1217,7 @@ def _crashed_last_session() -> bool:
     return mtime < _PROCESS_START_TS
 
 
-@router.get("/system/last-run-crash")
+@router.get("/system/last-run-crash", dependencies=[Depends(require_admin_diagnostics)])
 async def get_last_run_crash():
     """Newest unclean-shutdown record from the previous backend run (#1164)
     — the deployment-agnostic twin of the desktop shell's crash marker
@@ -1453,7 +1465,7 @@ async def clean_audio(audio: UploadFile = File(...)):
 async def _do_clean_audio(audio, tmp_dir, clean_id):
     raw_path = os.path.join(tmp_dir, "raw.wav")
     with open(raw_path, "wb") as f:
-        f.write(await audio.read())
+        await copy_upload(audio, f)
 
     converted_path = os.path.join(tmp_dir, "converted.wav")
     ffmpeg = find_ffmpeg()
@@ -1541,7 +1553,7 @@ def hf_token_state():
 # ── Error journal ─────────────────────────────────────────────────────────
 
 
-@router.get("/system/errors/recent")
+@router.get("/system/errors/recent", dependencies=[Depends(require_admin_diagnostics)])
 def recent_errors(limit: int = Query(20, ge=1, le=50)):
     """Recent unhandled backend errors, newest first — structured, deduped
     (count per fingerprint), classified (error_class), pre-scrubbed. The
@@ -1656,16 +1668,38 @@ async def network_disable(request: Request):
     return {"enabled": st.enabled}
 
 
+@router.post("/system/network/rotate-pin")
+async def network_rotate_pin(request: Request):
+    """Issue a new share PIN without closing the listener (see network_share.rotate_pin)."""
+    try:
+        st = await network_share.rotate_pin(request.app)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    return {
+        "enabled": st.enabled,
+        "share_port": st.share_port,
+        "pin": st.pin,
+        "lan_addresses": st.lan_addresses,
+    }
+
+
 # ── Tailscale (loopback-only control surface) ────────────────────────────────
 
 @router.get("/system/tailscale/status", dependencies=[Depends(reject_cross_site_get)])
 async def tailscale_status():
-    return _tailscale.status()
+    st = await asyncio.to_thread(_tailscale.status)
+    # A share started earlier (or at startup) shows its link and Disable.
+    st["serving_url"] = (
+        await asyncio.to_thread(_tailscale.serving_url, st.get("magic_dns_name", ""))
+        if st.get("running")
+        else ""
+    )
+    return st
 
 
 @router.post("/system/tailscale/enable")
 async def tailscale_enable():
-    result = _tailscale.serve_enable()
+    result = await asyncio.to_thread(_tailscale.serve_enable)
     if result.get("ok"):
         return result
     error = public_failure(
@@ -1679,7 +1713,53 @@ async def tailscale_enable():
 
 @router.post("/system/tailscale/disable")
 async def tailscale_disable():
-    return _tailscale.serve_disable()
+    return await asyncio.to_thread(_tailscale.serve_disable)
+
+
+AUTO_ENABLE_LAN_PREF = "auto_enable_lan_share"
+AUTO_ENABLE_TAILSCALE_PREF = "auto_enable_tailscale_serve"
+
+
+class _SharingAutoEnableBody(BaseModel):
+    lan_share: Optional[bool] = None
+    tailscale_serve: Optional[bool] = None
+
+
+def _sharing_auto_enable_state() -> dict:
+    from core import prefs
+
+    return {
+        "lan_share": bool(prefs.get(AUTO_ENABLE_LAN_PREF, False)),
+        "tailscale_serve": bool(prefs.get(AUTO_ENABLE_TAILSCALE_PREF, False)),
+    }
+
+
+@router.get(
+    "/system/sharing/auto-enable",
+    dependencies=[Depends(require_loopback), Depends(reject_cross_site_get)],
+)
+def get_sharing_auto_enable():
+    """Whether LAN sharing and/or Tailscale serve auto-enable on startup."""
+    return _sharing_auto_enable_state()
+
+
+@router.put(
+    "/system/sharing/auto-enable",
+    dependencies=[Depends(require_loopback)],
+)
+def set_sharing_auto_enable(body: _SharingAutoEnableBody):
+    """Persist startup auto-enable preferences for LAN sharing and Tailscale serve."""
+    from core import prefs
+
+    try:
+        if body.lan_share is not None:
+            prefs.set_(AUTO_ENABLE_LAN_PREF, bool(body.lan_share))
+        if body.tailscale_serve is not None:
+            prefs.set_(AUTO_ENABLE_TAILSCALE_PREF, bool(body.tailscale_serve))
+    except Exception:
+        logger.exception("set_sharing_auto_enable failed")
+        raise HTTPException(status_code=500, detail="Failed to persist setting")
+    return _sharing_auto_enable_state()
 
 
 # ── Local-only usage insights (the user's own numbers, never transmitted) ───

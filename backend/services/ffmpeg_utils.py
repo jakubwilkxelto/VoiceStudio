@@ -673,6 +673,9 @@ async def _pitch_preserving_stretch(wav, target_samples: int, sr: int):
     wl = int(wav.shape[-1])
     if target_samples <= 0 or wl == target_samples:
         return wav
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise RuntimeError("Fitting speech to a subtitle window requires FFmpeg. Install it in Settings → Audio tools.")
     ratio = wl / target_samples
     filter_str = _atempo_chain(ratio)
 
@@ -680,7 +683,7 @@ async def _pitch_preserving_stretch(wav, target_samples: int, sr: int):
     # run off the event loop so concurrent requests stay responsive.
     arr = wav.detach().cpu().to(torch.float32).numpy().reshape(-1).astype(np.float32, copy=False)
     proc = await spawn_subprocess(
-        find_ffmpeg(), "-hide_banner", "-loglevel", "error", "-y",
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
         "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "pipe:0",
         "-af", filter_str,
         "-f", "f32le", "-ar", str(sr), "-ac", "1", "pipe:1",
@@ -702,6 +705,43 @@ async def _pitch_preserving_stretch(wav, target_samples: int, sr: int):
     elif len(out_arr) > target_samples:
         out_arr = out_arr[:target_samples]
     return torch.from_numpy(out_arr.copy()).unsqueeze(0).to(wav.device)
+
+
+def probe_audio_duration(path: str) -> float | None:
+    """Best-effort local audio length, without decoding or unbounded probing."""
+    import math
+
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        ffprobe = find_ffprobe()
+        if not ffprobe:
+            return None
+        result = subprocess.run(
+            local_inputs_only([
+                ffprobe, "-v", "error", "-select_streams", "a:0",
+                "-show_entries", "stream=duration:format=duration",
+                "-of", "json", os.path.abspath(path),
+            ], tool="ffprobe"),
+            capture_output=True, timeout=10, check=False,
+        )
+        if result.returncode != 0:
+            return None
+        import json
+        metadata = json.loads(result.stdout)
+        streams = metadata.get("streams") or []
+        if not streams:
+            return None
+        for raw in (streams[0].get("duration"), metadata.get("format", {}).get("duration")):
+            try:
+                value = float(raw)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if math.isfinite(value) and value > 0:
+                return value
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, AttributeError):
+        logger.debug("Audio duration unavailable for ASR budgeting")
+    return None
 
 
 async def probe_duration(path: str, *, allowed_root: str) -> float | None:
@@ -989,7 +1029,7 @@ def explain_ffmpeg_failure(e, what, cmd=None):
 
 
 async def run_ffmpeg(cmd, timeout: float = 1800.0, capture: bool = True,
-                     job_id: "str | None" = None):
+                     job_id: "str | None" = None, env: "dict | None" = None):
     """Run an ffmpeg subprocess with concurrency cap, timeout, and proper cleanup.
 
     Returns (returncode, stdout_bytes, stderr_bytes). Raises asyncio.TimeoutError
@@ -997,7 +1037,8 @@ async def run_ffmpeg(cmd, timeout: float = 1800.0, capture: bool = True,
 
     ``job_id`` (optional) registers the process with the dub pipeline's
     process tracker (``services.proc_registry``) so ``/dub/abort`` can kill
-    long export encodes (used by the Smart Fit batched retime).
+    long export encodes (used by the Smart Fit batched retime). ``env``
+    replaces the child's environment (default: inherit this process's).
 
     Path-injection note: every filesystem path placed in ``cmd`` by callers
     is realpath-normalised and containment-checked against its workspace
@@ -1019,7 +1060,7 @@ async def run_ffmpeg(cmd, timeout: float = 1800.0, capture: bool = True,
     try:
         async with _get_semaphore():
             for attempt in range(2):
-                proc = await _spawn_with_retry(cmd, stdout=stdout, stderr=stderr)
+                proc = await _spawn_with_retry(cmd, stdout=stdout, stderr=stderr, env=env)
                 if job_id:
                     try:
                         register_proc(job_id, proc)

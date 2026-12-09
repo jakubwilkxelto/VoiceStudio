@@ -17,7 +17,14 @@ const readRecents = (key) => {
   if (!key || typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    // Any JSON value can be stored under this key — an older build, a foreign
+    // app on the same origin, or a hand-edited devtools value. The caller
+    // iterates the result during render, so a non-array would throw
+    // "recents is not iterable" and take the whole workspace to the crash
+    // screen. Keep only the strings this component is able to render.
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((entry) => typeof entry === 'string') : [];
   } catch {
     return [];
   }
@@ -49,6 +56,7 @@ function ClassicSearchableSelect({
   popular = [],
   recentsKey = '',
   renderLabel,
+  renderValue,
   renderOption,
   disabled = false,
   buttonStyle,
@@ -70,13 +78,14 @@ function ClassicSearchableSelect({
   // to no-ops so the pre-existing call sites are unaffected. (#1219)
   onQueryChange,
   onOpenChange,
-  // Render the dropdown in a body portal with fixed positioning instead of
-  // inline. Required inside clipping ancestors (overflow:auto / react-window
+  // Portal to the body with fixed positioning or to the supplied positioned host.
+  // Required inside clipping ancestors (overflow:auto / react-window
   // virtualized rows) where an inline absolute popup would be cut off — the dub
   // segment table is the driving case (#1220). Default false so the existing
   // inline call sites are unaffected.
   menuPortal = false,
 }) {
+  const portalContainer = menuPortal && menuPortal !== true ? menuPortal : null;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -189,18 +198,24 @@ function ClassicSearchableSelect({
       // Flip above the trigger when there isn't enough room below (e.g. the last
       // dub segment row, near the viewport bottom) — otherwise a below-anchored
       // fixed menu runs off-screen and scrolling just re-pins it there. Also cap
-      // the list to the available space so the chosen side always fits.
+      // the entire popup so the search field and list share the available space.
       const GAP = 4;
       const vh = window.innerHeight;
-      const below = vh - r.bottom - GAP;
-      const above = r.top - GAP;
+      const margin = 8;
+      const top = Math.max(margin, r.bottom + GAP);
+      const bottom = Math.max(margin, vh - r.top + GAP);
+      const below = vh - top - margin;
+      const above = vh - bottom - margin;
       const openUp = below < 220 && above > below;
-      const listMax = Math.max(120, Math.floor(Math.min(280, openUp ? above : below)));
-      setMenuPos(
-        openUp
-          ? { bottom: vh - r.top + GAP, left, width, listMax }
-          : { top: r.bottom + GAP, left, width, listMax },
-      );
+      const host = portalContainer?.getBoundingClientRect();
+      setMenuPos({
+        ...(openUp
+          ? { bottom: bottom - (host ? vh - host.bottom : 0) }
+          : { top: top - (host?.top ?? 0) }),
+        left: left - (host?.left ?? 0),
+        width,
+        maxHeight: Math.max(0, Math.floor(openUp ? above : below)),
+      });
     };
     place();
     window.addEventListener('scroll', place, true);
@@ -209,7 +224,7 @@ function ClassicSearchableSelect({
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
-  }, [open, menuPortal]);
+  }, [open, menuPortal, portalContainer]);
 
   useEffect(() => {
     if (open) {
@@ -220,11 +235,11 @@ function ClassicSearchableSelect({
     }
   }, [open]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !listRef.current) return;
     const el = listRef.current.querySelector(`[data-idx="${highlight}"]`);
     if (el) el.scrollIntoView({ block: 'nearest' });
-  }, [highlight, open]);
+  }, [highlight, open, menuPos?.maxHeight]);
 
   // Surface open/query state to an optional parent driver (#1219). Kept in
   // effects (not inline in handlers) so the reset-on-close above is included.
@@ -247,7 +262,18 @@ function ClassicSearchableSelect({
     wrapRef.current?.querySelector('button')?.focus();
   };
 
+  const openMenu = () => {
+    setHighlight(
+      Math.max(
+        0,
+        flatItems.findIndex(({ o }) => getVal(o) === value),
+      ),
+    );
+    setOpen(true);
+  };
+
   const onKey = (e) => {
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setHighlight((h) => Math.min(flatItems.length - 1, h + 1));
@@ -263,6 +289,8 @@ function ClassicSearchableSelect({
       setOpen(false);
       wrapRef.current?.querySelector('button')?.focus();
     } else if (e.key === 'Tab') {
+      // Anchor native sequential navigation beside the trigger, including for body portals.
+      wrapRef.current?.querySelector('button')?.focus();
       setOpen(false);
     }
   };
@@ -273,7 +301,7 @@ function ClassicSearchableSelect({
 
   // Escape clipping ancestors (overflow:auto / react-window rows) by portaling
   // the dropdown to <body>; otherwise render it inline as an absolute child.
-  const wrapMenu = (el) => (menuPortal ? createPortal(el, document.body) : el);
+  const wrapMenu = (el) => (menuPortal ? createPortal(el, portalContainer || document.body) : el);
 
   return (
     // `ss-wrap` is retained as a marker class: residual.css targets
@@ -284,17 +312,12 @@ function ClassicSearchableSelect({
         type="button"
         className={`${buttonClassName} flex items-center justify-between gap-[6px] w-full text-left cursor-pointer [font-family:inherit] disabled:cursor-not-allowed disabled:opacity-50 ${triggerSizeCls}`}
         style={buttonStyle}
-        onClick={() => {
-          if (disabled) return;
-          if (!open) {
-            setHighlight(
-              Math.max(
-                0,
-                flatItems.findIndex(({ o }) => getVal(o) === value),
-              ),
-            );
+        onClick={() => (open ? setOpen(false) : openMenu())}
+        onKeyDown={(event) => {
+          if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault();
+            openMenu();
           }
-          setOpen(!open);
         }}
         disabled={disabled}
         aria-haspopup="listbox"
@@ -304,7 +327,7 @@ function ClassicSearchableSelect({
         title={currentLabel}
       >
         <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[color:var(--text-primary,var(--foreground))]">
-          {currentLabel}
+          {renderValue && byVal.has(value) ? renderValue(byVal.get(value)) : currentLabel}
         </span>
         <ChevronDown
           size={12}
@@ -316,27 +339,30 @@ function ClassicSearchableSelect({
         wrapMenu(
           <div
             ref={menuRef}
-            className={`${menuClassName} z-[1000] bg-[var(--color-bg,var(--popover))] border-0 rounded-lg shadow-xl overflow-hidden max-w-[calc(100vw-16px)] ${
-              menuPortal ? 'fixed' : 'absolute top-[calc(100%+4px)] left-0 right-0'
+            className={`${menuClassName} z-[1000] bg-popover text-popover-foreground rounded-field ring-1 ring-border shadow-md overflow-hidden max-w-[calc(100vw-16px)] ${
+              menuPortal
+                ? `${portalContainer ? 'pointer-events-auto absolute' : 'fixed'} flex flex-col`
+                : 'absolute top-[calc(100%+4px)] left-0 right-0'
             }`}
             style={
               menuPortal && menuPos
                 ? {
                     left: menuPos.left,
                     width: menuPos.width,
+                    maxHeight: menuPos.maxHeight,
                     ...(menuPos.bottom != null ? { bottom: menuPos.bottom } : { top: menuPos.top }),
                   }
                 : undefined
             }
           >
-            <div className="relative p-3 flex items-center gap-2">
+            <div className="relative p-3 flex shrink-0 items-center gap-2">
               <Search
                 size={12}
                 className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--chrome-fg-muted,var(--muted-foreground))] pointer-events-none"
               />
               <input
                 ref={inputRef}
-                className="flex-1 min-w-0 w-full min-h-10 bg-[var(--chrome-hover-bg,var(--accent))] border-0 rounded-md py-2 pr-3 pl-8 text-sm text-[var(--chrome-fg,var(--foreground))] focus-visible:outline-2 focus-visible:outline-[var(--chrome-accent,var(--primary))] [font-family:inherit]"
+                className="flex-1 min-w-0 w-full min-h-10 bg-[var(--chrome-hover-bg,var(--accent))] border-0 rounded-field py-2 pr-3 pl-8 text-sm text-[var(--chrome-fg,var(--foreground))] focus-visible:outline-2 focus-visible:outline-[var(--chrome-accent,var(--primary))] [font-family:inherit]"
                 role="combobox"
                 aria-expanded="true"
                 aria-autocomplete="list"
@@ -361,7 +387,6 @@ function ClassicSearchableSelect({
               id={listboxId}
               aria-label={ariaLabel || placeholder}
               className="max-h-[280px] overflow-y-auto py-[2px] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-thumb]:bg-[rgba(255,255,255,0.1)] [&::-webkit-scrollbar-thumb]:rounded-[3px]"
-              style={menuPortal && menuPos ? { maxHeight: menuPos.listMax } : undefined}
             >
               {flatItems.length === 0 && (
                 <div className="py-[8px] px-[10px] text-[0.65rem] text-[color:var(--text-secondary,var(--muted-foreground))] italic text-center">
@@ -427,9 +452,12 @@ function ClassicSearchableSelect({
                         ].join(' ')}
                         onMouseEnter={() => setHighlight(idx)}
                         onMouseDown={(e) => {
+                          // Keep the search focused, but leave the menu mounted
+                          // until click. Committing on press unmounted the row
+                          // before release and did not support click activation.
                           e.preventDefault();
-                          commit(it.o);
                         }}
+                        onClick={() => commit(it.o)}
                         role="option"
                         aria-selected={selected}
                       >

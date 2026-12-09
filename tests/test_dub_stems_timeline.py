@@ -50,7 +50,7 @@ def test_stems_zip_uses_the_same_retimed_background_as_playback(export_module, m
     monkeypatch.setattr(module, "_optional_dub_artifact", lambda value, *a: value)
     prepare = AsyncMock(return_value=str(fitted_bed))
     monkeypatch.setattr(module, "_preserved_background", prepare)
-    with TestClient(module.test_app) as client:
+    with TestClient(module.test_app, client=("127.0.0.1", 50000)) as client:
         response = client.get("/dub/export-stems/job", params={"lang": "de"})
     assert response.status_code == 200
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
@@ -69,7 +69,7 @@ def test_stems_without_separated_background_still_export_vocals(export_module, m
     monkeypatch.setattr(module, "_dub_artifact", lambda value, *a, **kw: value)
     prepare = AsyncMock()
     monkeypatch.setattr(module, "_preserved_background", prepare)
-    with TestClient(module.test_app) as client:
+    with TestClient(module.test_app, client=("127.0.0.1", 50000)) as client:
         response = client.get("/dub/export-stems/job", params={"lang": "de"})
     assert response.status_code == 200
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
@@ -111,7 +111,7 @@ def test_stems_use_selected_tracks_strategy_after_another_language_is_generated(
     # the expensive audio renderer is replaced at its output boundary.
     renderer = AsyncMock(return_value=str(fitted))
     monkeypatch.setattr(dub_background, "surgical_background", renderer)
-    with TestClient(module.test_app) as client:
+    with TestClient(module.test_app, client=("127.0.0.1", 50000)) as client:
         response = client.get("/dub/export-stems/job", params={"lang": "de"})
     assert response.status_code == 200
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
@@ -384,7 +384,7 @@ def test_copied_zip_snapshot_retries_after_a_publication(export_module, monkeypa
         return result
 
     monkeypatch.setattr(module.shutil, "copyfile", copy_then_publish)
-    with TestClient(module.test_app) as client:
+    with TestClient(module.test_app, client=("127.0.0.1", 50000)) as client:
         response = client.get("/dub/export-segments/job", params={"lang": "de"})
     assert response.status_code == expected
     if expected == 200:
@@ -395,9 +395,9 @@ def test_copied_zip_snapshot_retries_after_a_publication(export_module, monkeypa
     assert not list(tmp_path.glob(".zip-snapshot-*"))
 
 
-@pytest.mark.parametrize("replace_works", [True, False])
-def test_reused_artifacts_are_published_by_replacement(monkeypatch, tmp_path, replace_works):
-    """A stem reused from the cache must not rewrite a file an export has linked."""
+@pytest.mark.parametrize("replace_works, linked", [(True, True), (False, True), (False, False)])
+def test_reused_artifacts_are_published_by_replacement(monkeypatch, tmp_path, replace_works, linked):
+    """A stem reused from the cache must not rewrite a file an export or a fork has linked."""
     from services import dub_pipeline
 
     source = tmp_path / "cached.wav"
@@ -405,13 +405,22 @@ def test_reused_artifacts_are_published_by_replacement(monkeypatch, tmp_path, re
     dest = tmp_path / "no_vocals.wav"
     dest.write_bytes(b"exported stem")
     snapshot = tmp_path / "snapshot"
-    os.link(dest, snapshot)
-    if not replace_works:  # Windows while a reader holds the file: fall back in place
+    if linked:
+        os.link(dest, snapshot)
+    if not replace_works:  # Windows while a reader holds the file
         def refuse(*_):
             raise PermissionError("in use")
         monkeypatch.setattr(dub_pipeline.os, "replace", refuse)
-    dub_pipeline._copy_into_job(str(source), str(dest))
-    assert dest.read_bytes() == b"cached stem"
-    if replace_works:
-        assert snapshot.read_bytes() == b"exported stem"
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["cached.wav", "no_vocals.wav", "snapshot"]
+        monkeypatch.setattr(dub_pipeline, "_REPLACE_WAIT_S", 0)
+    if linked and not replace_works:
+        # Never written in place: that would change what the other link reads.
+        with pytest.raises(PermissionError):
+            dub_pipeline._copy_into_job(str(source), str(dest))
+        assert dest.read_bytes() == snapshot.read_bytes() == b"exported stem"
+    else:
+        dub_pipeline._copy_into_job(str(source), str(dest))
+        assert dest.read_bytes() == b"cached stem"  # a file nothing else links falls back in place
+        if linked:
+            assert snapshot.read_bytes() == b"exported stem"
+    expected = ["cached.wav", "no_vocals.wav"] + (["snapshot"] if linked else [])
+    assert sorted(p.name for p in tmp_path.iterdir()) == expected

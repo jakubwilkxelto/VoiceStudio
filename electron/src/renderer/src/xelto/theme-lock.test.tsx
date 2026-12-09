@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import '@/i18n';
 import i18n from '@/i18n';
-import { ThemeToggle } from '@/components/app-shell/theme-toggle';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AppearanceResetButton, AppearanceSettings } from '@/features/settings/settings-preferences';
 import { updateTheme } from '@/hooks/use-theme';
@@ -39,11 +38,10 @@ describe('theme lock', () => {
   });
 
   it('leaves the theme and its controls alone in single-user mode', () => {
-    renderAs(null, [<ThemeToggle key="toggle" />, <AppearanceSettings key="appearance" />]);
+    renderAs(null, <AppearanceSettings />);
     expect(stored()).toEqual(OTHER);
     expect(root.classList.contains('dark')).toBe(false);
     expect(screen.getByText(i18n.t('preferences.theme'))).toBeTruthy();
-    expect(screen.getByRole('button', { name: i18n.t('app.switch_to_dark') })).toBeTruthy();
     expect(screen.getAllByText(i18n.t('themeAppearance.default'))).toHaveLength(2);
   });
 
@@ -67,10 +65,9 @@ describe('theme lock', () => {
   });
 
   it('hides the theme controls but keeps the rest of Appearance', () => {
-    renderAs(USER, [<ThemeToggle key="toggle" />, <AppearanceSettings key="appearance" />]);
+    renderAs(USER, <AppearanceSettings />);
     expect(screen.queryByText(i18n.t('preferences.theme'))).toBeNull();
     expect(screen.queryByText(i18n.t('themeAppearance.default'))).toBeNull();
-    expect(screen.queryByRole('button', { name: /switch to/i })).toBeNull();
     expect(screen.getByText(i18n.t('preferences.font'))).toBeTruthy();
     expect(screen.getByText(i18n.t('preferences.ui_scale'))).toBeTruthy();
   });

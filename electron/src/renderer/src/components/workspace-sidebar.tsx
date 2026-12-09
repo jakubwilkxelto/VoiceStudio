@@ -15,38 +15,7 @@ import { cn } from '@/lib/utils';
 import { isMac } from '@/components/bridge';
 import { useWindowFullscreen } from '@/hooks/use-window-fullscreen';
 
-/**
- * How far a titlebar row must inset its content to clear the macOS traffic
- * lights. Measured, not assumed: the lights reach past the slim rail into a
- * column beside it, but never into one further right.
- */
-function useTrafficLightInset(enabled: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [inset, setInset] = useState(0);
-  useLayoutEffect(() => {
-    const row = ref.current;
-    if (!enabled || !row) return setInset(0);
-    const measure = () =>
-      setInset(
-        Math.max(0, Math.ceil(MAC_TRAFFIC_LIGHTS_INLINE_END - row.getBoundingClientRect().left)),
-      );
-    measure();
-    // The row moves when a column before it resizes (rail collapse, pane drag).
-    const observer = new ResizeObserver(measure);
-    const column = row.parentElement;
-    for (let node = column?.previousElementSibling; node; node = node.previousElementSibling) {
-      observer.observe(node);
-    }
-    observer.observe(row);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [enabled]);
-  return [ref, inset] as const;
-}
-import { MAC_TRAFFIC_LIGHTS_INLINE_END } from '@shared/utils/windowChrome';
+import { useTrafficLightInset } from '@/hooks/use-traffic-light-inset';
 import { paneTitleInShell } from '@/components/app-shell/workspace-header';
 
 /** Whether the page header above already shows this pane's title. */
@@ -84,6 +53,14 @@ const VARIANT_STYLES = {
     '[&_input]:bg-background/45 [&_input]:shadow-xs [&_button]:outline-none [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-ring/40',
 } as const;
 
+/** Keep keyboard navigation in the pane when clearing a filter removes its reset button. */
+export function focusSidebarControl(control: HTMLElement | null) {
+  const expand = control
+    ?.closest('[data-slot="secondary-sidebar"]')
+    ?.querySelector<HTMLButtonElement>('[data-slot="secondary-sidebar-expand"]');
+  (expand ?? control)?.focus();
+}
+
 /** Local workspace controls; the global library and navigation remain in the app shell. */
 export function SecondarySidebar({
   title,
@@ -98,7 +75,11 @@ export function SecondarySidebar({
   libraryLabel,
   collapsed: controlledCollapsed,
   onCollapsedChange,
+  view: controlledView,
+  onViewChange,
   tabsInHeader = false,
+  headless = false,
+  docked = false,
 }: {
   title: string;
   icon: LucideIcon;
@@ -106,6 +87,9 @@ export function SecondarySidebar({
   className?: string;
   size?: 'default' | 'wide' | 'spacious';
   variant?: 'controls' | 'navigation' | 'library';
+  /** Allows guided actions to reveal controls without discarding saved-pane state. */
+  view?: 'controls' | 'library';
+  onViewChange?: (view: 'controls' | 'library') => void;
   meta?: ReactNode;
   /** Pinned below the scrolling content; hidden while collapsed or on the library tab. */
   footer?: ReactNode;
@@ -121,6 +105,13 @@ export function SecondarySidebar({
    * pages whose title bar and tabs already name the workspace.
    */
   tabsInHeader?: boolean;
+  /**
+   * For a page whose own title bar opens, closes and switches the pane: no header
+   * row, no tabs, and nothing at all while collapsed.
+   */
+  headless?: boolean;
+  /** Inside a dock panel: the panel sizes it, so it fills and has no resize edge of its own. */
+  docked?: boolean;
 }) {
   const { t } = useTranslation();
   const fullscreen = useWindowFullscreen();
@@ -129,12 +120,17 @@ export function SecondarySidebar({
   // Collapsed, the header row is an empty drag strip, so nothing needs to clear the lights.
   const [headerRef, lightsInset] = useTrafficLightInset(isMac() && !fullscreen && !collapsed);
   const titleInShell = useTitleInShell(headerRef, title);
-  const [view, setView] = useState<'controls' | 'library'>('controls');
-  const [libraryVisited, setLibraryVisited] = useState(false);
+  const [uncontrolledView, setView] = useState<'controls' | 'library'>('controls');
+  const view = controlledView ?? uncontrolledView;
+  const [libraryVisited, setLibraryVisited] = useState(controlledView === 'library');
+  useLayoutEffect(() => {
+    if (view === 'library') setLibraryVisited(true);
+  }, [view]);
   const tabsId = useId();
   const chooseView = (next: 'controls' | 'library') => {
     if (next === 'library') setLibraryVisited(true);
-    setView(next);
+    if (controlledView === undefined) setView(next);
+    onViewChange?.(next);
   };
   const showLibrary = library != null && view === 'library';
   const setCollapsed = (next: boolean | ((current: boolean) => boolean)) => {
@@ -146,7 +142,8 @@ export function SecondarySidebar({
   };
   // macOS traffic lights take ~90px of the header; two tabs beside them and the
   // collapse button truncate to "D…" / "S…", so they move to their own row there.
-  const headerTabs = tabsInHeader && library != null && !lightsInset;
+  const tabbed = library != null && !headless;
+  const headerTabs = tabsInHeader && tabbed && !lightsInset;
   // Entering or leaving fullscreen moves the tabs between rows, which remounts
   // them: keep keyboard focus on the selected tab when one had it.
   const lastHeaderTabs = useRef(headerTabs);
@@ -206,9 +203,9 @@ export function SecondarySidebar({
           onClick={() => chooseView(value)}
           title={label}
           className={cn(
-            'h-7 min-w-0 flex-1 truncate rounded-md px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+            'relative h-7 min-w-0 truncate rounded-sm px-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
             view === value
-              ? 'bg-accent/80 text-foreground'
+              ? 'text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-current'
               : 'text-muted-foreground hover:bg-accent/45 hover:text-foreground',
           )}
         >
@@ -238,83 +235,87 @@ export function SecondarySidebar({
         } as CSSProperties
       }
       className={cn(
-        'secondary-sidebar relative [--pane-resize-display:flex] @max-[40rem]:[--pane-resize-display:none] flex min-h-0 shrink-0 flex-col border-r border-border/55 bg-[color-mix(in_oklab,var(--muted)_13%,var(--background))] [container-type:inline-size]',
+        'secondary-sidebar relative [--pane-resize-display:flex] @max-[40rem]:[--pane-resize-display:none] flex min-h-0 shrink-0 flex-col [container-type:inline-size]',
         collapsed
-          ? 'w-11'
-          : 'w-[var(--secondary-sidebar-width)] @max-[40rem]:max-h-[40%] @max-[40rem]:w-full @max-[40rem]:border-r-0 @max-[40rem]:border-b',
+          ? headless
+            ? 'hidden'
+            : 'w-11'
+          : docked
+            ? 'h-full w-full border-r-0'
+            : 'w-[var(--secondary-sidebar-width)] @max-[40rem]:max-h-[40%] @max-[40rem]:w-full @max-[40rem]:border-r-0 @max-[40rem]:border-b',
       )}
     >
-      {!collapsed && (
+      {!collapsed && !docked && (
         <div
           {...resize.separatorProps}
           aria-label={title}
-          className="group/resize absolute inset-y-0 -right-1 z-20 [display:var(--pane-resize-display)] w-2 cursor-col-resize touch-none items-center justify-center outline-none"
+          className="workspace-resize-handle absolute inset-y-0 -right-1.5 z-20 [display:var(--pane-resize-display)] w-3 cursor-col-resize touch-none outline-none"
+        />
+      )}
+      {!headless && (
+        <div
+          ref={headerRef}
+          data-slot="secondary-sidebar-header"
+          style={lightsInset ? { paddingLeft: lightsInset + 12 } : undefined}
+          className={cn(
+            'workspace-titlebar flex h-12 shrink-0 items-center gap-2.5',
+            collapsed ? 'px-1' : 'px-3',
+          )}
         >
-          <span className="h-10 w-px rounded-full bg-border/0 transition-[height,background-color,box-shadow] duration-150 group-hover/resize:h-16 group-hover/resize:bg-primary/45 group-hover/resize:shadow-[0_0_8px_var(--primary)] group-focus-visible/resize:h-16 group-focus-visible/resize:bg-primary" />
+          {!collapsed && headerTabs && tabList('flex-1')}
+          {!collapsed && !headerTabs && (
+            <>
+              {/* Without its name beside it, the icon is a stray tile. */}
+              {!titleInShell && (
+                <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-card text-primary">
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
+              )}
+              {/* The page header already names the page top left; a same-named pane keeps
+                its name for assistive tech only. */}
+              <span
+                data-slot="secondary-sidebar-title"
+                className={cn(
+                  'min-w-0 flex-1 truncate text-sm font-semibold tracking-[-0.014em] text-foreground/95',
+                  titleInShell && 'sr-only',
+                )}
+                title={title}
+              >
+                {title}
+              </span>
+              {titleInShell && <span className="flex-1" aria-hidden="true" />}
+              {meta !== undefined && meta !== null && (
+                <span className="shrink-0 rounded-md border border-border/40 bg-muted/55 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  {meta}
+                </span>
+              )}
+            </>
+          )}
+          {!collapsed && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('paneActions.collapse')}
+              title={t('paneActions.collapse')}
+              aria-expanded
+              onClick={() => setCollapsed(true)}
+              className="text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+            >
+              <PanelLeftCloseIcon />
+            </Button>
+          )}
         </div>
       )}
-      <div
-        ref={headerRef}
-        data-slot="secondary-sidebar-header"
-        style={lightsInset ? { paddingInlineStart: lightsInset + 12 } : undefined}
-        className={cn(
-          'workspace-titlebar flex h-12 shrink-0 items-center gap-2.5 border-b border-border/45',
-          collapsed ? 'px-1' : 'px-3',
-        )}
-      >
-        {!collapsed && headerTabs && tabList('flex-1')}
-        {!collapsed && !headerTabs && (
-          <>
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-background/50 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/7%)]">
-              <Icon aria-hidden="true" className="size-4" />
-            </span>
-            {/* The page header already names the page top left; a same-named pane keeps
-                its name for assistive tech only. */}
-            <span
-              data-slot="secondary-sidebar-title"
-              className={cn(
-                'min-w-0 flex-1 truncate text-sm font-semibold tracking-[-0.014em] text-foreground/95',
-                titleInShell && 'sr-only',
-              )}
-              title={title}
-            >
-              {title}
-            </span>
-            {titleInShell && <span className="flex-1" aria-hidden="true" />}
-            {meta !== undefined && meta !== null && (
-              <span className="shrink-0 rounded-md border border-border/40 bg-muted/55 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                {meta}
-              </span>
-            )}
-          </>
-        )}
-        {!collapsed && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t('paneActions.collapse')}
-            title={t('paneActions.collapse')}
-            aria-expanded
-            onClick={() => setCollapsed(true)}
-            className="text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-          >
-            <PanelLeftCloseIcon />
-          </Button>
-        )}
-      </div>
-      {library != null &&
-        !collapsed &&
-        !headerTabs &&
-        tabList('border-b border-border/45 px-2.5 py-2')}
+      {tabbed && !collapsed && !headerTabs && tabList('border-b border-border/45 px-2.5 py-2')}
       {library != null && (
         <div
-          role="tabpanel"
+          role={tabbed ? 'tabpanel' : undefined}
           id={`${tabsId}-panel-library`}
-          aria-labelledby={`${tabsId}-library`}
+          aria-labelledby={tabbed && !collapsed ? `${tabsId}-library` : undefined}
           hidden={!showLibrary || collapsed}
           className={cn('flex min-h-0 flex-1 flex-col', (!showLibrary || collapsed) && 'hidden')}
         >
-          {libraryVisited
+          {libraryVisited || view === 'library'
             ? typeof library === 'function'
               ? library(showLibrary && !collapsed)
               : library
@@ -323,9 +324,9 @@ export function SecondarySidebar({
       )}
       <div
         hidden={collapsed || showLibrary}
-        role={library != null ? 'tabpanel' : undefined}
+        role={tabbed ? 'tabpanel' : undefined}
         id={library != null ? `${tabsId}-panel-controls` : undefined}
-        aria-labelledby={library != null ? `${tabsId}-controls` : undefined}
+        aria-labelledby={tabbed && !collapsed ? `${tabsId}-controls` : undefined}
         data-slot="secondary-sidebar-content"
         className={cn(
           'studio-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3.5 text-[13px] [scroll-padding-block:0.875rem] [scrollbar-gutter:stable] [&>*]:min-w-0 [&>section]:w-full [&>section]:shrink-0 [&_button]:max-w-full [&_h2]:tracking-[-0.012em] [&_h3]:tracking-[-0.01em] [&_input]:max-w-full [&_label]:leading-5 [&_p]:leading-[1.55] [&_summary]:rounded-lg [&_summary]:outline-none [&_summary]:transition-[color,background-color] [&_summary]:duration-150 [&_summary:hover]:text-foreground [&_summary:focus-visible]:ring-2 [&_summary:focus-visible]:ring-ring/35 [&_textarea]:max-w-full',

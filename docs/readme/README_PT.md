@@ -120,12 +120,12 @@ Tudo acima é gratuito, roda no seu próprio hardware e não precisa de conta. P
       <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section"><img src="../assets/voicestudio-pro.svg" alt="" width="56" height="56" align="middle" /></a>&nbsp;&nbsp;<strong><a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section">VoiceStudio Pro</a></strong><br /><br />
       Para trabalho pago para clientes em mais de uma máquina.
       <ul>
-        <li>Uma licença comercial para o seu trabalho com clientes, enviada por e-mail</li>
+        <li>Uma licença comercial para o código do VoiceStudio no seu trabalho com clientes, enviada por e-mail</li>
         <li>Um usuário em até 3 dispositivos ao mesmo tempo</li>
         <li>Envie tarefas para suas outras GPUs enquanto seus projetos ficam no local</li>
         <li>Novos recursos e correções primeiro</li>
       </ul>
-      <sub>Versão de código fechado, conta obrigatória, reembolso integral em 7 dias. O app AGPL-3.0 continua gratuito, inclusive para uso comercial nos termos dela.</sub><br /><br />
+      <sub>Versão de código fechado, conta obrigatória, reembolso integral em 7 dias. O app AGPL-3.0 continua gratuito, inclusive para uso comercial nos termos dela. Nenhuma das licenças cobre os pesos dos modelos: os pesos padrão do OmniVoice são não comerciais (CC-BY-NC), então confira a licença de cada modelo no Model Manager antes de trabalhar para clientes.</sub><br /><br />
       <strong><a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section">Ver planos do Pro →</a></strong>
     </td>
     <td width="50%" valign="top">
@@ -212,6 +212,8 @@ A [configuração experimental do Windows ROCm](../../docs/install/windows-rocm.
 <blockquote>
 
 **Estável · x64**<br />Windows 10/11 x64 · NVIDIA CUDA · AMD ROCm (opcional) · CPU.
+
+<a href="https://apps.microsoft.com/detail/9PDMFM4FG106"><img src="https://img.shields.io/badge/Microsoft%20Store-27272a?style=flat-square&amp;logo=microsoft&amp;logoColor=ffffff" alt="Microsoft Store" height="20" /></a>
 
 ```powershell
 irm https://voicestudio.sh/install.ps1 | iex

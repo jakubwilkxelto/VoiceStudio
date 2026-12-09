@@ -32,6 +32,7 @@ from core import prefs
 from core.engine_licenses import LICENSE_GATED_ENGINES
 from services import tts_backend, asr_backend, llm_backend, translation_engines
 from services.audio_dsp import list_effect_presets
+from services.performance_readiness import inventory_only
 from api.schemas import EffectPresetsResponse
 from api.public_engine_metadata import public_backends, public_unavailability
 
@@ -97,7 +98,13 @@ def _family_payload(family: str, module):
                 backend["rendered_dialects"] = tts_backend.rendered_dialects(active)
             if engine_id == active == "mlx-audio":
                 # Constructor resolves model preferences only; never loads weights.
-                backend["supports_cloning"] = tts_backend.MLXAudioBackend().supports_cloning
+                _mlx = tts_backend.MLXAudioBackend()
+                backend["supports_cloning"] = _mlx.supports_cloning
+                # Only the selected model's own voices (#4344): Kokoro's
+                # roster is meaningless under VoxCPM2, CSM, Qwen3 and the rest.
+                backend["preset_voices"] = _mlx.active_preset_voices()
+                if not backend["preset_voices"]:
+                    backend["default_voice"] = None
             if engine_id in LICENSE_GATED_ENGINES:
                 backend["license_required"] = True
                 try:
@@ -139,7 +146,10 @@ def _request_install_capability(payload, request):
 
 
 @router.get("/engines")
+@inventory_only
 def list_all_engines(request: Request):
+    # Page inventory must not wait for unrelated engines' native import probes.
+    # Selection and runtime health checks still verify the chosen engine.
     return {
         "tts": _request_install_capability(_family_payload("tts", tts_backend), request),
         "asr": _family_payload("asr", asr_backend),
@@ -225,6 +235,7 @@ def diarisation_status():
         "runtime_installed": native_status["runtime_installed"],
         "installed": native_installed,
         "reason": native_reason,
+        "missing": native_status["missing"],
     })
 
     if native:
@@ -586,6 +597,10 @@ def install_sidecar_engine(engine_id: str):
     from services import sidecar_install
     try:
         return sidecar_install.start_install(engine_id)
+    except sidecar_install.EngineBeingRemoved:
+        raise HTTPException(
+            status_code=409, detail="The engine is being deleted — install it again once that finishes."
+        )
     except sidecar_install.HostUnsupported as exc:
         # The engine has an installer, but not one that can work on this
         # machine. 409, not 404: the route is right, the host is the problem,
@@ -632,18 +647,31 @@ def uninstall_sidecar_engine(engine_id: str):
     """Remove an app-managed sidecar install (checkout + venv + weights) and
     clear the persisted path. Refuses user-managed installs (a clone the user
     made themselves) and installs with a job still running."""
-    from services import sidecar_install
-    try:
-        res = sidecar_install.uninstall(engine_id)
-    except KeyError:
+    from services import sidecar_install, subprocess_backend
+    if sidecar_install.get_spec(engine_id) is None:
         raise HTTPException(
             status_code=404,
             detail=f"No one-click installer for engine {engine_id!r}.",
         )
+    # A running sidecar holds its files open (locked on Windows), and a request
+    # spawning one could rebuild part of the install mid-delete: stop it and
+    # keep requests away until the files are gone.
+    with subprocess_backend.exclusive_engine(engine_id) as exclusive:
+        res = (
+            sidecar_install.uninstall(engine_id)
+            if exclusive
+            else {"status": "in_use", "engine": engine_id}
+        )
     if res["status"] == "install_in_progress":
         raise HTTPException(status_code=409, detail="Install is still running — wait for it to finish.")
+    if res["status"] == "in_use":
+        raise HTTPException(
+            status_code=409, detail="The engine is busy with a request — try again when it finishes."
+        )
     if res["status"] == "not_managed":
         raise HTTPException(status_code=400, detail=res["detail"])
+    if res["status"] == "incomplete":
+        raise HTTPException(status_code=500, detail=res["detail"])
     return res
 
 

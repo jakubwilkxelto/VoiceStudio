@@ -37,6 +37,10 @@ on:
         type: choice
         options: [none, test-signing]
         default: none
+      phones_later:
+        description: "Publish desktop without phone builds; attach them later from a mobile-release run (owner decision only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -205,7 +209,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.RELEASE_REF }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -218,7 +222,7 @@ jobs:
         with:
           workspaces: native/desktop-bridge -> target
           key: electron-${{ matrix.target }}
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.12.13'
           enable-cache: false
@@ -266,6 +270,9 @@ jobs:
             > "$RUNNER_TEMP/prepare-apple-notarization.sh"
       - name: Package without publishing
         env:
+          SUPERMETRY_APP_ID: ${{ secrets.SUPERMETRY_APP_ID }}
+          SUPERMETRY_INGEST_KEY: ${{ secrets.SUPERMETRY_INGEST_KEY }}
+          SUPERMETRY_APP_HOST: ${{ vars.SUPERMETRY_APP_HOST || secrets.SUPERMETRY_APP_HOST }}
           CSC_LINK: ${{ matrix.platform == 'darwin' && secrets.ELECTRON_MACOS_CSC_LINK || matrix.platform == 'win32' && secrets.ELECTRON_WINDOWS_CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ matrix.platform == 'darwin' && secrets.ELECTRON_MACOS_CSC_KEY_PASSWORD || matrix.platform == 'win32' && secrets.ELECTRON_WINDOWS_CSC_KEY_PASSWORD || '' }}
           APPLE_API_KEY: ${{ matrix.platform == 'darwin' && secrets.APPLE_API_KEY || '' }}
@@ -327,7 +334,7 @@ jobs:
       - name: Upload the unsigned Windows installer for SignPath
         id: upload-unsigned-installer
         if: env.SIGNPATH_ENABLED == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signpath-unsigned-${{ matrix.platform }}-${{ matrix.arch }}
           retention-days: ${{ inputs.rehearsal && 3 || 7 }}
@@ -336,7 +343,7 @@ jobs:
       - name: Sign the Windows installer with SignPath
         if: env.SIGNPATH_ENABLED == 'true'
         timeout-minutes: 70
-        uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -363,8 +370,16 @@ jobs:
           node tests/update-package-contract.mjs --platform ${{ matrix.platform }} --arch ${{ matrix.arch }}
           node ../scripts/create_store_artifact_manifest.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
       - name: Verify macOS signing and notarization before publication
-        if: inputs.publish == true && inputs.allow_unsigned != true && matrix.platform == 'darwin'
+        if: inputs.publish == true && matrix.platform == 'darwin'
+        env:
+          HAS_CREDENTIALS: ${{ secrets.ELECTRON_MACOS_CSC_LINK != '' }}
+          ALLOW_UNSIGNED: ${{ inputs.allow_unsigned }}
         run: |
+          # A Windows unsigned exception must not bypass a signed Mac's assessment.
+          if [ "$ALLOW_UNSIGNED" = true ] && [ "$HAS_CREDENTIALS" != true ]; then
+            echo "Explicit unsigned macOS publication: no Developer ID is configured"
+            exit 0
+          fi
           APP=$(find electron/release -maxdepth 2 -name VoiceStudio.app -type d -print -quit)
           test -n "$APP"
           codesign --verify --deep --strict "$APP"
@@ -451,7 +466,7 @@ jobs:
           mkdir -p electron/release-signing
           printf '{"platform":"linux","arch":"%s","status":"not-applicable"}\n' "${{ matrix.arch }}" > "electron/release-signing/signing-linux-${{ matrix.arch }}.json"
       - name: Save the signing report
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: electron-signing-${{ matrix.platform }}-${{ matrix.arch }}
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
@@ -471,7 +486,7 @@ jobs:
             node tests/packaged-smoke.mjs --setup
           fi
       - name: Save installers and updater metadata for review
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: electron-release-${{ matrix.platform }}-${{ matrix.arch }}
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
@@ -485,6 +500,9 @@ jobs:
   # remain separate; GitHub users sideload the unsigned IPA with their Apple ID.
   mobile:
     needs: validate
+    # The owner may stage phones after desktop and Docker; they are attached
+    # to the same release afterwards, so no channel is dropped.
+    if: ${{ inputs.phones_later != true }}
     # A called job may not ask for more than this grant, even one its `if`
     # skips: mobile-release.yml's mobile-v* release job needs contents: write,
     # and without it GitHub rejects the whole run at startup. Its other jobs
@@ -505,7 +523,7 @@ jobs:
   # ones that did not. A release still needs every leg.
   release:
     needs: [validate, package, mobile]
-    if: ${{ success() || (inputs.rehearsal == true && !cancelled() && needs.validate.result == 'success') }}
+    if: ${{ success() || (inputs.rehearsal == true && !cancelled() && needs.validate.result == 'success') || (inputs.phones_later == true && !cancelled() && needs.validate.result == 'success' && needs.package.result == 'success' && needs.mobile.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -541,6 +559,7 @@ jobs:
           pattern: VoiceStudio-ios-unsigned
           path: phone-assets/VoiceStudio-ios-unsigned
       - name: Collect phone binaries
+        if: inputs.phones_later != true
         run: |
           VERSION="${TAG#v}"
           mkdir -p release-assets
@@ -567,6 +586,18 @@ jobs:
         if: env.CHANNEL == 'stable'
         run: |
           test "$SUNSET_TAG" = "v0.5.3" || { echo "TAURI_SUNSET_TAG must be v0.5.3 before releasing"; exit 1; }
+          # A repository without the v0.5.3 release has no Tauri clients reading
+          # its feeds (they read the repository that published v0.5.3). Only a
+          # confirmed "release not found" skips; an auth, rate-limit or network
+          # failure must not publish a release without the sunset feeds.
+          if ! lookup_error=$(gh release view "$SUNSET_TAG" --json tagName 2>&1 > /dev/null); then
+            if printf '%s\n' "$lookup_error" | grep -qi 'release not found'; then
+              echo "::notice::No $SUNSET_TAG release in this repository; no Tauri feeds to preserve"
+              exit 0
+            fi
+            echo "::error::Could not look up the $SUNSET_TAG release: $lookup_error"
+            exit 1
+          fi
           # Every release carries copies pointing to immutable v0.5.3 payloads
           # so archived Tauri clients never receive Electron installers.
           gh release download "$SUNSET_TAG" --pattern latest.json --dir release-assets
@@ -581,27 +612,20 @@ jobs:
           pattern: electron-signing-*
           merge-multiple: true
           path: release-signing
-      - name: Describe installer signing per platform
+      - name: Describe downloads and signing per platform
         # The checkout is the release tag, which predates this helper when an older
         # tag is rebuilt from main; use the helper from the workflow's own commit.
         run: |
           gh api -H "Accept: application/vnd.github.raw" \
             "repos/$GITHUB_REPOSITORY/contents/scripts/release_signing_notes.py?ref=$GITHUB_SHA" \
             > "$RUNNER_TEMP/release_signing_notes.py"
-          # The table leads the notes so downloaders see it before the changelog.
-          NOTES_ARGS=()
-          if [ "$REHEARSAL" = true ]; then NOTES_ARGS=(--rehearsal); fi
+          # One download-and-signing table (desktop and phones) leads the notes, so
+          # downloaders see it before the changelog section and its Highlights.
+          NOTES_ARGS=(--assets release-assets --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG")
+          if [ "$REHEARSAL" = true ]; then NOTES_ARGS+=(--rehearsal); fi
           {
-            python3 "$RUNNER_TEMP/release_signing_notes.py" "${NOTES_ARGS[@]}" release-signing
-            echo
-            echo '### Phone downloads'
-            echo
-            BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/VoiceStudio-${TAG#v}"
-            echo "Android: [signed APK](${BASE}-android.apk) · [Play bundle](${BASE}-android.aab)."
-            echo
-            echo "iPhone: [unsigned sideload IPA](${BASE}-ios-unsigned.ipa). Sign with your own Apple ID to install; this is not a TestFlight build."
-            echo
-            cat release-assets/RELEASE_NOTES.md
+            # An older tag's changelog section may carry its own download table; it is dropped.
+            python3 "$RUNNER_TEMP/release_signing_notes.py" "${NOTES_ARGS[@]}" --notes release-assets/RELEASE_NOTES.md release-signing
           } > "$RUNNER_TEMP/RELEASE_NOTES.md"
           mv "$RUNNER_TEMP/RELEASE_NOTES.md" release-assets/RELEASE_NOTES.md
       - name: Rehearsal - check the feeds the release would carry
@@ -620,7 +644,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Rehearsal - save the release notes and checksums
         if: inputs.rehearsal == true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: electron-rehearsal-notes
           retention-days: 3
@@ -685,13 +709,18 @@ jobs:
           fi
       # GITHUB_TOKEN publication does not emit another workflow's release event.
       - name: Update the Android repository after stable publication
-        if: github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true && inputs.phones_later != true
         run: |
           # Rehearsals never publish (tests/test_release_rehearsal.py).
           if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
           if [ "$CHANNEL" = stable ]; then
             gh workflow run android-repository.yml --ref main
           fi
+      - name: Submit the published Windows release to Microsoft Store
+        if: ${{ env.CHANNEL == 'stable' && !cancelled() && steps.publish_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true }}
+        run: |
+          if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
+          gh workflow run windows-store-msix.yml --ref main -f release_tag="$TAG" -f submit=true
       # docker.yml publishes release images on `release: published`, which a
       # GITHUB_TOKEN publish cannot trigger; dispatch its release backfill path.
       # Only Stable moves `:stable`; a beta gets `:beta` and its exact tag.

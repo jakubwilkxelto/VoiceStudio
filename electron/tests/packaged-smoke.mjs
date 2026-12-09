@@ -1,3 +1,4 @@
+import { openSettingsSection } from './settings-disclosures.mjs';
 import { _electron as electron } from 'playwright';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,6 +6,13 @@ import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
+import { scrubText } from '../src/shared/utils/scrub.js';
+import { ROUTES } from './fixtures/routes.mjs';
+let lastBackendObservation = { stage: 'unknown', at: null };
+function observeBackendStatus(status) {
+  lastBackendObservation = { stage: status.stage, at: new Date().toISOString() };
+  return status;
+}
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const targetArch = process.env.VOICESTUDIO_RUST_TARGET?.startsWith('aarch64')
   ? 'arm64'
@@ -141,7 +149,25 @@ try {
   assert.deepEqual(native, { id: 1, result: { protocol: 1 } });
   const window = await app.firstWindow();
   const errors = [];
-  window.on('pageerror', (error) => errors.push(error.message));
+  let loggedErrors = 0;
+  window.on('pageerror', (error) => {
+    errors.push(error.message);
+    if (loggedErrors++ >= 10) return;
+    const path = new URL(window.url()).hash.replace(/^#/, '').split(/[?#]/, 1)[0] || '/';
+    // Project synchronously: no retained Error or delayed route/permission read.
+    // The sample time distinguishes the last observed backend state from the
+    // error occurrence, without adding IPC/network work to a failing renderer.
+    console.error('[packaged renderer pageerror]', JSON.stringify({
+      at: new Date().toISOString(),
+      hash: ROUTES.includes(path) ? '#' + path : '#/<other>',
+      backendStage: lastBackendObservation.stage,
+      backendObservedAt: lastBackendObservation.at,
+      stack: scrubText(String(error.stack ?? '').slice(0, 16384))
+        .replace(/smk_[a-z2-7]{39}/g, '<REDACTED>')
+        .replace(/((?:https?|app|file):\/\/[^\s?#)]*)[?#][^\s)]*/g, '$1')
+        .slice(0, 8192),
+    }));
+  });
   await window.waitForURL('app://voicestudio/**');
   if (firstSound) {
     const resumed = await window.evaluate(() => {
@@ -208,7 +234,7 @@ try {
       'Setup gate must not overflow horizontally',
     );
     const setupStatus = await waitForRuntimeGate(window, 30_000);
-    const installButton = window.getByRole('button', { name: 'Install local runtime', exact: true });
+    const installButton = window.getByRole('button', { name: 'Install', exact: true });
     if (process.platform === 'darwin' && targetArch === 'x64') {
       assert.equal(setupStatus.setupIssue, 'unsupported_platform');
       await window.getByRole('textbox', { name: 'Backend URL', exact: true }).waitFor();
@@ -280,20 +306,27 @@ try {
       let state = await waitForRuntimeGate(window, firstSound ? 120_000 : 30_000);
       if (state.stage !== 'ready') {
         const installButton = window.getByRole('button', {
-          name: 'Install local runtime',
+          name: 'Install',
           exact: true,
         });
         // WSLg/Wayland can report a stable DOM box while Playwright's native
         // compositor actionability check never settles. Pointer behavior is
         // covered separately; this flow verifies setup and first sound.
-        await activate(installButton);
+        const directInstall = window.getByRole('button', { name: 'Install local runtime', exact: true });
+        await installButton.or(directInstall).first().waitFor({ state: 'visible' });
+        if (await installButton.isVisible()) {
+          await activate(installButton);
+          await activate(window.getByRole('menuitem', { name: 'Install local runtime', exact: true }));
+        } else {
+          await activate(directInstall);
+        }
       }
       const deadline =
         Date.now() +
         (Number(process.env.VOICESTUDIO_RUNTIME_TIMEOUT_MS) || (firstSound ? 1_800_000 : 600_000));
       let lastStage = '';
       for (;;) {
-        state = await window.evaluate(async () => window.voicestudio.backend.getStatus());
+        state = observeBackendStatus(await window.evaluate(async () => window.voicestudio.backend.getStatus()));
         if (state.stage !== lastStage) {
           console.log('Runtime:', state.stage);
           lastStage = state.stage;
@@ -408,7 +441,7 @@ try {
     if (existing) {
       const deadline = Date.now() + 120_000;
       for (;;) {
-        const current = await window.evaluate(async () => window.voicestudio.backend.getStatus());
+        const current = observeBackendStatus(await window.evaluate(async () => window.voicestudio.backend.getStatus()));
         if (current.stage === 'ready') break;
         if (['setup_required', 'failed', 'crashed', 'port_in_use'].includes(current.stage))
           throw new Error(JSON.stringify(current));
@@ -432,6 +465,7 @@ try {
     assert.equal(state.bridge, 'object');
     assert(state.version);
     await window.goto('app://voicestudio/#/settings/models');
+    await openSettingsSection(window, /^Hugging Face mirror$/);
     await window.getByRole('textbox', { name: 'Custom mirror URL', exact: true }).waitFor();
     assert.deepEqual(errors, []);
     const layout = await window.evaluate(() => ({
@@ -499,7 +533,7 @@ async function assertEventually(check, timeout, message) {
 async function waitForRuntimeGate(window, timeout) {
   const deadline = Date.now() + timeout;
   for (;;) {
-    const state = await window.evaluate(async () => window.voicestudio.backend.getStatus());
+    const state = observeBackendStatus(await window.evaluate(async () => window.voicestudio.backend.getStatus()));
     if (state.stage === 'ready' || state.stage === 'setup_required') return state;
     if (['failed', 'crashed', 'port_in_use'].includes(state.stage)) {
       throw new Error(JSON.stringify(state));

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { BookAIcon, DownloadIcon, PlusIcon, Trash2Icon, UploadIcon } from 'lucide-react';
+import { BookAIcon, DownloadIcon, PlusIcon, UploadIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -16,38 +15,19 @@ import {
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { apiFetch, apiJson, describeError } from '@/lib/api/client';
 import { isImeComposing } from '@/lib/ime';
-import { saveLocalFile } from '@/lib/local-export';
 import { listProfiles } from '@/lib/api/profiles';
 import { SettingsRow, SettingsSection } from './settings-layout';
-
-type PronunciationType = 'respelling' | 'ipa' | 'cmu';
-
-interface PronunciationEntry {
-  id: string;
-  term: string;
-  replacement: string;
-  type: PronunciationType;
-  language: string;
-  scope?: string;
-  enabled: boolean;
-}
-
-interface TestResult {
-  substituted: string;
-  changed: boolean;
-}
-
-interface ImportPayload {
-  entries: Omit<PronunciationEntry, 'id' | 'scope'>[];
-}
-
-// An import belongs to the dictionary it was started for (#3873 review).
-interface PendingImport extends ImportPayload {
-  profileId: string;
-  count: number;
-}
-
-const TYPES: PronunciationType[] = ['respelling', 'ipa', 'cmu'];
+import { PronunciationEntryRow } from './pronunciation-entry-row';
+import {
+  exportPronunciation,
+  readPronunciationImport,
+  TYPES,
+  type ImportPayload,
+  type PendingImport,
+  type PronunciationEntry,
+  type PronunciationType,
+  type TestResult,
+} from './pronunciation-io';
 
 export function PronunciationSettings() {
   const { t } = useTranslation();
@@ -184,7 +164,7 @@ export function PronunciationSettings() {
         }),
       });
       setPendingImport(null);
-      setNotice(t('pronunciation.import_done', { count: result.imported }));
+      importNotice(result.imported, payload.skipped);
       await refresh();
     });
   const loadImport = async (file: File) => {
@@ -194,30 +174,27 @@ export function PronunciationSettings() {
     setError('');
     setNotice('');
     try {
-      const parsed = JSON.parse(await file.text()) as unknown;
-      const imported = Array.isArray(parsed)
-        ? parsed
-        : parsed && typeof parsed === 'object' && 'entries' in parsed
-          ? (parsed as { entries?: unknown }).entries
-          : null;
-      if (!Array.isArray(imported)) throw new Error('Invalid pronunciation export');
+      const payload = await readPronunciationImport(file);
       if (profileIdRef.current !== target) return;
-      const payload = { entries: imported } as ImportPayload;
+      if (payload.entries.length === 0) {
+        // Nothing usable: never offer to replace the dictionary with nothing.
+        importNotice(0, payload.skipped);
+        return;
+      }
       if (existing) setPendingImport({ ...payload, profileId: target, count: existing });
       else void importEntries(payload, target, false);
     } catch {
       setError(t('pronunciation.import_error'));
     }
   };
-  const exportEntries = () =>
+  const exportAs = (format: 'json' | 'pls') =>
     act(async () => {
-      if (voiceScopeNeedsVoice) return;
-      const data = await apiJson<ImportPayload>('/pronunciation/export' + profileQuery);
-      await saveLocalFile(
-        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-        profileId ? 'pronunciation-voice-dictionary.json' : 'pronunciation-dictionary.json',
-      );
+      if (!voiceScopeNeedsVoice) await exportPronunciation(profileId, format);
     });
+  const importNotice = (count: number, skipped?: number) => {
+    const done = t('pronunciation.import_done', { count });
+    setNotice(skipped ? `${done} ${t('pronunciation.import_skipped', { count: skipped })}` : done);
+  };
 
   const scopedLanguages = Array.from(
     new Set(
@@ -236,6 +213,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-overview"
         title={t('pronunciation.title')}
+        descriptionOnDemand
         description={t('pronunciation.help')}
       >
         <Badge variant="secondary">
@@ -245,6 +223,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-scope"
         title={t('pronunciation.scope')}
+        descriptionOnDemand
         description={t('pronunciation.voice_note')}
       >
         <div
@@ -319,91 +298,76 @@ export function PronunciationSettings() {
         <p className="px-4 py-3 text-sm text-muted-foreground">{t('pronunciation.empty')}</p>
       )}
       {rows.map((entry) => (
-        <SettingsRow
+        <PronunciationEntryRow
           key={entry.id}
-          id={'pronunciation-' + entry.id}
-          title={entry.term + ' → ' + (entry.replacement || '—')}
-          description={
-            t('pronunciation.type_' + entry.type) +
-            ' · ' +
-            ((entry.scope || entry.language) === '*'
-              ? t('pronunciation.global')
-              : entry.scope || entry.language)
-          }
-        >
-          <Switch
-            checked={entry.enabled}
-            disabled={busy}
-            aria-label={t('pronunciation.enable_entry', { term: entry.term })}
-            onCheckedChange={(enabled) => void update(entry, enabled)}
-          />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            disabled={busy}
-            aria-label={t('pronunciation.remove', { term: entry.term })}
-            onClick={() => void remove(entry)}
-          >
-            <Trash2Icon />
-          </Button>
-        </SettingsRow>
+          entry={entry}
+          busy={busy}
+          onToggle={(enabled) => void update(entry, enabled)}
+          onRemove={() => void remove(entry)}
+        />
       ))}
       <SettingsRow
         id="pronunciation-add"
         title={t('pronunciation.add')}
-        description={t('pronunciation.lang_label')}
+        className="[&_[role=group]]:w-full @2xl:[&_[role=group]]:w-2/3"
       >
-        <Input
-          value={term}
-          disabled={busy}
-          placeholder={t('pronunciation.term_placeholder')}
-          aria-label={t('pronunciation.term')}
-          className="min-w-36 flex-1 @2xl:max-w-52"
-          onChange={(event) => setTerm(event.target.value)}
-        />
-        <Input
-          value={replacement}
-          disabled={busy}
-          placeholder={t('pronunciation.replacement_placeholder')}
-          aria-label={t('pronunciation.replacement')}
-          className="min-w-36 flex-1 @2xl:max-w-52"
-          onChange={(event) => setReplacement(event.target.value)}
-        />
-        <Select
-          items={TYPES.map((value) => ({ value, label: t('pronunciation.type_' + value) }))}
-          value={type}
-          disabled={busy}
-          onValueChange={(value) => {
-            if (value === 'respelling' || value === 'ipa' || value === 'cmu') setType(value);
-          }}
+        <div className="grid w-full min-w-0 grid-cols-1 gap-2 @md:grid-cols-2">
+          <Input
+            value={term}
+            disabled={busy}
+            placeholder={t('pronunciation.term_placeholder')}
+            aria-label={t('pronunciation.term')}
+            className="w-full min-w-0"
+            onChange={(event) => setTerm(event.target.value)}
+          />
+          <Input
+            value={replacement}
+            disabled={busy}
+            placeholder={t('pronunciation.replacement_placeholder')}
+            aria-label={t('pronunciation.replacement')}
+            className="w-full min-w-0"
+            onChange={(event) => setReplacement(event.target.value)}
+          />
+          <Select
+            items={TYPES.map((value) => ({ value, label: t('pronunciation.type_' + value) }))}
+            value={type}
+            disabled={busy}
+            onValueChange={(value) => {
+              if (value === 'respelling' || value === 'ipa' || value === 'cmu') setType(value);
+            }}
+          >
+            <SelectTrigger aria-label={t('pronunciation.type')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TYPES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t('pronunciation.type_' + value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input
+            value={language}
+            disabled={busy}
+            placeholder={t('pronunciation.lang_placeholder')}
+            aria-label={t('pronunciation.lang_label')}
+            className="w-full min-w-0"
+            onChange={(event) => setLanguage(event.target.value)}
+            onKeyDown={(event) => {
+              if (isImeComposing(event)) return;
+              if (event.key === 'Enter' && term.trim() && !voiceScopeNeedsVoice) {
+                event.preventDefault();
+                void add();
+              }
+            }}
+          />
+        </div>
+        <Button
+          size="sm"
+          disabled={busy || !term.trim() || voiceScopeNeedsVoice}
+          onClick={() => void add()}
         >
-          <SelectTrigger aria-label={t('pronunciation.type')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TYPES.map((value) => (
-              <SelectItem key={value} value={value}>
-                {t('pronunciation.type_' + value)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Input
-          value={language}
-          disabled={busy}
-          placeholder={t('pronunciation.lang_placeholder')}
-          aria-label={t('pronunciation.lang_label')}
-          className="w-40"
-          onChange={(event) => setLanguage(event.target.value)}
-          onKeyDown={(event) => {
-            if (isImeComposing(event)) return;
-            if (event.key === 'Enter' && term.trim() && !voiceScopeNeedsVoice) {
-              event.preventDefault();
-              void add();
-            }
-          }}
-        />
-        <Button disabled={busy || !term.trim() || voiceScopeNeedsVoice} onClick={() => void add()}>
           <PlusIcon />
           {t('pronunciation.add')}
         </Button>
@@ -464,15 +428,24 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-backup"
         title={t('pronunciation.backup_title')}
+        descriptionOnDemand
         description={t('pronunciation.backup_hint')}
       >
         <Button
           variant="outline"
           disabled={busy || voiceScopeNeedsVoice}
-          onClick={() => void exportEntries()}
+          onClick={() => void exportAs('json')}
         >
           <DownloadIcon />
           {t('pronunciation.export')}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={busy || voiceScopeNeedsVoice}
+          onClick={() => void exportAs('pls')}
+        >
+          <DownloadIcon />
+          {t('pronunciation.export_pls')}
         </Button>
         <Button
           variant="outline"
@@ -486,7 +459,7 @@ export function PronunciationSettings() {
           ref={fileInput}
           hidden
           type="file"
-          accept="application/json,.json"
+          accept="application/json,.json,application/pls+xml,.pls,.xml"
           aria-label={t('pronunciation.import')}
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -500,7 +473,10 @@ export function PronunciationSettings() {
           <p className="min-w-0 flex-1">
             {t('pronunciation.import_replace_prompt', { count: pendingImport.count })}
           </p>
-          <Button disabled={busy} onClick={() => void importEntries(pendingImport, pendingImport.profileId, true)}>
+          <Button
+            disabled={busy}
+            onClick={() => void importEntries(pendingImport, pendingImport.profileId, true)}
+          >
             {t('common.yes')}
           </Button>
           <Button

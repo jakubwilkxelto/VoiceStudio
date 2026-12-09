@@ -10,6 +10,7 @@ import { apiJson } from '@/lib/api/client';
 import { SettingsSection, SettingsRow } from './settings-layout';
 import { useSettingsAction } from './use-settings-action';
 import { translatorPrivacy } from '@shared/utils/translatorPrivacy';
+import { DiagnosticPrivacySetting } from '@/components/diagnostic-consent';
 export function PrivacySettings({ showAnalytics = true }: { showAnalytics?: boolean } = {}) {
   const { t } = useTranslation();
   const info = useQuery({
@@ -37,6 +38,7 @@ export function PrivacySettings({ showAnalytics = true }: { showAnalytics?: bool
         </SettingsRow>
         <PrivacyToggle kind="watermark" />
         {showAnalytics && <PrivacyToggle kind="analytics" />}
+        <DiagnosticPrivacySetting />
       </SettingsSection>
       <HistoryRetention />
     </>
@@ -66,11 +68,13 @@ function PrivacyToggle({ kind }: { kind: 'watermark' | 'analytics' }) {
     <div>
       <SettingsRow
         id={'privacy-' + kind}
-        title={t('privacy.' + kind + '_title')}
-        description={t('privacy.' + kind + '_subtitle')}
+        // Literal keys, so the locale check proves each one exists (a concatenated
+        // key was once deleted as unused and then rendered raw).
+        title={watermark ? t('privacy.watermark_title') : t('privacy.analytics_title')}
+        description={watermark ? t('privacy.watermark_subtitle') : t('privacy.analytics_subtitle')}
       >
         <Switch
-          aria-label={t('privacy.' + kind + '_title')}
+          aria-label={watermark ? t('privacy.watermark_title') : t('privacy.analytics_title')}
           checked={!!(watermark ? state?.invisible_enabled : state?.opted_in)}
           disabled={!state || action.busy}
           onCheckedChange={(enabled) =>
@@ -135,7 +139,8 @@ export function HistoryRetention() {
   };
   return (
     <SettingsSection icon={HistoryIcon} title={t('settings.history_retention')}>
-      <p className="p-4 text-sm text-muted-foreground">{t('settings.history_retention_help')}</p>
+      {/* The hint says what the cap keeps; the full explanation comes with the
+          confirmation, when lowering the cap is about to delete takes. */}
       <SettingsRow
         id="retention-cap"
         title={t('settings.history_retention_cap')}

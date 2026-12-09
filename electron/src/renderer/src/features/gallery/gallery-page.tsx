@@ -1,3 +1,4 @@
+import { LibraryEmptyState } from '@/components/library-empty-state';
 import {
   AudioLinesIcon,
   ChevronRightIcon,
@@ -8,7 +9,7 @@ import {
   SlidersHorizontalIcon,
   TagIcon,
 } from 'lucide-react';
-import { SecondarySidebar } from '@/components/workspace-sidebar';
+import { focusSidebarControl, SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { CommunityView } from './community-view';
@@ -19,11 +20,11 @@ import { ImportsView } from './imports-view';
 import { FACETS } from '@shared/components/gallery/facets';
 import { FAVORITES_KEY, readFavorites, favoriteCatalogue } from './favorites';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { LoaderCircleIcon, StarIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AudioPreviewButton } from '@/components/audio-preview-button';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -35,6 +36,8 @@ import { mergeDescribedAttrs } from '@shared/utils/voiceInstruct';
 import { STORAGE, readDraft } from '@/features/design/design-draft';
 import { setCloneSetting } from '@/lib/store/clone-settings';
 import { onStorageKey } from '@/lib/storage-events';
+import { useAfterPaint } from '@/hooks/use-after-paint';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const FACET_LABELS: Record<string, string> = {
   gender: 'clone.cat_Gender',
@@ -46,9 +49,12 @@ const FACET_LABELS: Record<string, string> = {
 
 export function GalleryPage() {
   const { t } = useTranslation();
+  // Dozens of voice cards; the filters and header paint first.
+  const cardsReady = useAfterPaint();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [zone, setZone] = useState<'archetypes' | 'imports' | 'community'>('archetypes');
+  const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
@@ -174,7 +180,16 @@ export function GalleryPage() {
     ? favorites.length > 0 && favoriteResults.isPending
     : catalogue.isPending;
   const requestError =
-    catalogue.error || categories.error || (favoritesOnly ? favoriteResults.error : null);
+    (favoritesOnly ? favoriteResults.error : catalogue.error) || categories.error;
+  const filtered = Boolean(query || category || Object.keys(facets).length);
+  const resetFilters = () => {
+    setFacets({});
+    setCategory('');
+    setSearch('');
+    setQuery('');
+    setFavoritesOnly(false);
+    focusSidebarControl(searchInput.current);
+  };
   return (
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
@@ -221,6 +236,7 @@ export function GalleryPage() {
               <Input
                 type="search"
                 className="h-9 pl-8"
+                ref={searchInput}
                 aria-label={t('common.search')}
                 placeholder={t('common.search')}
                 value={search}
@@ -298,13 +314,8 @@ export function GalleryPage() {
             <Button
               className="mt-2 h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal text-muted-foreground"
               variant="ghost"
-              onClick={() => {
-                setFacets({});
-                setCategory('');
-                setSearch('');
-                setQuery('');
-                setFavoritesOnly(false);
-              }}
+              disabled={!filtered && !favoritesOnly && !search}
+              onClick={resetFilters}
             >
               <RotateCcwIcon />
               {t('gallery.reset')}
@@ -312,7 +323,9 @@ export function GalleryPage() {
           </SecondarySidebar>
           <section className="min-w-0 flex-1 overflow-y-auto p-6">
             <div className="mx-auto max-w-6xl space-y-5">
-              <p className="text-sm text-muted-foreground">{t('gallery.subtitle')}</p>
+              {items.length > 0 && !favoritesOnly && !filtered && (
+                <p className="text-sm text-muted-foreground">{t('gallery.subtitle')}</p>
+              )}
               {(error || requestError) && (
                 <PipelineFailure
                   fallback={error || describeError(requestError)}
@@ -335,15 +348,38 @@ export function GalleryPage() {
                 />
               )}
               {loading && <p role="status">{t('common.loading')}</p>}
-              {!loading && !items.length && (
-                <p className="py-10 text-center text-muted-foreground">{t('gallery.no_matches')}</p>
+              {!loading && !requestError && !error && !items.length && (
+                <LibraryEmptyState
+                  icon={favoritesOnly ? StarIcon : filtered ? SearchIcon : AudioLinesIcon}
+                  title={t(
+                    favoritesOnly && !favorites.length
+                      ? 'gallery.empty_favorites'
+                      : filtered || favoritesOnly
+                        ? 'gallery.no_matches'
+                        : 'common.empty',
+                  )}
+                >
+                  {filtered || favoritesOnly ? (
+                    <Button size="sm" variant="outline" onClick={resetFilters}>
+                      {t(filtered ? 'gallery.reset' : 'gallery.zone_archetypes')}
+                    </Button>
+                  ) : (
+                    <Link
+                      to="/design"
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    >
+                      {t('nav.design')}
+                    </Link>
+                  )}
+                </LibraryEmptyState>
               )}
               <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3">
-                {items.map((item) => (
-                  <article
-                    key={item.id}
-                    className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card/40 p-4"
-                  >
+                {!cardsReady &&
+                  items.slice(0, 6).map((item) => (
+                    <Skeleton key={item.id} aria-hidden="true" className="h-40" />
+                  ))}
+                {cardsReady && items.map((item) => (
+                  <article key={item.id} className="flex flex-col gap-3 studio-panel p-4">
                     <div className="flex items-center gap-3">
                       <ProfileAvatar name={item.name} />
                       <Button

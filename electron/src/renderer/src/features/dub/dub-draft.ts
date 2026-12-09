@@ -1,4 +1,5 @@
 import { restoreExportPreferences } from './dub-export';
+import { restoreCuePlayback } from './dub-cue-playback';
 import type { DubSession } from './dub-session';
 import { DUB_INPUT_ISSUES } from './dub-input-issue';
 import { LANG_CODES } from '@shared/utils/languages';
@@ -80,11 +81,17 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
           agentGeneratedLangs.includes(segment.agent_generated_lang)
             ? segment.agent_generated_lang
             : undefined;
+        const silent = Array.isArray(segment.silentTranslationLanguages)
+          ? [...new Set(segment.silentTranslationLanguages.filter(
+            (language) => typeof language === 'string' && translations[language] === '',
+          ))]
+          : [];
         return {
           ...segment,
           text: invalidActiveText ? textOriginal : segment.text,
           text_original: textOriginal,
           translations: Object.keys(translations).length ? translations : undefined,
+          silentTranslationLanguages: silent.length ? silent : undefined,
           agent_generated_lang: activeAgentLanguage,
           agent_generated_langs: agentGeneratedLangs.length ? agentGeneratedLangs : undefined,
           translate_error: rejectedProviderOutput ? invalidOutputError : segment.translate_error,
@@ -95,6 +102,9 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
       });
     const taskId = safeId(value.taskId);
     const jobId = safeId(value.jobId);
+    const tracks: string[] = Array.isArray(value.tracks)
+      ? value.tracks.filter((track: unknown): track is string => typeof track === 'string')
+      : [];
     const phase = value.phase === 'done' ? 'done' : segments.length ? 'editing' : 'idle';
     const prior = value.recovery || value.phase;
     const recovery =
@@ -112,6 +122,49 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
           ? value.project
           : undefined,
       jobId,
+      narration: (() => {
+        const raw = value.narration;
+        if (
+          !raw ||
+          typeof raw.language !== 'string' ||
+          !Array.isArray(raw.captions) ||
+          !Array.isArray(raw.blocks)
+        )
+          return undefined;
+        const restore = (rows: unknown[]) =>
+          restoreDubDraft(JSON.stringify({ segments: rows, target }), {
+            ...defaults,
+            narration: undefined,
+          }).segments;
+        const captions = restore(raw.captions),
+          blocks = restore(raw.blocks);
+        if (
+          !captions.length ||
+          !blocks.length ||
+          captions.length !== raw.captions.length ||
+          blocks.length !== raw.blocks.length
+        )
+          return undefined;
+        return {
+          enabled: raw.enabled === true,
+          language: raw.language,
+          captions,
+          blocks,
+          sourceKey: typeof raw.sourceKey === 'string' ? raw.sourceKey : '',
+          previousTiming: typeof raw.previousTiming === 'string' ? raw.previousTiming : undefined,
+        };
+      })(),
+      subtitleOnly: value.subtitleOnly === true,
+      skipTranscription: value.skipTranscription === true,
+      narrationWanted: value.narrationWanted === true,
+      listenedRequestKeys:
+        value.listenedRequestKeys && typeof value.listenedRequestKeys === 'object'
+          ? value.listenedRequestKeys
+          : undefined,
+      separateBackground:
+        typeof value.separateBackground === 'boolean' ? value.separateBackground : undefined,
+      subtitleTargetLang:
+        typeof value.subtitleTargetLang === 'string' ? value.subtitleTargetLang : undefined,
       taskId,
       phase,
       recovery,
@@ -127,14 +180,20 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
           : Math.max(0, ...segments.map((segment: DubSession['segments'][number]) => segment.end)),
       sourceLang: typeof value.sourceLang === 'string' ? value.sourceLang : '',
       inputType: value.inputType === 'audio' ? 'audio' : 'video',
-      tracks: Array.isArray(value.tracks)
-        ? value.tracks.filter((track: unknown) => typeof track === 'string')
-        : [],
+      tracks,
+      cuePlaybackByLang: restoreCuePlayback(value.cuePlaybackByLang, tracks, segments),
+      publishedRevisionByLang: Object.fromEntries(tracks.flatMap((track) => {
+        const revision = value.publishedRevisionByLang?.[track];
+        return typeof revision === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(revision)
+          ? [[track, revision]]
+          : [];
+      })),
       timingStrategy: ['concise', 'smart_fit', 'stretch_video', 'strict_slot'].includes(
         value.timingStrategy,
       )
         ? value.timingStrategy
         : 'strict_slot',
+      autoFitOverflow: value.autoFitOverflow === true,
       voiceMatch: value.voiceMatch === 'consistent' ? 'consistent' : 'per_line',
       generatedTiming: ['concise', 'smart_fit', 'stretch_video', 'strict_slot'].includes(
         value.generatedTiming,
@@ -146,6 +205,44 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
       )
         ? value.pendingTiming
         : undefined,
+      lastGenerationError:
+        value.lastGenerationError &&
+        typeof value.lastGenerationError === 'object' &&
+        typeof value.lastGenerationError.code === 'string' &&
+        typeof value.lastGenerationError.reason === 'string' &&
+        typeof value.lastGenerationError.language === 'string' &&
+        typeof value.lastGenerationError.revision === 'string'
+          ? {
+              code: value.lastGenerationError.code.slice(0, 100),
+              reason: value.lastGenerationError.reason.slice(0, 2000),
+              language: value.lastGenerationError.language.slice(0, 100),
+              revision: value.lastGenerationError.revision.slice(0, 100),
+              segment_id:
+                typeof value.lastGenerationError.segment_id === 'string'
+                  ? value.lastGenerationError.segment_id.slice(0, 200)
+                  : undefined,
+            }
+          : undefined,
+      exportedRequestKeys:
+        value.exportedRequestKeys && typeof value.exportedRequestKeys === 'object'
+          ? Object.fromEntries(
+              Object.entries(value.exportedRequestKeys).filter(
+                (entry): entry is [string, string] =>
+                  typeof entry[1] === 'string' && entry[1].length < 3000,
+              ),
+            )
+          : {},
+      pendingRequestKey:
+        typeof value.pendingRequestKey === 'string' ? value.pendingRequestKey : undefined,
+      generatedRequestKeys:
+        value.generatedRequestKeys && typeof value.generatedRequestKeys === 'object'
+          ? Object.fromEntries(
+              Object.entries(value.generatedRequestKeys).filter(
+                (entry): entry is [string, string] =>
+                  typeof entry[1] === 'string' && entry[1].length < 100,
+              ),
+            )
+          : {},
       fingerprintsByLang:
         value.fingerprintsByLang &&
         typeof value.fingerprintsByLang === 'object' &&

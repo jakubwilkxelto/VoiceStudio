@@ -1,6 +1,6 @@
 {
   "name": "omnivoice-studio-monorepo",
-  "version": "0.5.8",
+  "version": "0.6.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "packageManager": "bun@1.4.2",
@@ -33,13 +33,15 @@
     "test": "bun run --cwd electron test",
     "typecheck": "bun run --cwd electron typecheck",
     "lint": "bun run --cwd electron lint",
+    "lint:py": "uv run ruff check && uv run ty check --exit-zero-on-warning",
+    "fix:py": "uv run ruff check --fix",
     "format": "bun run --cwd electron format",
     "dist:dir": "bun run --cwd electron dist:dir --publish never"
   },
   "workspaces": ["electron"],
   "devDependencies": {
-    "concurrently": "^10.0.6",
-    "playwright": "^1.64.1",
+    "concurrently": "^10.0.7",
+    "playwright": "^1.65.1",
     "taze": "^21.3.0",
     "wait-on": "^9.5.1"
   },

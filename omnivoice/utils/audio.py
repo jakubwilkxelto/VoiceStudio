@@ -95,10 +95,15 @@ def trim_passage_to_pauses(
     return wav[:, start:end]
 
 
+def format_reference_duration(duration_s: float) -> str:
+    """Show sub-second differences down to one sample at supported sample rates."""
+    return str(round(float(duration_s), 6))
+
+
 def clone_ref_transcript_too_long_message(duration_s: float) -> str:
     """The actionable error for a supplied transcript on an over-long clip."""
     return (
-        f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is {duration_s:.1f} "
+        f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is {format_reference_duration(duration_s)} "
         f"seconds long; supplied transcripts support at most "
         f"{CLONE_REF_TEXT_MAX_SECONDS:.0f} seconds. Trim both the audio and "
         "transcript to the same 3-10 second passage, or omit the transcript "
@@ -202,12 +207,10 @@ def load_audio(audio_path: str, sampling_rate: int):
     except (ImportError, RuntimeError, OSError):
         # torchaudio >= 2.9 sends load() through TorchCodec, which raises
         # ImportError when the FFmpeg shared libraries are absent (and ignores
-        # backend="soundfile"). pydub decodes through the ffmpeg binary instead.
-        from pydub import AudioSegment
-
-        aseg = AudioSegment.from_file(audio_path)
-        waveform = audiosegment_to_tensor(aseg)
-        prompt_sampling_rate = aseg.frame_rate
+        # backend="soundfile"). read_audio decodes WAV/FLAC/OGG (including
+        # 32-bit float WAV) with soundfile, so those need no FFmpeg at all;
+        # only other containers go through pydub and the ffmpeg binary.
+        waveform, prompt_sampling_rate = read_audio(audio_path)
 
     if prompt_sampling_rate != sampling_rate:
         waveform = torchaudio.functional.resample(
@@ -488,6 +491,7 @@ def fade_and_pad_audio(
     pad_duration: float = 0.1,
     fade_duration: float = 0.1,
     sample_rate: int = 24000,
+    fade_in_duration: float = 0.015,
 ) -> torch.Tensor:
     """
     Applies a smooth fade-in and fade-out to the audio, and then pads both sides
@@ -496,8 +500,11 @@ def fade_and_pad_audio(
     Args:
         audio: PyTorch tensor of shape (C, T) containing audio data.
         pad_duration: Duration of pure silence to add to each end (in seconds).
-        fade_duration: Duration of the fade-in/out curve (in seconds).
+        fade_duration: Duration of the fade-out curve (in seconds).
         sample_rate: Audio sampling rate.
+        fade_in_duration: Duration of the fade-in curve (in seconds). Only long
+            enough to avoid a click: speech can start within 30 ms of the take,
+            and a longer ramp swallows its first sound (#4630).
 
     Returns:
         Processed sequence tensor with shape (C, T_new)
@@ -505,24 +512,26 @@ def fade_and_pad_audio(
     if audio.shape[-1] == 0:
         return audio
 
+    fade_in_samples = int(fade_in_duration * sample_rate)
     fade_samples = int(fade_duration * sample_rate)
     pad_samples = int(pad_duration * sample_rate)
 
     processed = audio.clone()
+    half = processed.shape[-1] // 2
 
-    if fade_samples > 0:
-        k = min(fade_samples, processed.shape[-1] // 2)
+    k = min(fade_in_samples, half)
+    if k > 0:
+        fade_in = torch.linspace(
+            0, 1, k, device=processed.device, dtype=processed.dtype
+        )[None, :]
+        processed[..., :k] = processed[..., :k] * fade_in
 
-        if k > 0:
-            fade_in = torch.linspace(
-                0, 1, k, device=processed.device, dtype=processed.dtype
-            )[None, :]
-            processed[..., :k] = processed[..., :k] * fade_in
-
-            fade_out = torch.linspace(
-                1, 0, k, device=processed.device, dtype=processed.dtype
-            )[None, :]
-            processed[..., -k:] = processed[..., -k:] * fade_out
+    k = min(fade_samples, half)
+    if k > 0:
+        fade_out = torch.linspace(
+            1, 0, k, device=processed.device, dtype=processed.dtype
+        )[None, :]
+        processed[..., -k:] = processed[..., -k:] * fade_out
 
     if pad_samples > 0:
         silence = torch.zeros(

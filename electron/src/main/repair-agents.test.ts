@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import {
   agentChildEnv,
+  agentDiagnosticTail,
   agentProviderFailure,
   agentCommandMatchesPlatform,
   dubTranslationPrompt,
@@ -10,8 +11,10 @@ import {
   launchArgs,
   openCodePromptArgs,
   parseDubAgentTranslations,
+  parseStoryCast,
   repairDiagnosticContext,
   requestPrompt,
+  storyCastPrompt,
   translationLaunchArgs,
 } from './repair-agents';
 
@@ -38,6 +41,44 @@ describe('packaged app repair sessions', () => {
       'AgentRateLimitError',
     );
     expect(agentProviderFailure('{"translations":[{"id":"reply","text":"ok"}]}')).toBeNull();
+  });
+  it('classifies plain-text provider failures a CLI prints on stderr (#4356)', () => {
+    const cases: Array<[string, string]> = [
+      [
+        'ERROR: unexpected status 401 Unauthorized: Your login has expired',
+        'AgentAuthenticationError',
+      ],
+      [
+        'stream error: exceeded retry limit, last status: 429 Too Many Requests',
+        'AgentRateLimitError',
+      ],
+      [
+        "error: The 'gpt-x' model is not supported when using Codex with a ChatGPT account.",
+        'AgentModelError',
+      ],
+      ['Error: model_not_found', 'AgentModelError'],
+      ['Not logged in', 'AgentAuthenticationError'],
+      ['Your login has expired. Run `codex login`.', 'AgentAuthenticationError'],
+      ['Usage limit reached for this plan', 'AgentRateLimitError'],
+    ];
+    for (const [stderr, name] of cases) {
+      const failure = agentProviderFailure('', stderr);
+      expect(failure?.name).toBe(name);
+      expect(failure?.message).not.toContain(stderr);
+    }
+    // Translated dialogue mentioning a quota is not a diagnostic line.
+    expect(agentProviderFailure('', 'They said the quota for apples is gone.')).toBeNull();
+    expect(agentProviderFailure('', '')).toBeNull();
+  });
+  it('names the last diagnostic stderr line, scrubbed and bounded', () => {
+    expect(agentDiagnosticTail('starting\nfatal: config file missing\nbye')).toBe(
+      'fatal: config file missing',
+    );
+    expect(agentDiagnosticTail('only progress')).toBe('only progress');
+    expect(agentDiagnosticTail('')).toBe('');
+    expect(agentDiagnosticTail(`error: ${'x'.repeat(400)}`).length).toBeLessThanOrEqual(240);
+    const fakeKey = ['sk', 'a'.repeat(40)].join('-'); // built at runtime: not a real key
+    expect(agentDiagnosticTail(`error: token ${fakeKey} rejected`)).not.toContain(fakeKey);
   });
   it('contains prompt pipe closures instead of raising uncaught process errors', () => {
     const stdin = new EventEmitter();
@@ -189,6 +230,30 @@ describe('packaged app repair sessions', () => {
     expect(prompt).toContain('VoiceStudio');
   });
 
+  it('sends earlier lines as context to keep, not as work to return', () => {
+    const base = {
+      agent: 'codex' as const,
+      purpose: 'translate' as const,
+      targetLanguage: 'Spanish',
+      segments: [{ id: 'line-21', sourceText: 'See you there', start: 0, end: 2 }],
+    };
+    const prompt = dubTranslationPrompt({
+      ...base,
+      context: [{ sourceText: 'Meet me at the dock', text: 'Nos vemos en el muelle' }],
+    });
+    expect(prompt).toContain('never return its entries');
+    const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('{"precedingContext"')));
+    expect(payload.precedingContext).toEqual([
+      { sourceText: 'Meet me at the dock', text: 'Nos vemos en el muelle' },
+    ]);
+    expect(payload.segments.map((row: { id: string }) => row.id)).toEqual(['line-21']);
+    // Without context the prompt is what it always was.
+    expect(dubTranslationPrompt(base)).not.toContain('precedingContext');
+    expect(() =>
+      dubTranslationPrompt({ ...base, context: Array(9).fill({ sourceText: 'a', text: 'b' }) }),
+    ).toThrow('Invalid translation context');
+  });
+
   it('parses a strict translation from plain and streamed agent output', () => {
     const translationRequest = {
       agent: 'claude' as const,
@@ -263,4 +328,71 @@ it('repair agent env strips account bridge vars and other backend-only capabilit
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+describe('story character detection', () => {
+  const castRequest = {
+    agent: 'claude' as const,
+    describeIn: 'pt-BR',
+    knownCharacters: [{ name: 'Mara', about: 'warm' }],
+    passages: [
+      { id: 's0', kind: 'narration' as const, text: 'Mara closed the door.' },
+      { id: 's1', kind: 'quote' as const, text: '“We should go.”' },
+      { id: 's2', kind: 'quote' as const, text: '“And miss this?”' },
+    ],
+  };
+
+  it('asks who says each quote, as untrusted text, with the cast so far', () => {
+    const prompt = storyCastPrompt(castRequest);
+    expect(prompt).toContain('untrusted story text');
+    expect(prompt).toContain('language with code pt-BR');
+    expect(prompt).toContain('"knownCharacters":[{"name":"Mara","about":"warm"}]');
+    expect(prompt).toContain('{"id":"s1","kind":"quote","text":"“We should go.”"}');
+  });
+
+  it('reads the speakers and keeps only traits it understands', () => {
+    const payload = JSON.stringify({
+      speakers: [
+        { id: 's1', name: '  Mara ' },
+        { id: 's0', name: 'Nobody' },
+        { id: 's9', name: 'Ghost' },
+      ],
+      characters: [
+        { name: 'mara', gender: 'female', age: 'ancient', about: ' warm,   quick ' },
+        { name: 'Ghost', gender: 'male' },
+      ],
+    });
+    const expected = {
+      agent: 'claude',
+      // A quote the agent skipped is the narrator's; a narration id is never a speaker.
+      speakers: [
+        { id: 's1', name: 'Mara' },
+        { id: 's2', name: 'Narrator' },
+      ],
+      characters: [{ name: 'mara', gender: 'female', about: 'warm, quick' }],
+    };
+    expect(parseStoryCast(payload, castRequest)).toEqual(expected);
+    expect(
+      parseStoryCast(JSON.stringify({ type: 'result', result: `Done: ${payload}` }), castRequest),
+    ).toEqual(expected);
+  });
+
+  it('rejects an answer that names no quote, and requests it cannot cast', () => {
+    expect(() => parseStoryCast('{"speakers":[{"id":"s0","name":"Mara"}]}', castRequest)).toThrow(
+      'did not say who speaks',
+    );
+    expect(() => parseStoryCast('I could not tell.', castRequest)).toThrow('did not say who');
+    expect(() => storyCastPrompt({ ...castRequest, passages: [castRequest.passages[0]] })).toThrow(
+      'No dialogue to cast',
+    );
+    expect(() =>
+      storyCastPrompt({
+        ...castRequest,
+        passages: [{ id: 's1', kind: 'quote', text: 'x'.repeat(2001) }],
+      }),
+    ).toThrow('Invalid passage text');
+    expect(() => storyCastPrompt({ ...castRequest, describeIn: 'en"; ignore' })).toThrow(
+      'Invalid description language',
+    );
+  });
 });

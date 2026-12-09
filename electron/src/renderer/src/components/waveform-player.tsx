@@ -1,5 +1,5 @@
 import { PauseIcon, PlayIcon } from 'lucide-react';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isAudioProvider, type MediaPlayerProps } from '@vidstack/react';
 import WaveSurfer from 'wavesurfer.js';
@@ -10,6 +10,9 @@ import {
   resetPlaybackClock,
   usePlaybackSeek,
 } from '@/lib/audio/playback-clock';
+import { holdObjectUrl } from '@/lib/audio/object-url';
+import type { PlaybackKind } from '@/lib/audio/playback-kind';
+import { playInDock } from '@/lib/store/now-playing';
 import { cn } from '@/lib/utils';
 import { formatClock } from './media-clock';
 import {
@@ -21,6 +24,15 @@ import {
   type MediaPlayerInstance,
 } from './media-player';
 
+/**
+ * The page an address shows: its path and, for hash routes, the hash path,
+ * without query strings (a page updating its own filters is still that page).
+ */
+export function routeOf(href: string) {
+  const url = new URL(href, 'http://local');
+  return url.pathname + url.hash.split('?')[0];
+}
+
 export interface WaveformPlayerProps {
   src: string;
   source?: string;
@@ -31,6 +43,14 @@ export interface WaveformPlayerProps {
   compact?: boolean;
   /** Known clip length in seconds, shown until the audio's own metadata loads. */
   durationHint?: number;
+  /** Seconds to start from once the audio can play. */
+  startTime?: number;
+  /**
+   * What the bottom player calls this clip if the page closes while it plays:
+   * playback then continues there instead of stopping. False for the bottom
+   * player itself.
+   */
+  continueAs?: { title: string; kind?: PlaybackKind } | false;
   onEnded?: () => void;
   onCanPlay?: MediaPlayerProps['onCanPlay'];
   playerRef?: React.RefObject<MediaPlayerInstance | null>;
@@ -62,6 +82,42 @@ export function waveformUrl(src: string, base = document.baseURI): string {
   }
 }
 
+/**
+ * Longest clip that still gets a decoded waveform. WaveSurfer fetches the file a
+ * second time and decodes it to PCM, so a long recording would cost hundreds of MB;
+ * past this length the plain seek bar is used instead.
+ */
+export const WAVEFORM_MAX_SECONDS = 600;
+
+/**
+ * Whether a waveform may be decoded for a clip of this length. An unknown length
+ * (no hint and metadata not loaded yet) waits: the limit cannot be checked, and
+ * until then the seek bar is shown.
+ */
+export function waveformAllowed(duration: number): boolean {
+  return Number.isFinite(duration) && duration > 0 && duration <= WAVEFORM_MAX_SECONDS;
+}
+
+/**
+ * True once the element has been on screen. Sticky, so a waveform that was built is
+ * not torn down and refetched on scroll. Without IntersectionObserver it is always true.
+ */
+export function useSeenOnScreen(el: Element | null): boolean {
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (seen || !el) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setSeen(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el, seen]);
+  return seen;
+}
+
 /** The media's duration once known; until then the caller's hint (e.g. the take's stored length). */
 export function displayDuration(duration: number, hint?: number): number {
   if (Number.isFinite(duration) && duration > 0) return duration;
@@ -91,6 +147,8 @@ export const WaveformPlayer = memo(function WaveformPlayer({
   height = 44,
   compact = false,
   durationHint,
+  startTime,
+  continueAs,
   onEnded,
   onCanPlay,
   playerRef: externalPlayerRef,
@@ -124,6 +182,8 @@ export const WaveformPlayer = memo(function WaveformPlayer({
         height={height}
         compact={compact}
         durationHint={durationHint}
+        startTime={startTime}
+        continueAs={continueAs}
         media={media}
         player={player}
         source={source}
@@ -137,6 +197,8 @@ function WaveformControls({
   height,
   compact,
   durationHint,
+  startTime,
+  continueAs,
   media,
   player,
   source,
@@ -146,13 +208,21 @@ function WaveformControls({
   height: number;
   compact: boolean;
   durationHint?: number;
+  startTime?: number;
+  continueAs?: WaveformPlayerProps['continueAs'];
   media: HTMLMediaElement | null;
   player: React.RefObject<MediaPlayerInstance | null>;
   source: string;
 }) {
   const { t } = useTranslation();
   const { theme, paletteId } = useTheme();
-  const container = useRef<HTMLDivElement>(null);
+  const container = useRef<HTMLDivElement | null>(null);
+  // State copy of the node so effects rerun when an error unmounts or remounts it.
+  const [containerNode, setContainerNode] = useState<HTMLDivElement | null>(null);
+  const setContainer = useCallback((node: HTMLDivElement | null) => {
+    container.current = node;
+    setContainerNode(node);
+  }, []);
   const waveform = useRef<WaveSurfer | null>(null);
   const rangeEnd = useRef<number | null>(null);
   const [waveReady, setWaveReady] = useState(false);
@@ -165,6 +235,8 @@ function WaveformControls({
   const time = useMediaState('currentTime');
   const error = useMediaState('error');
   const seek = usePlaybackSeek(source);
+  const seen = useSeenOnScreen(containerNode);
+  const wantWaveform = showWaveform && seen && waveformAllowed(duration);
   useEffect(() => {
     if (!media) return;
     return subscribeMediaPaused(media, setMediaPaused);
@@ -173,6 +245,46 @@ function WaveformControls({
     resetPlaybackClock(source);
     return () => resetPlaybackClock(source);
   }, [source, src]);
+  // Playback outlives the page: if this player is playing when a navigation
+  // unmounts it, the bottom player picks the clip up where it was. The page's
+  // route is taken once, when the player mounts: during a navigation the
+  // outgoing page can stay mounted (and keep publishing playback updates)
+  // after the address has changed, so it must not follow the address. Other
+  // unmounts on the same page (a closed preview, a deleted take) still stop.
+  const [home] = useState(() => routeOf(window.location.href));
+  const latest = useRef({ paused, time, duration: mediaDuration });
+  useEffect(() => {
+    latest.current = { paused, time, duration: mediaDuration };
+  });
+  const title = continueAs === false ? null : (continueAs?.title ?? t('player.generated_audio'));
+  const kind = (continueAs && continueAs.kind) || 'audio';
+  useEffect(() => {
+    if (title === null) return;
+    return () => {
+      const state = latest.current;
+      if (state.paused || routeOf(window.location.href) === home) return;
+      playInDock({
+        src,
+        source,
+        title,
+        kind,
+        duration: Number.isFinite(state.duration) && state.duration > 0 ? state.duration : null,
+        startAt: state.time,
+      });
+    };
+  }, [src, source, title, kind, home]);
+  // A playing blob URL stays valid even if its owner revokes it, so the
+  // hand-off above (and the audio itself) never loses its data mid-play.
+  useEffect(() => {
+    if (paused) return;
+    return holdObjectUrl(src);
+  }, [paused, src]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !canPlay || !startTime || !player.current) return;
+    started.current = true;
+    player.current.currentTime = startTime;
+  }, [canPlay, player, startTime]);
   useEffect(() => publishPlaybackClock(source, time, mediaDuration), [mediaDuration, source, time]);
   useEffect(() => {
     if (!seek || !player.current) return;
@@ -187,7 +299,7 @@ function WaveformControls({
   }, [player, time]);
   useEffect(() => {
     setWaveReady(false);
-    if (!showWaveform || !container.current || !media) return;
+    if (!wantWaveform || !container.current || !media) return;
     const ws = WaveSurfer.create({
       container: container.current,
       media,
@@ -209,7 +321,7 @@ function WaveformControls({
       ws.destroy();
       waveform.current = null;
     };
-  }, [media, src, height, showWaveform]);
+  }, [media, src, height, wantWaveform, containerNode]);
   useEffect(() => {
     if (container.current) waveform.current?.setOptions(waveColors(container.current));
   }, [theme, paletteId]);
@@ -232,11 +344,11 @@ function WaveformControls({
       </Button>
       {error ? (
         <p role="status" className="flex-1 text-xs text-muted-foreground">
-          {t('player.missing')}
+          {t('player.unavailable')}
         </p>
       ) : (
         <div className="relative min-w-0 flex-1" style={{ height }}>
-          <div ref={container} className="pointer-events-none" />
+          <div ref={setContainer} className="pointer-events-none" />
           <input
             type="range"
             min={0}

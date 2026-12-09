@@ -64,10 +64,6 @@ function isTimingLine(line) {
   );
 }
 
-function isWebVttMetadata(first) {
-  return first === 'STYLE' || first === 'REGION' || /^NOTE(?:[ \t]|$)/.test(first);
-}
-
 /** Keep ruby base text; unclosed annotations end at this cue's boundary. */
 function stripRubyAnnotations(text, webvtt) {
   const out = [];
@@ -118,9 +114,22 @@ function spokenCueText(text, webvtt = false) {
   return spoken.replace(/[^\S\n]+/g, ' ').trim();
 }
 
+/** Split a file header that runs straight into its first cue (no blank line). */
+function splitHeaderCue(block) {
+  const lines = block.split('\n').filter((l) => l.trim());
+  if (!/^WEBVTT(?:[ \t]|$)/.test(lines[0]?.trim() || '')) return [block];
+  const timed = (i) => isTimingLine((lines[i] || '').trim());
+  if (timed(1)) return [block];
+  for (let i = 1; i < lines.length; i += 1) {
+    if (timed(i) || timed(i + 1)) return [lines.slice(0, i).join('\n'), lines.slice(i).join('\n')];
+  }
+  return [block];
+}
+
 function captionBlocks(text, webvtt) {
   const blocks = text.split(/\n\s*\n/);
   if (!webvtt) return blocks;
+  if (blocks.length) blocks.splice(0, 1, ...splitHeaderCue(blocks[0]));
   return blocks.filter((b) => {
     const lines = b
       .split('\n')
@@ -128,12 +137,14 @@ function captionBlocks(text, webvtt) {
       .filter(Boolean);
     if (!lines.length) return false;
     const first = lines[0];
-    if (/^WEBVTT(?:[ \t]|$)/.test(first)) return false;
-    if (!isWebVttMetadata(first)) return true;
-    // A timing line in position two outranks a STYLE/REGION identifier
-    // (https://www.w3.org/TR/webvtt1/#file-parsing), but a NOTE block is a
-    // private comment and never speech. Mirrors parse_srt.
-    return !first.startsWith('NOTE') && lines.length > 1 && isTimingLine(lines[1]);
+    const nextIsTiming = lines.length > 1 && isTimingLine(lines[1]);
+    // The file header starts with WEBVTT and has no timing line next. A cue
+    // identifier may start with the same word when the next line is the timing line.
+    if (/^WEBVTT(?:[ \t]|$)/.test(first) && !nextIsTiming) return false;
+    if (/^NOTE(?:[ \t]|$)/.test(first)) return false;
+    // A cue starts with a timing line or an identifier immediately followed
+    // by one. This also permits STYLE and REGION as cue identifiers.
+    return isTimingLine(first) || nextIsTiming;
   });
 }
 

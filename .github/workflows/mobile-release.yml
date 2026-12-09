@@ -92,26 +92,30 @@ jobs:
           test "$(git rev-parse HEAD)" = "$RELEASE_REF"
           [[ "$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
 
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@ac638b010cf58a27ee6c972d7336334ccaf61c96 # v4.4.1
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: SDK location
         run: printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
-      # release_ref may check out a tag older than the installer, so it comes from the
-      # workflow's own commit, like the iOS signing tools below.
+      # release_ref may check out a tag older than the installer and dependency
+      # retry, so they come from the workflow's own commit, like the iOS signing
+      # tools below.
       - name: Checkout Android SDK installer
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: .ci-android-tools
           sparse-checkout: |
             mobile/android/install-sdk-packages.sh
+            mobile/android/scripts/resolve-dependencies.sh
+            mobile/android/scripts/resolve-all.init.gradle
+            mobile/android/scripts/maven-central-mirror.init.gradle
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -124,6 +128,11 @@ jobs:
           path: mobile/native/android/build
           key: android-native-${{ hashFiles('mobile/native/pins.json', 'mobile/native/android/**', '!mobile/native/android/build/**', 'mobile/native/mp3/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Lame/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Mp3Encoder.c', 'mobile/ios/VoiceStudioKit/Sources/VSNative/include/Mp3Encoder.h') }}
 
+      # Maven Central rate-limits (HTTP 429) shared runner IPs; download every
+      # dependency with backoff before the signed build.
+      - name: Resolve dependencies (retry on rate limits)
+        run: bash "$GITHUB_WORKSPACE/.ci-android-tools/mobile/android/scripts/resolve-dependencies.sh"
+
       - name: Decode keystore
         if: ${{ !inputs.rehearsal }}
         env:
@@ -135,6 +144,9 @@ jobs:
 
       - name: Build signed APK and AAB
         env:
+          SUPERMETRY_APP_ID: ${{ secrets.SUPERMETRY_APP_ID }}
+          SUPERMETRY_INGEST_KEY: ${{ secrets.SUPERMETRY_INGEST_KEY }}
+          SUPERMETRY_APP_HOST: ${{ vars.SUPERMETRY_APP_HOST || secrets.SUPERMETRY_APP_HOST }}
           VOICESTUDIO_ANDROID_KEYSTORE: ${{ runner.temp }}/release.keystore
           VOICESTUDIO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           VOICESTUDIO_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
@@ -156,7 +168,49 @@ jobs:
           cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/out/VoiceStudio.apk"
           cp app/build/outputs/bundle/release/*.aab "$RUNNER_TEMP/out/VoiceStudio.aab"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Measure Android APK signing
+        env:
+          REHEARSAL: ${{ inputs.rehearsal == true }}
+        run: |
+          # Inline: a recovery workflow from main may build an older tag that
+          # has no new helper script. Measure the collected bytes, not its name.
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER" || { echo "::error::Android apksigner is unavailable"; exit 1; }
+          APK="$RUNNER_TEMP/out/VoiceStudio.apk"
+          mkdir -p "$RUNNER_TEMP/android-signing"
+          if "$APKSIGNER" verify --min-sdk-version 29 --verbose --print-certs "$APK" > "$RUNNER_TEMP/android-signing/apk-verification.log" 2>&1; then
+            STATUS=signed
+          elif [ "$REHEARSAL" = true ]; then
+            # Failure may mean a corrupt APK or a verifier error, not just an
+            # absent signature. Do not claim unsigned without proving absence.
+            STATUS=unverified
+          else
+            echo "::error::The release APK did not pass signature verification"
+            exit 1
+          fi
+          export APK STATUS
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          digest = hashlib.sha256()
+          with Path(os.environ["APK"]).open("rb") as apk:
+              for chunk in iter(lambda: apk.read(1024 * 1024), b""):
+                  digest.update(chunk)
+          report = {"platform": "android", "arch": "universal", "status": os.environ["STATUS"],
+                    "rehearsal": os.environ["REHEARSAL"] == "true", "apk_sha256": digest.hexdigest()}
+          path = Path(os.environ["RUNNER_TEMP"]) / "android-signing" / "signing-android-universal.json"
+          path.write_text(json.dumps(report) + "\n", encoding="utf-8")
+          PY
+
+      - name: Save Android signing evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: electron-signing-android-universal
+          path: ${{ runner.temp }}/android-signing
+          if-no-files-found: error
+          retention-days: ${{ inputs.rehearsal && 3 || 30 }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: VoiceStudio-android-release
           path: ${{ runner.temp }}/out
@@ -229,6 +283,10 @@ jobs:
       # (the store IPA above is signed for App Store Connect and will not install
       # outside TestFlight).
       - name: Unsigned iPhone build for sideloading
+        env:
+          SUPERMETRY_APP_ID: ${{ secrets.SUPERMETRY_APP_ID }}
+          SUPERMETRY_INGEST_KEY: ${{ secrets.SUPERMETRY_INGEST_KEY }}
+          SUPERMETRY_APP_HOST: ${{ vars.SUPERMETRY_APP_HOST || secrets.SUPERMETRY_APP_HOST }}
         run: |
           xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
             -scheme VoiceStudio -configuration Release -sdk iphoneos \
@@ -238,7 +296,7 @@ jobs:
           cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/VoiceStudio.app" "$RUNNER_TEMP/unsigned/Payload/"
           (cd "$RUNNER_TEMP/unsigned" && zip -qry "$RUNNER_TEMP/VoiceStudio-unsigned.ipa" Payload)
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: VoiceStudio-ios-unsigned
           path: ${{ runner.temp }}/VoiceStudio-unsigned.ipa
@@ -284,6 +342,9 @@ jobs:
       - name: Archive
         if: ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v')) || inputs.signed_ios) && !inputs.rehearsal
         env:
+          SUPERMETRY_APP_ID: ${{ secrets.SUPERMETRY_APP_ID }}
+          SUPERMETRY_INGEST_KEY: ${{ secrets.SUPERMETRY_INGEST_KEY }}
+          SUPERMETRY_APP_HOST: ${{ vars.SUPERMETRY_APP_HOST || secrets.SUPERMETRY_APP_HOST }}
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -323,7 +384,7 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           ls "$RUNNER_TEMP/ipa"/*.ipa
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v')) || inputs.signed_ios) && !inputs.rehearsal
         with:
           name: VoiceStudio-ios-release

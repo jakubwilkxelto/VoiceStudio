@@ -243,6 +243,90 @@ def _body(segments, **extra):
     }
 
 
+@pytest.mark.parametrize(
+    ("field", "individual", "changed"),
+    [("speed", 1.4, 0.8), ("instruct", "Clear", "Quiet")],
+)
+def test_incremental_plan_respects_inherited_synthesis_settings(patched_generate, field, individual, changed):
+    run, model, _job, _job_dir = patched_generate
+    segments = [
+        {"start": 0.0, "end": 1.0, "text": "Buenos dias"},
+        {"start": 1.0, "end": 2.0, "text": "Hasta luego", field: individual},
+    ]
+    body = _body(segments)
+    done = next(event for event in run(body) if event["type"] == "done")
+    steps = body["num_step"]
+    plan = incremental.plan_incremental(
+        [
+            {**segments[0], "id": "0", field: changed, "num_step": steps},
+            {**segments[1], "id": "1", "num_step": steps},
+        ],
+        stored_hashes=done["seg_hashes"],
+        track_lang="es",
+    )
+    assert plan["stale"] == ["0"]
+    assert plan["fresh"] == ["1"]
+    model.calls.clear()
+    rendered = run(_body(segments, regen_only=plan["stale"], **{field: changed}))
+    regenerated = next(event for event in rendered if event["type"] == "done")
+    assert regenerated["seg_hashes"]["0"] == plan["fingerprints"]["0"]
+    assert regenerated["seg_hashes"]["1"] == done["seg_hashes"]["1"]
+    assert model.calls == ["Buenos dias"]
+
+
+@pytest.mark.parametrize("quality", [{"num_step": None}, {"guidance_scale": 2.5}])
+def test_incremental_uses_new_tier_for_implicit_steps(patched_generate, monkeypatch, quality):
+    from api.routers.tools import IncrementalReq, plan_incremental
+    from services import performance_profiles
+
+    run, _model, _job, _job_dir = patched_generate
+    steps = 16
+    monkeypatch.setattr(performance_profiles, "tts_defaults", lambda _engine: {"num_step": steps})
+    segments = [{"start": 0.0, "end": 1.0, "text": "Buenos dias"}]
+    body = _body(segments, num_step=None, guidance_scale=quality.get("guidance_scale", 2.0))
+    done = next(event for event in run(body) if event["type"] == "done")
+    request = IncrementalReq(
+        segments=[{**segments[0], "id": "0", **quality}],
+        lang="es",
+        language="Auto",
+        stored_hashes=done["seg_hashes"],
+    )
+    assert plan_incremental(request)["fresh"] == ["0"]
+
+    steps = 32
+    plan = plan_incremental(request)
+    assert plan["stale"] == ["0"]
+    done = next(event for event in run({**body, "regen_only": ["0"]}) if event["type"] == "done")
+    assert done["seg_hashes"] == plan["fingerprints"]
+
+
+def test_lower_step_oom_recovery_keeps_the_requested_quality_stale(patched_generate, monkeypatch):
+    run, model, _job, _job_dir = patched_generate
+    generate = model.generate
+    attempted_steps = []
+
+    def recover(*args, **kwargs):
+        attempted_steps.append(kwargs["num_step"])
+        if kwargs["num_step"] > 8:
+            raise torch.cuda.OutOfMemoryError("test allocation")
+        return generate(*args, **kwargs)
+
+    monkeypatch.setattr(model, "generate", recover)
+    segments = [{"start": 0.0, "end": 1.0, "text": "Buenos dias"}]
+    done = next(event for event in run(_body(segments, num_step=16)) if event["type"] == "done")
+    assert attempted_steps == [16, 8]
+    assert done["seg_num_step"] == {"0": 8}
+    cue = {**segments[0], "id": "0"}
+    plan = incremental.plan_incremental(
+        [{**cue, "num_step": 16}], stored_hashes=done["seg_hashes"], track_lang="es",
+    )
+    assert plan["stale"] == ["0"]
+    matching = incremental.plan_incremental(
+        [{**cue, "num_step": 8}], stored_hashes=done["seg_hashes"], track_lang="es",
+    )
+    assert matching["fresh"] == ["0"]
+
+
 def test_edited_line_produces_different_cached_output(patched_generate):
     run, model, job, job_dir = patched_generate
 
@@ -252,7 +336,8 @@ def test_edited_line_produces_different_cached_output(patched_generate):
     ]
 
     # ── First full run: both lines rendered, hashes stored ──
-    parsed = run(_body(segs))
+    body = _body(segs)
+    parsed = run(body)
     done = [p for p in parsed if p.get("type") == "done"]
     assert done, f"no done event in {parsed}"
     seg_hashes = done[0]["seg_hashes"]
@@ -269,7 +354,7 @@ def test_edited_line_produces_different_cached_output(patched_generate):
         {"start": 1.0, "end": 2.0, "text": "Hasta luego"},
     ]
     plan = incremental.plan_incremental(
-        [{"id": "0", "text": "Buenas noches"}, {"id": "1", "text": "Hasta luego"}],
+        [{"id": str(i), **seg, "num_step": body["num_step"]} for i, seg in enumerate(edited)],
         stored_hashes=seg_hashes,
         track_lang="es",  # the recompute names the track it's judging (P1.3)
     )
@@ -397,6 +482,9 @@ def test_legacy_cache_ignored_once_job_has_another_language(patched_generate):
     run, model, job, job_dir = patched_generate
 
     run(_body(_ES_SEGS))
+    # Simulate a legacy build: it has no private recovery checkpoints.
+    import shutil
+    shutil.rmtree(job_dir / ".speech-checkpoints", ignore_errors=True)
     for i in range(2):
         (job_dir / f"seg_es_{i}.wav").rename(job_dir / f"seg_{i}.wav")
     # Another language exists on the job → the legacy files are ambiguous.
@@ -507,14 +595,36 @@ def test_promoted_regeneration_validates_languages_before_any_tts(patched_genera
     assert model.calls == [], "validate the promoted set before replacing any cached audio"
 
 
-def test_silent_short_segment_skips_language_validation(patched_generate, monkeypatch):
+def test_blank_short_segment_skips_language_validation(patched_generate, monkeypatch):
     run, model, job, job_dir = patched_generate
     def check_language(self, language):
         if language == "Japanese":
             raise ValueError("Unsupported language")
     monkeypatch.setattr(_FakeBackend, "_check_language", check_language, raising=False)
     run(_body([
-        {"start": 0, "end": 0.05, "text": "Silent", "target_lang": "Japanese"},
+        {"start": 0, "end": 0.05, "text": "", "target_lang": "Japanese"},
         {"start": 1, "end": 2, "text": "Spoken", "target_lang": "English"},
     ], language="English"))
     assert model.calls == ["Spoken"]
+
+
+def test_edge_whitespace_is_not_a_text_change_4617():
+    """A space typed at the end of a line must not mark its take stale."""
+    from services.incremental import segment_fingerprint
+
+    base = segment_fingerprint({"text": "Hello"}, "en")
+    assert segment_fingerprint({"text": " Hello \n"}, "en") == base
+    assert segment_fingerprint({"text": "Hello there"}, "en") != base
+
+
+def test_edge_whitespace_never_reaches_the_engine_4617(monkeypatch):
+    """Takes that share a fingerprint must render the same engine input, even
+    with normalization off, because engines may count edge spaces as duration."""
+    from services import pronunciation
+    from services.incremental import segment_fingerprint
+
+    monkeypatch.setenv("OMNIVOICE_TEXT_NORMALIZATION", "0")
+    prepare = pronunciation.speech_text_preparer(dictionary=False)
+    spoken = [prepare(text, "en") for text in ("hi", " hi \n", "hi ")]
+    assert spoken == ["hi", "hi", "hi"]
+    assert len({segment_fingerprint({"text": text}, "en") for text in spoken}) == 1

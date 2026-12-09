@@ -16,6 +16,17 @@ IOS = ROOT / "mobile/ios"
 PRODUCTION_REPORTS_URL = "https://appapi.voicestudio.sh"
 REPORTS_URL = re.compile(r"https://[A-Za-z0-9.-]+(?::\d+)?(?:/[A-Za-z0-9._~/-]*)?")
 
+#: Info.plist fields filled from the English catalogs at build time. The template
+#: carries none of them, so a missing catalog key ships an empty prompt (or the
+#: literal "None"), and iOS then refuses the local-network prompt that pairing
+#: needs. `tests/test_mobile_generated_plist.py` pins that every key resolves.
+INFO_PERMISSIONS = {
+    "CFBundleDisplayName": ("mobile.ios.app_name",),
+    "NSCameraUsageDescription": ("mobile.permissions.camera",),
+    "NSMicrophoneUsageDescription": ("permissions.microphone_why", "mobile.local.privacy"),
+    "NSLocalNetworkUsageDescription": ("mobile.permissions.local_network",),
+}
+
 
 def prepare_brand_assets(output):
     """Use macOS CoreGraphics, available with CLT, without an image dependency."""
@@ -128,6 +139,16 @@ def prepare(output, info):
     copy_native_notices(legal, notices, output / "NativeLicences")
     catalogs = output / "Catalogs"
     catalogs.mkdir(exist_ok=True)
+    # Generated from the same reviewed destination/taxonomy as desktop/backend.
+    shutil.copy2(ROOT / "config/diagnostics.json", catalogs / "diagnostics.json")
+    shutil.copy2(ROOT / "config/analytics.json", catalogs / "diagnostics-destination.json")
+    intake = runpy.run_path(str(ROOT / "scripts/generate_supermetry_config.py"))
+    packaged_intake = catalogs / "supermetry-app.generated.json"
+    intake["write_config"](packaged_intake)
+    # Written directly into the app, outside Xcode's resource-copy mode fixup.
+    # Only this public, write-only ingest metadata is distributable; the shared
+    # build-source writer and user consent/outbox files retain private modes.
+    packaged_intake.chmod(0o644)
     source = ROOT / "electron/src/renderer/src/i18n/locales"
     shutil.copy2(ROOT / "electron/src/shared/languages.json", catalogs / "languages.json")
     code_source = (ROOT / "electron/src/shared/utils/languages.js").read_text(encoding="utf-8")
@@ -144,17 +165,15 @@ def prepare(output, info):
     shutil.copy2(ROOT / "mobile/contract/community-gallery.json", catalogs / "community-gallery.json")
     shutil.copy2(ROOT / "mobile/contract/maintainer-cards.json", catalogs / "maintainer-cards.json")
     shutil.copy2(ROOT / "mobile/contract/support.json", catalogs / "support.json")
-    english = json.loads((source / "en.json").read_text(encoding="utf-8"))
+    english = {}
     additions = sorted((ROOT / "mobile/contract").glob("strings*.en.json"))
     for path in additions:
         merge(english, json.loads(path.read_text(encoding="utf-8")))
         shutil.copy2(path, catalogs / path.name)
-    permissions = {
-        "CFBundleDisplayName": ("mobile.ios.app_name",),
-        "NSCameraUsageDescription": ("mobile.permissions.camera",),
-        "NSMicrophoneUsageDescription": ("permissions.microphone_why", "mobile.local.privacy"),
-        "NSLocalNetworkUsageDescription": ("mobile.permissions.local_network",),
-    }
+    # Legacy mobile additions fill missing keys; the loaded renderer catalog
+    # owns current text, including privacy disclosures in OS permission prompts.
+    merge(english, json.loads((source / "en.json").read_text(encoding="utf-8")))
+    permissions = INFO_PERMISSIONS
     for path in sorted(source.glob("*.json")):
         shutil.copy2(path, catalogs / path.name)
         locale = json.loads(path.read_text(encoding="utf-8"))

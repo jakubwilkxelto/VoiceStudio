@@ -22,10 +22,11 @@ naming the code and the calling file.
 
 Before digging through the entries below, let the app diagnose itself:
 
-- **In the app:** **Settings → About → "Run self-check"** verifies your
-  compute device (CUDA/MPS/CPU), ffmpeg, HuggingFace token, disk space,
-  data-directory permissions, RAM, installed TTS engines, and hub
-  reachability — each with a hint when something's off.
+- **In the app:** Open **Settings → Diagnostics** to check your compute device,
+  ffmpeg, Hugging Face token, disk space, data-directory permissions, RAM, and
+  installed TTS engines. System information opens automatically. Choose **Copy
+  diagnostics** to copy the displayed report, or **Run self-check** to also test
+  hub reachability.
 - **Headless / terminal:**
 
   ```bash
@@ -37,7 +38,7 @@ Before digging through the entries below, let the app diagnose itself:
   `--deep` catches "installed but broken" engines. On a fresh install it may
   cold-load the model (minutes, plus a large download).
 
-- **Filing an issue?** **Settings → About → "Save diagnostic bundle"**
+- **Filing an issue?** **Settings → Diagnostics → "Save diagnostic bundle"**
   produces a zip (self-check report, recent classified errors, scrubbed log
   tails) you can drag straight onto the GitHub issue. Home paths and
   anything token-shaped are redacted before they leave your machine.
@@ -69,7 +70,7 @@ Your antivirus quarantined or refused an engine file. Restore the file, add the 
 
 ### `EXEC_REFUSED`
 
-The OS refused to run the engine and left no evidence of what refused it. Add the runtime folder to your security software's exclusions, make sure it is not in a cloud-synced folder, then retry. If it persists, send the in-app report: it records the program, its signature and any blocks Windows logged.
+The OS refused to run the engine and left no evidence of what refused it. Smart App Control in Evaluation mode only audits launches, so that setting alone leaves this failure under `EXEC_REFUSED`. Add the runtime folder to your security software's exclusions, make sure it is not in a cloud-synced folder, then retry. If it persists, send the in-app report: it records the program, its signature and any blocks Windows logged.
 
 ### `GATEKEEPER_QUARANTINE`
 
@@ -81,11 +82,23 @@ The runtime folder is on a drive mounted with `noexec`. Choose a folder on anoth
 
 ### `RUNTIME_DOWNLOAD_STALLED`
 
-A runtime download received no data for a long time. Setup stops a download that gets no data for 2 minutes, and repeats the install up to twice by itself after a stall or a temporary server error (such as 504 Gateway Timeout) before it shows this. Retry keeps finished packages and resumes large multi-connection downloads, but other partial downloads start again. Try another network, turn off your VPN or choose another download region.
+A runtime download received no data for a long time. The multi-connection pre-download of large wheels gives up after 60 seconds without a byte and leaves the rest to uv, which then downloads them (and shows the stall below if it also gets no data). Setup stops a download that gets no data for 2 minutes, and repeats the install up to twice by itself after a stall or a temporary server error (such as 504 Gateway Timeout) before it shows this. Retry keeps finished packages and resumes large multi-connection downloads, but other partial downloads start again. Try another network, turn off your VPN or choose another download region.
+
+Cancel and Restart on CPU interrupt the automatic retry countdown immediately;
+finished downloads remain cached. Runtime probes also drain verbose diagnostic
+output even when it is not being captured, so a full output pipe cannot block
+an otherwise successful check.
+
+Retry reuses completed, hash-verified prefetched wheels before budgeting space
+for new downloads. Already downloaded wheels are not counted a second time;
+new transfers still leave the required installation-space reserve available.
+Wheel-size probes also handle a connection reset or timeout after response
+headers arrive. Download consumers still receive stream errors, and an
+interrupted wheel is kept incomplete rather than published as a finished file.
 
 ### `RUNTIME_DOWNLOAD_INTERRUPTED`
 
-The connection dropped during a runtime download, as in `peer closed connection without sending TLS close_notify`. Retry keeps finished packages and resumes large multi-connection downloads, but other partial downloads start again. The same advice as `RUNTIME_DOWNLOAD_STALLED` applies if it repeats.
+The connection dropped during a runtime download, as in `peer closed connection without sending TLS close_notify`. Retry keeps finished packages and resumes large multi-connection downloads, but other partial downloads start again. The same advice as `RUNTIME_DOWNLOAD_STALLED` applies if it repeats. The setup screen names the host that could not be reached: when it is `github.com`, choose the China, Russia or Restricted download region so GitHub downloads go through its proxy.
 
 ### `DISK_FULL`
 
@@ -107,6 +120,8 @@ The runtime is inside OneDrive, Dropbox, iCloud Drive, Google Drive or Nextcloud
 
 A system library the engine needs is missing or too old. The setup screen names it; see the [Linux guide](linux.md).
 
+On Windows the usual one is the Microsoft Visual C++ Redistributable. `OSError: [WinError 1114] A dynamic link library (DLL) initialization routine failed ... torch\lib\c10.dll` while importing `faster_whisper`, `ctranslate2` or `torch` means the installed copy is too old or damaged (VoiceStudio reports its `msvcp140.dll` version when it can read it). Reinstalling the Python packages cannot fix it. Install the latest [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe), restart Windows, then press Retry.
+
 ### `UNSUPPORTED_PLATFORM`
 
 This computer cannot run the local engine, or this is the wrong download for it. See the [macOS guide](macos.md), or connect to an engine on another computer.
@@ -117,13 +132,15 @@ This source checkout's `.venv` is missing or incomplete. Run `bun run setup:api`
 
 ### `BROKEN_VENV`
 
-The managed Python environment is damaged and automatic repair did not fix it. Use **Clean & Retry** under **More fixes** on the setup screen.
+The managed Python environment is damaged and the automatic repair this launch ran did not fix it. The engine log (and the log under **More fixes**) has a line `The Python environment in <folder> is not usable: <reason>` naming what failed: a missing or unreadable interpreter, an unfinished earlier install, a build for another version, or the import that failed. Press **Retry** to run the repair again; if it keeps failing, use **Clean & Retry** under **More fixes**. Cancelling setup is not a failure: the screen offers **Resume** and VoiceStudio does not restart the download by itself.
 
 ### `NATIVE_ACCESS_VIOLATION`
 
 The engine crashed below Python (`0xC0000005` or `SIGSEGV`). Update your GPU driver and try CPU mode. Send the in-app report if it persists. On Windows the report names the library that crashed (see [Native backend crashes in Electron](#native-backend-crashes-in-electron)); when it is the graphics driver, the screen says so.
 
 A crash inside the model weight loader (`transformers/core_model_loading.py` in the crashed thread, seen on some Windows machines) is avoided on Windows by default: the backend loads weights one at a time (`HF_DEACTIVATE_ASYNC_LOAD=1`), which only makes loading slower. Set `HF_DEACTIVATE_ASYNC_LOAD=0` to opt back in to threaded loading. On macOS and Linux the same setting is applied automatically, for later starts of the same version, after such a crash.
+
+On Windows the backend also reads model weights with ordinary file reads (safetensors' `pread`) instead of memory-mapping them, because the first read through the memory map can crash the same way (`torch/storage.py` in the crashed thread). It reads the same bytes. Set `OMNIVOICE_SAFETENSORS_PREAD=0` to go back to memory-mapped reads.
 
 ### `NATIVE_ILLEGAL_INSTRUCTION`
 
@@ -490,9 +507,11 @@ Sidecar engines, which run in their own environments, don't use this result.
 
 **Symptom:** a Maxwell or Pascal card (GTX 900 and 1000 series, compute capability below 7.0, such as a GTX 1060 or 1080 Ti) is found, but the app runs on the CPU. The GPU report in **Settings** says the PyTorch build no longer supports that GPU generation.
 
-**Cause:** the PyTorch build VoiceStudio ships (the cu128 build) includes kernels only for compute capability 7.0 and newer. Reinstalling another CUDA build or updating the driver does not add them.
+**Cause:** the PyTorch build VoiceStudio ships (the cu128 build) includes kernels only for compute capability 7.0 and newer. A driver update does not add them. PyTorch's CUDA 12.6 build still does (compute capability 5.0 and up), and PyTorch 2.15 drops that build.
 
-**What works:** PyTorch engines run on the CPU. Engines with their own Vulkan runtime (audio.cpp, CosyVoice GGUF, OmniVoice GGUF) can use the GPU; **Settings → GPU acceleration** lists them. Install one under **Settings → Models**. See [audio.cpp](../engines/audio-cpp.md).
+**Fix (desktop app):** nothing to do. On Windows and Linux x64, runtime setup selects it when every NVIDIA card is compute capability 5.0 to 6.x (GTX 900/1000 series) and the driver is 525 or newer and installs `torch 2.10.0+cu126` from `download.pytorch.org/whl/cu126` instead of the cu128 build. An existing cu128 runtime is switched the next time setup runs, which re-downloads PyTorch (about 3 GB). Setup then checks that `torch.cuda.is_available()` is true and that the build has kernels for the card; if not, it keeps the CPU build, writes the reason to the setup log and `.runtime-torch-fallback` in the runtime folder, and the GPU report shows it as `torch_fallback`. Set `OMNIVOICE_TORCH_VARIANT=cuda` to keep the cu128 build or `cpu` to force the CPU build. Kepler (3.x) cards, hosts with any Volta or newer card next to an older one, older drivers, macOS and Linux ARM keep cu128 or CPU, and the repair advice then points to Vulkan engines or CPU instead. Docker images, source setups and sidecar engines are unchanged.
+
+**What else works:** PyTorch engines run on the CPU if the CUDA 12.6 build cannot drive the card. Engines with their own Vulkan runtime (audio.cpp, CosyVoice GGUF, OmniVoice GGUF) can use the GPU; **Settings → GPU acceleration** lists them. Install one under **Settings → Models**. See [audio.cpp](../engines/audio-cpp.md).
 
 ## 5a. Backend exits on the first `/generate` on an older NVIDIA GPU
 
@@ -771,7 +790,7 @@ GPU-only engines still require supported hardware.
 ## 12b. My AMD Radeon GPU is not used (CPU is busy, GPU is idle)
 
 **Symptom:** generation or transcription is slow, Task Manager shows the CPU
-busy and the Radeon idle, and **Settings → About → Run self-check** says the
+busy and the Radeon idle, and **Settings → Diagnostics → Run self-check** says the
 compute device is `cpu`.
 
 **Cause:** the default install has the NVIDIA CUDA build of PyTorch (or the
@@ -945,11 +964,25 @@ did was `generate:start (audio)`, a dub, or a dictation.
 Newer builds **bound** every GPU job — whole-file transcription, **chunked dub
 transcription**, **and** TTS generation: instead of hanging forever and starving
 the backend, a wedged job fails after a timeout with this exact guidance. Tune
-the bounds with `OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S` (whole-file transcription)
-and `OMNIVOICE_GENERATE_TIMEOUT_S` (generation) — both in seconds, default 300
-— and `OMNIVOICE_TRANSCRIBE_CHUNK_TIMEOUT_S` (per-chunk dub transcription,
-default 120). **Raise** them for very long single files/generations, **lower**
-them to fail faster on a small machine.
+the bounds with `OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S` (whole-file transcription
+floor, default 300 seconds), `OMNIVOICE_GENERATE_TIMEOUT_S` (generation, default
+300 seconds), and `OMNIVOICE_TRANSCRIBE_CHUNK_TIMEOUT_S` (per-chunk dubbing,
+default 120 seconds).
+
+Whole-file ASR allows the larger of its floor and twice the audio duration: a
+25-minute recording gets 50 minutes. This covers file uploads, OpenAI-compatible
+transcription, batch dubbing, legacy dubbing and streams whose speaker engine
+requires the whole recording. Set `OMNIVOICE_ASR_TIMEOUT_REALTIME_FACTOR` to
+change the multiplier, or `0` to keep only the fixed floor. Invalid, negative
+or non-finite settings fall back to defaults. Duration comes from a local-only
+ffprobe check bounded to 10 seconds; unavailable duration uses the floor.
+
+Queueing, model loading and child inference share one deadline. Sidecars,
+including the Windows ROCm proxy, and whisper.cpp use its remaining time rather
+than a separate five- or ten-minute ceiling. Calls directly to an isolated
+engine without a route guard retain `OMNIVOICE_ASR_RECV_TIMEOUT_S` as their
+floor (default 600 seconds). Progress does not extend the deadline; timed-out
+in-process inference remains accounted for until its native worker exits.
 
 Saving a cloned voice without a transcript transcribes the reference with an
 installed speech-to-text model for at most 60 seconds
@@ -1141,7 +1174,7 @@ mounts it as the `omnivoice_data` volume).
 
 ### Google Colab: the UI loads but every action fails with 403
 
-The [Colab notebook](../../notebooks/OmniVoice_Studio_Colab.ipynb) opens the UI
+The [Colab notebook](../../examples/notebooks/OmniVoice_Studio_Colab.ipynb) opens the UI
 through Colab's port proxy, on a per-session
 `https://<id>-3900-colab.googleusercontent.com` address. The backend refuses
 browser API calls from host names and origins it does not know (DNS-rebinding
@@ -1305,13 +1338,20 @@ Full guide: [dubbing/translation-engines.md](../dubbing/translation-engines.md#i
 
 ## First-run setup fails on a restricted network (GitHub/PyPI blocked)
 
-On networks that block or can't resolve **GitHub**, the first-run bootstrap may
-fail to download the managed Python (`uv venv ... failed`, often a DNS error).
-VoiceStudio now tries, in order: the default GitHub host → a gh-proxy mirror → your
-**system Python** (if 3.11+ is installed). If all three fail:
+On networks that block, throttle or can't resolve **GitHub**, first-run setup may
+stall or fail while downloading the managed Python (the setup screen shows
+`cpython-3.11.… (download)`). With the download region on **Auto-detect**,
+setup retries a failed or stalled Python download once from the other source
+(GitHub ↔ the `gh-proxy.com` mirror) and notes the switch in the setup log; a
+region you picked, or your own `UV_PYTHON_INSTALL_MIRROR`, is kept as is.
+Whenever the Python downloads through `gh-proxy.com` (the China, Russia or
+Restricted region, or Auto-detect after GitHub failed), the two packages that
+exist only as GitHub release wheels (`kittentts` and `en-core-web-sm`) download
+through it too, still checked against their `uv.lock` hashes (#4502). If both
+fail:
 
-1. **Install Python 3.11+** from <https://www.python.org/downloads/> (on Windows,
-   tick *"Add Python to PATH"*), then relaunch — VoiceStudio will use it.
+1. **Choose the Russia or Restricted download region** under **Options** on the
+   setup screen and press Retry: both start from the mirror.
 2. **Point at a reachable mirror** for the Python download:
    - `UV_PYTHON_INSTALL_MIRROR=https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download`
 3. **In China, keep Auto-detect or pick the China download region** under
@@ -1377,9 +1417,10 @@ A file uv itself was still downloading starts again from zero.
 The next attempt deletes the unfinished parts a cancelled attempt left behind,
 so repeated retries do not fill the disk.
 
-**Resume after an interrupted setup** keeps the existing Python environment and
-installs only what is missing, from the same `.uv-cache`; it never evicts wheels
-that already finished downloading. A runtime whose setup finished is never shown
+**Resume after an interrupted setup** is offered after Cancel or after reopening
+the app. It keeps the existing Python environment and installs only what is
+missing, from the same `.uv-cache`; it never evicts wheels that already finished
+downloading. A runtime whose setup finished is never shown
 as interrupted, even if an old setup marker was left behind in
 `runtime\project`: VoiceStudio sees that setup completed after it and opens
 normally.
@@ -1409,7 +1450,14 @@ uses the mirror only when it answers and is clearly faster. Any doubt keeps
 `files.pythonhosted.org`; the setup log line `PyPI speed check: ...` shows the
 result. **Global** never runs the check; **China** always uses the mirror. If the
 mirror fails, setup retries once from `files.pythonhosted.org` and keeps every
-file that finished. The PyTorch wheels on `download-r2.pytorch.org` have no
+file that finished. In **Auto-detect**, a later DNS, connection or temporary server
+failure for a pinned PyPI file also tries the Aliyun mirror once. This covers
+small source archives as well as wheels; their locked hashes are unchanged.
+The fallback only applies when the failed URL identifies PyPI, and does not
+change an explicit **Global** choice or retry authentication/integrity errors
+through another host. If both hosts fail, fix the network/DNS problem and press
+**Retry**. Failure reports name the URL's failed host instead of a previously
+active large download. The PyTorch wheels on `download-r2.pytorch.org` have no
 mirror and download from there in every region. PyPI mirror variables
 (`UV_DEFAULT_INDEX`, `UV_INDEX_URL`) do not redirect the locked wheels
 ([#3444](https://github.com/debpalash/VoiceStudio/issues/3444)).
@@ -1706,6 +1754,10 @@ reconnecting automatically; the workspace stays usable.
   blocked executable. Add VoiceStudio's runtime folder to your antivirus
   exclusions (Windows Security → Virus & threat protection → Manage settings →
   Exclusions) and make sure it is not inside OneDrive, then retry.
+- **`Could not start <program>: spawn ETIMEDOUT`** — the operating system gave
+  up starting the program; on macOS this happens when its security check of the
+  executable stalls. VoiceStudio retries twice on its own (after 2 s and 5 s).
+  If it still fails, restart the computer and open VoiceStudio again.
 - **`… spawn UNKNOWN. Windows Smart App Control blocked it.`** — Smart App
   Control (Windows 11) blocks programs without a known reputation, including the
   runtime's `python.exe`; Event Viewer → Applications and Services Logs →
@@ -1740,7 +1792,7 @@ reconnecting automatically; the workspace stays usable.
   ran out of time is treated as inconclusive instead of sending an intact
   runtime back to the setup screen. The first start after an install is the
   slowest because antivirus scans every new file; later starts are much faster.
-- **Installed app, Python environment deleted** (antivirus, disk cleanup, interrupted update): VoiceStudio rebuilds it by itself on the next launch with the normal setup progress screen, once per launch. If that repair fails the setup screen says so; check the engine log and press Retry. Your voices and projects are never touched.
+- **Installed app, Python environment deleted** (antivirus, disk cleanup, interrupted update): VoiceStudio rebuilds it by itself on the next launch with the normal setup progress screen, once per launch, and logs why the old environment could not be used. If you press Cancel on that screen, it stops and offers **Resume** instead of starting again by itself. If that repair fails the setup screen says so; check the engine log and press Retry. Your voices and projects are never touched.
 - **`The Python environment in <folder> is missing`** or **`… is incomplete:
   <reason>`** (running from a source checkout, e.g. `bun run dev`; an installed app never shows this message and repairs its own runtime from the setup screen) — run `bun run setup:api` in the
   repository, let it finish, then press **Retry** (the message names the folder to open the terminal in; it is never taken from the terminal's working directory, so running from `C:\Windows\System32` does not matter). A folder without `pyproject.toml` is not a source checkout: install from the release installer instead. *Missing* means no `.venv` exists yet.
@@ -1786,6 +1838,10 @@ Accept it in the dialog that appears, or in **Model Manager → the model's
 Licence icon**. Nothing is re-downloaded. Headless and API users can accept with
 `POST /models/licenses/accept`; see
 [Licence acceptance before use](../licensing/model-review-workflow.md#licence-acceptance-before-use).
+
+OmniVoice checks whether the installed checkpoint contains its own audio
+tokenizer. A separate Higgs tokenizer acknowledgement is required when that
+checkpoint needs to load the fallback tokenizer.
 
 ### Setup stops at `VOICESTUDIO_CUDNN8_PROBE` on a CPU-only computer
 
@@ -1834,8 +1890,16 @@ Windows or another program refused access to the port, often a reserved range
 
 ## Settings → Updates says "This build cannot update itself"
 
+On Linux, AUR and other repackaged installs update through the system package manager. The in-app updater supports AppImage and official `.deb` installs owned by dpkg with the Debian package tools available.
+
 Self-update needs the `app-update.yml` file that release installers ship in the app's resources folder. A custom, repackaged or locally built app without it used to fail with `ENOENT … app-update.yml` when you pressed Download; it now says so and offers no download. Install a release build from the [Releases page](https://github.com/debpalash/VoiceStudio/releases/latest) (or a beta from the same page) to get updates.
 
 ## Backend exits with an illegal instruction on an older CPU
 
 The effects library `pedalboard` can crash on CPUs without AVX2. VoiceStudio now loads it once in a separate process first; if that fails, effects stages that depend on it (filters, compressor, reverb, gate, EQ) are skipped and the audio is left unmodified, while the leveler and limiter keep working.
+
+## Browser crashes with "Cannot read properties of undefined (reading 'filter')"
+
+If the stack names `useModelInstallCompletionRefresh`, the model-install status response is incomplete. VoiceStudio now rejects malformed status responses while keeping the last valid download state, so the listener and other model-install screens remain mounted. A failed response does not mark a download complete.
+
+For a custom browser deployment, check that its API points to the VoiceStudio Python backend from the same release. `/models/install/status` returns an object with a `jobs` array; a placeholder API or mismatched backend can return a different body. Include the endpoint's response shape (without private data) when reporting a persistent mismatch.

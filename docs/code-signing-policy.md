@@ -9,7 +9,7 @@ this repository.
 > by [SignPath Foundation](https://signpath.org).
 
 Status: the application to SignPath Foundation is pending. Until a release says
-otherwise in its **Installer signing** table, Windows installers are unsigned
+otherwise in its **Download** table, Windows installers are unsigned
 and Windows SmartScreen shows a warning.
 
 ## Project
@@ -70,6 +70,9 @@ program makes, all started or consented to by the user, are listed in the
 - First-run setup the user starts: the pinned ffmpeg download from GitHub,
   Python and package downloads from their locked URLs or the chosen mirror,
   and Hugging Face model downloads.
+- The dubbing demo videos (~10 MB), only when the user clicks Download in
+  the Dub demo card: sha256-pinned GitHub Release assets of
+  `debpalash/voicestudio-gallery`.
 - Update checks of packaged builds against GitHub Releases, and the background
   download of a found update from that same release. Both are on by default
   (an owner-approved exception to the local-first rule). Settings, Updates,
@@ -146,7 +149,7 @@ signs nothing and behaves as before (`allow_unsigned` rules unchanged).
    installer's SHA-512 and its size equals the file size; the `.blockmap` sits
    next to it. Installing it by hand is a useful extra check.
 6. Publish normally (for example the next beta). Check that the release notes'
-   Installer signing table shows Windows as signed, and that README and the
+   Download table shows Windows as signed, and that README and the
    download page link here (SignPath requires the words "Code signing policy"
    on both).
 7. After that first signed publish, run the real in-app update test: update an

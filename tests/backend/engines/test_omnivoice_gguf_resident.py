@@ -351,11 +351,39 @@ def test_controls_the_server_lacks_take_the_cli(rig, controls):
     assert len(rig.cli_argvs) == 1 and rig.events("start") == []
 
 
-def test_a_reference_without_a_transcript_takes_the_cli(rig, tmp_path):
+def test_step_counts_stay_on_the_warm_server_and_log_once(rig, caplog, monkeypatch):
+    """Dubbing sends 8/16 per segment: no cold CLI spawn per segment (#4081)."""
+    import logging
+
+    from engines.omnivoice_gguf import resident
+
+    monkeypatch.setattr(resident, "_STEPS_IGNORED_LOGGED", False)
+    with caplog.at_level(logging.INFO):
+        rig.instance.generate("hello", num_step=8)
+        rig.instance.generate("again", num_step=16)
+    assert rig.cli_argvs == [] and len(rig.events("start")) == 1
+    assert caplog.text.count("num_step=") == 1
+
+
+def test_speech_payload_forwards_steps():
+    from engines.omnivoice_gguf import resident
+
+    payload = resident.speech_payload("hi", voice=None, language=None, instruct=None, seed=None, steps=32)
+    assert payload["steps"] == 32
+
+
+def test_a_reference_without_a_transcript_is_refused_before_the_cli(rig, tmp_path):
+    """The resident server refuses transcript-less clones ("tts-server needs
+    a transcript to register a cloned voice"), and the CLI they used to fall
+    back to dies on "--ref-wav requires --ref-text" (exit 1) — so the engine
+    refuses with the owned remedy and never spawns anything."""
+    from core.failure import ReferenceTranscriptRequiredError
+
     clip = tmp_path / "ref.wav"
     _write_wav(clip, 2400)
-    rig.instance.generate("x", ref_audio=str(clip))
-    assert len(rig.cli_argvs) == 1 and rig.events("start") == []
+    with pytest.raises(ReferenceTranscriptRequiredError):
+        rig.instance.generate("x", ref_audio=str(clip))
+    assert rig.cli_argvs == [] and rig.events("start") == []
 
 
 # ── release ───────────────────────────────────────────────────────────────

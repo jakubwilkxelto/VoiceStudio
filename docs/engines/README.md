@@ -11,6 +11,11 @@ message stays deliberately generic — an availability probe can carry local
 paths or credentials, so it is never shown verbatim — and the page below is
 where the actual requirements and setup steps live.
 
+The combined engine list uses installed-package inventory so opening the TTS
+page does not wait for unrelated speech-recognition runtime imports. An engine
+can appear installed before its runtime is verified; selection and health checks
+still validate the selected engine and report runtime failures.
+
 The compute device (CUDA/ROCm/MPS/CPU) is auto-detected; pin it under
 **Settings → Performance & Device** (or `OMNIVOICE_DEVICE`) if auto-detect
 picks wrong — see [performance](../performance.md).
@@ -58,6 +63,15 @@ approval), [Windows](../install/windows.md), [Linux](../install/linux.md),
 | MOSS-SoundEffect v2.0 | [moss-soundeffect](moss-soundeffect.md) | CUDA (NVIDIA) only | Install button on Tools → Sound effects (desktop and web only; Apache-2.0) |
 
 ### Reference clip length
+
+In **Choose a voice**, select **Use voice** beside a saved voice. To supply a clip,
+use **Add a new voice** on the same page. Select **Upload audio** to browse or
+drop a clip there. Choose your input device and channels in the **Record** panel.
+
+On a fresh profile library, **Demo Voice** is ready to select. **Hear demo**
+plays a bundled result without model weights. When setup requires a model, the
+download button shows its name and published size when the catalogue provides
+them.
 
 Voice Clone accepts clips up to 75 seconds and recommends 5–15 seconds of clean
 speech. How much of a longer clip reaches the model depends on the engine; the

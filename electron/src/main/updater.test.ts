@@ -1,18 +1,23 @@
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
   const handlers = new Map<string, Set<(...args: any[]) => void>>();
   const ipcHandlers = new Map<string, (...args: any[]) => unknown>();
+  const appHandlers = new Map<string, (...args: any[]) => void>();
   // updates.json holds the saved update channel ("preview" is a retired value).
   const disk = { file: undefined as string | undefined };
+  const resources = { path: '/opt/VoiceStudio/resources', packageType: 'deb' };
   const fs = {
     readFileSync: vi.fn((_path: string) => {
+      if (_path === join(resources.path, 'package-type')) return resources.packageType;
       if (disk.file === undefined) throw new Error('ENOENT');
       return disk.file;
     }),
     writeFileSync: vi.fn((_path: string, data: string) => {
       disk.file = data;
     }),
+    existsSync: vi.fn((_path: string) => true),
   };
   const autoUpdater = {
     autoDownload: true,
@@ -45,11 +50,17 @@ const mocks = vi.hoisted(() => {
     app: {
       isPackaged: true,
       getVersion: vi.fn(() => '0.5.2'),
+      once: vi.fn((event: string, listener: (...args: any[]) => void) => {
+        appHandlers.set(event, listener);
+      }),
       getPath: vi.fn(() => 'C:\\VoiceStudio-test'),
     },
     autoUpdater,
+    appHandlers,
     disk,
     fs,
+    resources,
+    spawnSync: vi.fn(),
     handlers,
     ipcHandlers,
     ipcMain: {
@@ -72,7 +83,15 @@ vi.mock('electron-updater', () => ({
   default: { autoUpdater: mocks.autoUpdater, CancellationToken: mocks.CancellationToken },
 }));
 
+vi.mock('node:child_process', () => ({ spawnSync: mocks.spawnSync }));
+
 vi.mock('node:fs', () => ({ ...mocks.fs, default: mocks.fs }));
+
+// The updater saves through the atomic writer; route it to the shared fs mock's
+// writer so failure injection and "never wrote" assertions target the real path.
+vi.mock('./replace-file-sync', () => ({
+  replaceFileSync: (path: string, data: string) => mocks.fs.writeFileSync(path, data),
+}));
 
 vi.mock('./trusted-renderer', () => ({ isTrustedRenderer: mocks.trusted }));
 
@@ -98,6 +117,25 @@ function emit(event: string, value?: unknown) {
   for (const listener of mocks.handlers.get(event) || []) listener(value);
 }
 
+const resourcesPathDescriptor = Object.getOwnPropertyDescriptor(process, 'resourcesPath');
+beforeEach(() => {
+  Object.defineProperty(process, 'resourcesPath', {
+    configurable: true,
+    value: mocks.resources.path,
+  });
+  mocks.resources.packageType = 'deb';
+  mocks.spawnSync.mockReset().mockImplementation((command: string) => ({
+    status: 0,
+    stdout: command === 'dpkg-query' ? `voicestudio-electron:amd64: ${process.execPath}\n` : '',
+  }));
+});
+
+afterEach(() => {
+  if (resourcesPathDescriptor)
+    Object.defineProperty(process, 'resourcesPath', resourcesPathDescriptor);
+  else Reflect.deleteProperty(process, 'resourcesPath');
+});
+
 describe('DesktopUpdater', () => {
   beforeEach(() => {
     mocks.handlers.clear();
@@ -111,6 +149,8 @@ describe('DesktopUpdater', () => {
     mocks.autoUpdater.channel = '';
     mocks.autoUpdater.disableDifferentialDownload = false;
     vi.clearAllMocks();
+    mocks.fs.existsSync.mockReset();
+    mocks.fs.existsSync.mockReturnValue(true);
     mocks.autoUpdater.checkForUpdates.mockResolvedValue(undefined);
     mocks.autoUpdater.downloadUpdate.mockResolvedValue(undefined);
     mocks.trusted.mockReturnValue(true);
@@ -372,6 +412,8 @@ describe('DesktopUpdater', () => {
     });
     const updater = new DesktopUpdater();
     expect(() => updater.setChannel('beta')).not.toThrow();
+    // The failing writer really was reached, and the in-memory choice still holds.
+    expect(mocks.fs.writeFileSync).toHaveBeenCalledTimes(1);
     expect(updater.snapshot().channel).toBe('beta');
   });
 
@@ -553,6 +595,157 @@ describe('DesktopUpdater', () => {
       expect(mocks.autoUpdater.setFeedURL).not.toHaveBeenCalled();
       expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
     } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test.each([
+    ['deb repack without dpkg-query', 'deb', 'dpkg-query', null],
+    ['deb repack with dpkg installed', 'deb', 'dpkg-query', 1],
+    ['deb marker on a file owned by a different package', 'deb', 'dpkg-query', 0],
+    ['deb install without dpkg', 'deb', 'dpkg', null],
+    ['deb install without apt-get', 'deb', 'apt-get', null],
+    ['rpm repack', 'rpm', '', null],
+    ['pacman repack', 'pacman', '', null],
+    ['unmarked repack', '', '', null],
+  ] as const)('defers updates for %s', async (_label, marker, failedCommand, status) => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    Object.defineProperty(process, 'platform', { value: 'linux' });
+    vi.stubEnv('APPIMAGE', undefined);
+    mocks.resources.packageType = marker;
+    const probe = mocks.spawnSync.getMockImplementation()!;
+    mocks.spawnSync.mockImplementation((command: string) =>
+      command === failedCommand
+        ? { status, stdout: `another-package: ${process.execPath}\n` }
+        : probe(command),
+    );
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({
+        status: 'unsupported',
+        unsupportedReason: 'package-manager',
+      });
+      await updater.checkInBackground();
+      await updater.check();
+      await updater.download();
+      updater.install();
+      updater.prepareForQuit();
+      expect(mocks.autoUpdater.on).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.downloadUpdate).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(process, 'platform', platform);
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test.each([
+    ['linux', undefined, false],
+    ['linux', '/opt/VoiceStudio.AppImage', true],
+    ['darwin', undefined, true],
+    ['win32', undefined, true],
+  ] as const)('keeps updates enabled on %s (AppImage: %s)', async (platform, appImage, onQuit) => {
+    const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    Object.defineProperty(process, 'platform', { value: platform });
+    vi.stubEnv('APPIMAGE', appImage);
+    const deb = platform === 'linux' && !appImage;
+    if (!deb) mocks.resources.packageType = '';
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({ status: 'idle', installOnQuit: onQuit });
+      await updater.check();
+      expect(mocks.autoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+      if (deb) {
+        expect(mocks.spawnSync.mock.calls.map(([command]) => command)).toEqual([
+          'dpkg-query',
+          'dpkg',
+          'apt-get',
+        ]);
+      } else {
+        expect(mocks.spawnSync).not.toHaveBeenCalled();
+      }
+    } finally {
+      Object.defineProperty(process, 'platform', descriptor);
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('a packaged Linux install without apt-get never starts the deb updater', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    vi.stubEnv('APPIMAGE', '');
+    mocks.fs.existsSync.mockReturnValue(false);
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({
+        status: 'unsupported',
+        unsupportedReason: 'package-manager',
+      });
+      await updater.check();
+      await updater.download();
+      updater.install();
+      expect(mocks.autoUpdater.setFeedURL).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.downloadUpdate).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+    } finally {
+      platform.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('apt-get on a non-Debian host still does not start the deb updater', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    vi.stubEnv('APPIMAGE', '');
+    mocks.fs.existsSync.mockImplementation((path: string) => String(path).endsWith('apt-get'));
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({
+        status: 'unsupported',
+        unsupportedReason: 'package-manager',
+      });
+      await updater.check();
+      updater.install();
+      expect(mocks.autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+    } finally {
+      platform.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('an AppImage keeps the in-app updater when apt-get is absent', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    vi.stubEnv('APPIMAGE', '/opt/VoiceStudio.AppImage');
+    mocks.fs.existsSync.mockImplementation((path: string) => String(path).endsWith('app-update.yml'));
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot().unsupportedReason).toBeUndefined();
+      await updater.check();
+      expect(mocks.autoUpdater.setFeedURL).toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+    } finally {
+      platform.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('a Debian-family install with apt-get still uses the in-app updater', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    vi.stubEnv('APPIMAGE', '');
+    mocks.fs.existsSync.mockImplementation(
+      (path: string) =>
+        ['debian_version', 'apt-get', 'app-update.yml'].some((name) => String(path).endsWith(name)),
+    );
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({ status: 'idle' });
+      expect(updater.snapshot().unsupportedReason).toBeUndefined();
+      await updater.check();
+      expect(mocks.autoUpdater.setFeedURL).toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+    } finally {
+      platform.mockRestore();
       vi.unstubAllEnvs();
     }
   });
@@ -973,6 +1166,7 @@ describe('update IPC', () => {
   beforeEach(() => {
     mocks.handlers.clear();
     mocks.ipcHandlers.clear();
+    mocks.appHandlers.clear();
     mocks.disk.file = undefined;
     mocks.app.isPackaged = true;
     vi.clearAllMocks();
@@ -1026,7 +1220,63 @@ describe('update IPC', () => {
     });
 
     dispose();
+    mocks.appHandlers.get('will-quit')?.();
     expect(mocks.ipcMain.removeHandler).toHaveBeenCalledTimes(9);
+  });
+
+  test('keeps state readable while Restart to update stops the backend', async () => {
+    const updater = new DesktopUpdater();
+    emit('update-downloaded', { version: '0.5.3', releaseNotes: null });
+    const webContents = {
+      mainFrame: { url: 'app://voicestudio/index.html' },
+      send: vi.fn(),
+      isDestroyed: () => false,
+    };
+    const owner = { webContents, isDestroyed: () => false } as any;
+    const event = { sender: webContents, senderFrame: webContents.mainFrame };
+    let finishShutdown!: () => void;
+    const beforeInstall = vi.fn(() => {
+      // index.ts tears down updater resources before awaiting backend shutdown,
+      // while the renderer is still mounted and can refresh update state.
+      dispose();
+      dispose(); // Repeated quit preparation must not register cleanup twice.
+      return new Promise<void>((resolve) => (finishShutdown = resolve));
+    });
+    const dispose = registerUpdateIpc(updater, () => owner, beforeInstall);
+    const invoke = (channel: string) => {
+      const handler = mocks.ipcHandlers.get(channel);
+      if (!handler) throw new Error(`No handler registered for '${channel}'`);
+      return handler(event);
+    };
+
+    const install = invoke(UPDATE_CHANNELS.install);
+    expect(() => invoke(UPDATE_CHANNELS.getState)).not.toThrow();
+    expect(invoke(UPDATE_CHANNELS.getState)).toMatchObject({ status: 'downloaded' });
+    expect(mocks.app.once).toHaveBeenCalledTimes(1);
+    expect(() =>
+      mocks.ipcHandlers.get(UPDATE_CHANNELS.getState)!({
+        sender: {},
+        senderFrame: { url: 'https://attacker.invalid' },
+      }),
+    ).toThrow('Untrusted update request');
+    finishShutdown();
+    await install;
+    expect(mocks.autoUpdater.quitAndInstall).toHaveBeenCalledWith(false, true);
+    expect(() => invoke(UPDATE_CHANNELS.getState)).not.toThrow();
+
+    mocks.appHandlers.get('will-quit')?.();
+    dispose();
+    expect(() => invoke(UPDATE_CHANNELS.getState)).toThrow('No handler registered');
+    expect(mocks.ipcMain.removeHandler).toHaveBeenCalledTimes(9);
+  });
+
+  test('removes update IPC immediately when no renderer remains', () => {
+    const updater = new DesktopUpdater();
+    const dispose = registerUpdateIpc(updater, () => null, vi.fn());
+    dispose();
+    dispose();
+    expect(mocks.ipcMain.removeHandler).toHaveBeenCalledTimes(9);
+    expect(mocks.appHandlers.has('will-quit')).toBe(false);
   });
 });
 
@@ -1074,6 +1324,8 @@ describe('background download and install on quit', () => {
     mocks.disk.file = undefined;
     mocks.app.isPackaged = true;
     vi.clearAllMocks();
+    mocks.fs.existsSync.mockReset();
+    mocks.fs.existsSync.mockReturnValue(true);
     mocks.autoUpdater.checkForUpdates.mockResolvedValue(undefined);
     mocks.autoUpdater.downloadUpdate.mockResolvedValue(undefined);
   });

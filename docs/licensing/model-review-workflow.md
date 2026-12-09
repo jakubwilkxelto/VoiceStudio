@@ -17,10 +17,14 @@ model needs one acceptance. Accepting confirms that you have the rights the
 model's licence requires for your use, for example non-commercial use only or a
 separate licence from the rights holder for commercial use.
 
-- Until accepted, the model card shows **Accept licence to use** and every
-  feature that would load the model (generation, transcription, dictation,
-  dubbing, translation, batch, workflows, API) stops with an acceptance dialog
-  instead of loading it. Nothing is reinstalled.
+- Until accepted, the model card shows **Accept licence to use**. Click it,
+  or focus it and press Enter or Space, to open the full terms and confirmation
+  dialog for the model and its required dependencies. Every feature that would
+  load the model (generation, transcription, dictation, dubbing, translation,
+  batch, workflows, API) also stops with an acceptance dialog instead of loading
+  it. Nothing is reinstalled. Licence acceptance does not install a missing
+  engine runtime; a downloaded Sortformer bundle still needs the separate
+  audio.cpp runtime shown in Settings → Models → Diarisation.
 - Acceptance is recorded locally and separately for each model: when you
   accepted or withdrew, the fingerprint of the exact terms you were shown, and
   the app version. The last 20 actions are kept as history, shown under
@@ -72,18 +76,18 @@ Clicking it opens the licence dialog, on a solid background, in this order:
 1. **Summary**: the licence category in plain words, the declared licence, the
    review state and your acceptance state (accepted with date and terms
    fingerprint, withdrawn, terms updated with what changed, or not accepted).
-2. **What this licence allows**: commercial use of the model, commercial use
+2. Expand **What this licence allows** to see commercial use of the model, commercial use
    of generated audio, sharing the model files, and voice and recording consent
    (always your responsibility), each with a status.
-3. **Source**: the rights holder and links to the licence and the model page.
+3. Expand **Source** for the rights holder and links to the licence and the model page.
 4. Collapsed sections: **Files and variants** (files with their own terms;
    the most restrictive applies), **Recorded notes**, **Technical details**
    (model and evidence versions, evidence date, terms fingerprint, registry
    version and acceptance history; long hashes are shortened with a copy
    button) and **Verified install (preview)**.
-5. A footer that stays visible: the notice that VoiceStudio is not the licensor
-   and cannot grant access, a confirmation checkbox, and **Accept licence** or
-   **Withdraw acceptance**.
+5. When acceptance is required, the notice and a checkbox for each model appear
+   above **Accept licence**. Actions stay visible while the terms scroll. After
+   acceptance, **Withdraw acceptance** is available.
 
 The dialog that opens when another feature needs an unaccepted model shows the
 same full view for every model involved. Unmapped or conflicting licence data
@@ -144,6 +148,9 @@ installed revisions are not deleted, revoked or deemed accepted by this change.
   and `target: local`. It rechecks the current plan, stores the local receipt
   before transfer and verifies every downloaded file. It does not call the
   ordinary model installer or SDK fallback.
+  Both endpoints require an authenticated consumer, the same gate as
+  `POST /models/install`; on the desktop build that means the app's own
+  loopback process.
 - `GET /models/licenses/receipts/{plan_digest}` exports an existing local
   receipt with its archived evidence, without network access. Responses are
   `no-store` and subject to the app's browser-origin protections.

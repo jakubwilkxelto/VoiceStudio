@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { restoreDubDraft } from './dub-draft';
 import type { DubSession } from './dub-session';
 import { getDubTranslationError } from './transcript-issues';
+import { cuePlaybackBounds } from './dub-cue-playback';
 const defaults: DubSession = {
   jobId: null,
   taskId: null,
@@ -37,6 +38,38 @@ it('restores edits but requires explicit reconnection for interrupted generation
   });
   expect(result.segments[0]).toMatchObject({ text: 'Edited', text_original: 'Edited' });
 });
+it('restores only valid cue bounds for their saved language', () => {
+  const script = {
+    segments: [
+      { id: 'a', start: 1, end: 2, text: 'Hello', fit_status: { placed_start: 2, placed_end: 3 } },
+    ],
+  };
+  const legacy = restoreDubDraft(JSON.stringify({ ...script, tracks: ['fr'] }), defaults);
+  expect(cuePlaybackBounds(legacy.cuePlaybackByLang, 'fr', legacy.segments[0])).toEqual({
+    start: 2,
+    end: 3,
+  });
+  const current = restoreDubDraft(
+    JSON.stringify({
+      ...script,
+      tracks: ['fr', 'es'],
+      cuePlaybackByLang: {
+        fr: { a: { start: 4, end: 5 } },
+        es: { a: { start: 7, end: 6 } },
+        de: { a: { start: 8, end: 9 } },
+      },
+    }),
+    defaults,
+  );
+  expect(current.cuePlaybackByLang).toEqual({ fr: { a: { start: 4, end: 5 } }, es: {} });
+  expect(cuePlaybackBounds(current.cuePlaybackByLang, 'es', current.segments[0])).toMatchObject({
+    start: 1,
+    end: 2,
+  });
+  expect(cuePlaybackBounds(current.cuePlaybackByLang, 'original', current.segments[0]))
+    .toMatchObject({ start: 1, end: 2 });
+});
+
 it('rejects malformed drafts, unsafe IDs and invalid timings', () => {
   expect(restoreDubDraft('{', defaults)).toEqual(defaults);
   const result = restoreDubDraft(
@@ -365,4 +398,72 @@ it('keeps a healthy restored language clear when an empty saved error map overri
   ).segments[0];
   expect(getDubTranslationError(restored, 'fr')).toBeUndefined();
   expect(getDubTranslationError(restored, 'de')).toBeUndefined();
+});
+
+it('keeps subtitle-only and skip-ASR state when an interrupted draft is restored', () => {
+  const restored = restoreDubDraft(
+    JSON.stringify({
+      ...defaults,
+      jobId: 'subtitle-job',
+      taskId: 'prep',
+      phase: 'preparing',
+      inputType: 'audio',
+      subtitleOnly: true,
+      skipTranscription: true,
+    }),
+    defaults,
+  );
+  expect(restored).toMatchObject({
+    jobId: 'subtitle-job',
+    recovery: 'preparing',
+    inputType: 'audio',
+    subtitleOnly: true,
+    skipTranscription: true,
+  });
+});
+
+it('restores voice-only prep and the imported subtitle language', () => {
+  const restored = restoreDubDraft(
+    JSON.stringify({
+      segments: [],
+      separateBackground: false,
+      subtitleTargetLang: 'fr',
+      skipTranscription: true,
+    }),
+    defaults,
+  );
+  expect(restored).toMatchObject({
+    separateBackground: false,
+    subtitleTargetLang: 'fr',
+    skipTranscription: true,
+  });
+});
+
+it('retains an identified generation error across reload rather than losing its repair link', () => {
+  const lastGenerationError = {
+    segment_id: '992',
+    code: 'dub_speech_missing',
+    reason: 'A speech segment is silent',
+    language: 'English',
+    revision: 'abc',
+  };
+  const result = restoreDubDraft(
+    JSON.stringify({
+      ...defaults,
+      jobId: 'job',
+      segments: [{ id: '992', start: 0, end: 1, text: 'Right?' }],
+      lastGenerationError,
+    }),
+    defaults,
+  );
+  expect(result.lastGenerationError).toEqual(lastGenerationError);
+});
+
+it('keeps overflow rescue opt-in for drafts that never chose it', () => {
+  const draft = (extra: object) =>
+    restoreDubDraft(JSON.stringify({ ...defaults, jobId: 'job', ...extra }), defaults)
+      .autoFitOverflow;
+  expect(draft({})).toBe(false);
+  expect(draft({ autoFitOverflow: 'yes' })).toBe(false);
+  expect(draft({ autoFitOverflow: true })).toBe(true);
 });

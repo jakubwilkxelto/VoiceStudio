@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { rendererTask } from '@/lib/global-error-recovery';
 import {
   Dialog,
   DialogClose,
@@ -18,6 +19,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  /** Disables the confirm button, e.g. while the confirmed action runs. */
+  confirmDisabled?: boolean;
   onConfirm: () => void | Promise<void>;
   onCancel?: () => void | Promise<void>;
 }
@@ -30,6 +33,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   destructive = true,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -42,15 +46,20 @@ export function ConfirmDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" onClick={() => void onCancel?.()} />}>
+          <DialogClose
+            render={<Button variant="outline" onClick={() => rendererTask(() => onCancel?.())} />}
+          >
             {cancelLabel ?? t('common.cancel')}
           </DialogClose>
           <Button
             variant={destructive ? 'destructive' : 'default'}
-            onClick={async () => {
-              await onConfirm();
-              onOpenChange(false);
-            }}
+            disabled={confirmDisabled}
+            onClick={() =>
+              rendererTask(async () => {
+                await onConfirm();
+                onOpenChange(false);
+              })
+            }
           >
             {confirmLabel ?? t('common.confirm')}
           </Button>

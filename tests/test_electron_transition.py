@@ -43,7 +43,13 @@ def test_snap_store_workflow_builds_strict_snap_and_uploads_only_tags_to_candida
     jobs = workflow["jobs"]
     package = jobs["package"]
     assert package["env"]["VOICESTUDIO_DISTRIBUTION"] == "snap-store"
-    assert "environment" not in package and "secrets." not in yaml.dump(package)
+    assert "environment" not in package
+    # Only write-only intake build metadata may enter the package step; Snap
+    # upload/account credentials remain confined to the separate upload job.
+    import re
+    refs = set(re.findall(r"secrets\.([A-Za-z0-9_]+)", yaml.dump(package)))
+    assert refs == {"SUPERMETRY_APP_ID", "SUPERMETRY_INGEST_KEY", "SUPERMETRY_APP_HOST"}
+    assert "secrets." not in yaml.dump(package["env"])
     tag_guard = next(s for s in package["steps"] if s.get("name") == "Match the tag to the app version")
     assert '"v$version"' in tag_guard["run"]
     import os
@@ -152,8 +158,20 @@ def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, n
     assert "Store revision: 42" in (tmp_path / "summary").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("tag,allowed", [("", False), ("v0.5.4", False), ("v0.5.3", True)])
-def test_release_downloads_legacy_feeds_only_from_final_tauri_tag(tmp_path, tag, allowed):
+@pytest.mark.parametrize(
+    "tag,allowed,lookup",
+    [
+        ("", False, "present"),
+        ("v0.5.4", False, "present"),
+        ("v0.5.3", True, "present"),
+        ("v0.5.3", True, "missing"),
+        # Any other lookup failure (auth, rate limit, network) must not skip the feeds.
+        ("v0.5.3", False, "error"),
+    ],
+)
+def test_release_downloads_legacy_feeds_only_from_final_tauri_tag(tmp_path, tag, allowed, lookup):
+    """A repository that never published v0.5.3 has no Tauri clients, so it skips the copy;
+    only gh's confirmed "release not found" counts as never published."""
     import os
     import subprocess
     import yaml
@@ -161,16 +179,26 @@ def test_release_downloads_legacy_feeds_only_from_final_tauri_tag(tmp_path, tag,
     workflow = yaml.load((ROOT / ".github/workflows/electron-release.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     step = next(s for s in workflow["jobs"]["release"]["steps"] if s.get("name") == "Preserve the final Tauri updater feeds")
     capture = tmp_path / "downloads"
-    for name, body in [("gh", 'printf "%s\\n" "$*" >> "$CAPTURE_PATH"'), ("python3", "exit 0")]:
+    gh = (
+        'case "$*" in "release view"*) case "$SUNSET_LOOKUP" in'
+        ' present) exit 0;;'
+        ' missing) echo "release not found" >&2; exit 1;;'
+        ' *) echo "HTTP 401: Bad credentials (https://api.github.com/graphql)" >&2; exit 1;;'
+        ' esac;; esac; printf "%s\\n" "$*" >> "$CAPTURE_PATH"'
+    )
+    for name, body in [("gh", gh), ("python3", "exit 0")]:
         executable = tmp_path / name
         executable.write_text("#!/bin/sh\n" + body + "\n")
         executable.chmod(0o755)
-    env = dict(os.environ, SUNSET_TAG=tag, TAG="v0.5.4", CAPTURE_PATH=str(capture))
+    env = dict(os.environ, SUNSET_TAG=tag, TAG="v0.5.4", CAPTURE_PATH=str(capture), SUNSET_LOOKUP=lookup)
     env["PATH"] = str(tmp_path) + os.pathsep + env["PATH"]
     result = subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True)
-    assert (result.returncode == 0) == allowed
-    assert capture.exists() == allowed
-    if allowed:
+    present = lookup == "present"
+    assert (result.returncode == 0) == allowed, result.stdout + result.stderr
+    assert capture.exists() == (allowed and present)
+    if lookup == "error" and tag == "v0.5.3":
+        assert b"Bad credentials" in result.stdout
+    if allowed and present:
         assert capture.read_text(encoding="utf-8").splitlines() == [
             "release download v0.5.3 --pattern latest.json --dir release-assets",
             "release download v0.5.3 --pattern latest-user.json --dir release-assets",

@@ -3,7 +3,10 @@
 The Electron launcher opens a resizable chat workspace inside the app. Select an installed
 Codex, Claude Code, OpenCode or Pi harness, then describe a task. Feature chips supply focused
 instructions for setup, repairs, voice cloning, voice design, dubbing, transcription, stories,
-audiobooks, workflows and audio tools. Starter cards prefill a request without executing it.
+audiobooks, workflows and audio tools. The panel's single toolbar row holds the harness logos
+(each named in its tooltip), **Plan** / **Autopilot**, the **Features** button (a dot marks an
+active choice) and an info button listing what a request sends. Starter chips prefill a request
+without executing it.
 Use **Send** (Enter) to run it; Shift+Enter adds a line.
 
 **Autopilot** performs the requested supported app actions and verifies their results.
@@ -147,10 +150,10 @@ able to create (and immediately remove) a file there. Verification:
 
 ## Short audiobook test
 
-Use `samples/audiobook-agent-smoke.txt`, an original four-paragraph narration fixture with clean
+Use the [audiobook smoke sample](../tests/fixtures/audiobook-agent/audiobook-agent-smoke.txt), an original
+four-paragraph narration fixture with clean
 paragraph breaks. Choose **Audiobook**, paste the text, and request a short preview with an
 existing saved voice. Verify the returned project and audio instead of starting a full book.
-This sample does not contain text from the copyrighted book supplied as a URL.
 
 Automatic renderer-crash repair uses the source workspace. Without an attached
 checkout, it opens the source-folder controls and preserves the request; choose

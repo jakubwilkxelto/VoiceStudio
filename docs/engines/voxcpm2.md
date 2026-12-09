@@ -85,7 +85,7 @@ NVIDIA GPU, a matching ROCm build on Linux ROCm hosts, the CPU build on other
 Windows and Linux machines, and the regular build on Apple Silicon.
 
 Nothing it installs touches VoiceStudio itself or any other engine, and
-**Uninstall** in the same row removes only that folder. An existing
+**Delete** in the same row removes only that folder. An existing
 `pip install voxcpm` setup keeps working as it is. The button is not offered
 on Intel Macs, where no PyTorch build it needs exists. The model weights
 download on first use.
@@ -95,6 +95,11 @@ GPUs such as the GTX 10 series (Pascal). When the installed build cannot run
 on your GPU, VoxCPM2 loads on the CPU instead and says so in the backend log.
 It works, but slowly: expect minutes per sentence, and it needs a lot of
 system RAM. Set `OMNIVOICE_VOXCPM_DEVICE` to choose the device yourself.
+
+The one-click runtime initializes the language model at its inference precision
+to reduce peak system RAM during the first render. The audio codec runs in FP32.
+The runtime reuses complete cached weights. A fresh download of the default model
+uses the pinned VoxCPM2 revision.
 
 ## Troubleshooting
 

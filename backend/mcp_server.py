@@ -13,10 +13,22 @@ Tools exposed:
     list_languages    — available TTS languages
     list_personalities — voice personality presets
     check_health      — backend status + active GPU device
+    describe_voice / design_voice — free-text voice design
+    list_engines      — installed TTS / ASR / LLM engines
+    search_gallery_voices — search the voice gallery
+    list_projects / get_project — saved studio projects
+    list_history / get_generation — past generations (no audio bytes)
+    list_dub_history  — saved dubbing jobs
+    start_dub_prep    — ingest a confined media file as a dub job (async)
+    list_jobs / get_job_status — poll background jobs (dub prep, ...)
 
 Resources exposed:
     voice://{profile_id}  — voice profile metadata
     history://recent      — last 20 generated audio items
+    voices://all, languages://popular, engines://installed, projects://recent
+
+Prompts exposed:
+    narrate_script, dub_video, clone_voice_from_sample
 
 Output mode (OMNIVOICE_MCP_OUTPUT_MODE):
     resources — generate_speech returns the WAV as base64 inline (the original
@@ -36,12 +48,35 @@ import argparse
 import base64
 import json
 import logging
+import math
 import os
 import re
 import stat
 import sys
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import httpx  # imported where used, so the server starts without it
+
 logger = logging.getLogger("omnivoice.mcp")
+
+
+_POPULAR_LANGUAGES = (
+    "en", "es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zh",
+    "ar", "hi", "tr", "nl", "pl", "sv", "da", "fi", "no", "el",
+)
+_LANGUAGES_NOTE = (
+    "Pass any ISO 639 code or set language=Auto for detection. "
+    "pt-BR and pt-PT select Brazilian or European Portuguese; pt means pt-BR."
+)
+
+
+def _languages_json() -> str:
+    return json.dumps(
+        {"total": 646, "popular": list(_POPULAR_LANGUAGES), "note": _LANGUAGES_NOTE},
+        separators=(",", ":"),
+    )
 
 
 def _decode_ref_audio(ref_audio_base64: str) -> "bytes | None":
@@ -176,10 +211,27 @@ def _raise_for_backend_status(response) -> None:
     not an empty success."""
     if response.is_success:
         return
+    import httpx
     detail = _backend_error_detail(response) if response.is_error else None
     if not detail:
-        response.raise_for_status()
-    import httpx
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError as error:
+            # Legacy query authentication remains a URL channel. Never let a
+            # proxy/redirect error copy that credential into an agent result.
+            # Build the status text without request queries or Location, so
+            # even short or encoded keys never depend on scrubber heuristics.
+            from http import HTTPStatus
+            try:
+                phrase = HTTPStatus(response.status_code).phrase
+            except ValueError:
+                phrase = ""
+            raise httpx.HTTPStatusError(
+                _public_error_text(
+                    f"VoiceStudio returned HTTP {response.status_code} {phrase} for "
+                    f"{response.request.method} {response.request.url.path}"
+                ), request=error.request, response=error.response,
+            ) from None
 
     raise httpx.HTTPStatusError(
         f"VoiceStudio returned HTTP {response.status_code} for "
@@ -316,7 +368,13 @@ def _path_is_under_base(base: str, candidate: str) -> bool:
 
 
 def _open_under_base(path: str, flags: int, *, mode: int = 0o600) -> tuple[int, str]:
-    """Open ``path`` without following a component replaced after validation."""
+    """Open the regular file ``path`` without following a component replaced
+    after validation.
+
+    Every caller reads or writes file content, so anything that is not a
+    regular file (a directory, FIFO, socket or device) is refused with
+    ValueError and its descriptor closed. The open is nonblocking so a FIFO
+    with no writer cannot stall the event loop before that check runs."""
     base = _base_path()
     if base is None:
         raise ValueError(
@@ -332,7 +390,8 @@ def _open_under_base(path: str, flags: int, *, mode: int = 0o600) -> tuple[int, 
     no_follow = getattr(os, "O_NOFOLLOW", 0)
     close_on_exec = getattr(os, "O_CLOEXEC", 0)
     binary = getattr(os, "O_BINARY", 0)
-    file_flags = flags | no_follow | close_on_exec | binary
+    non_blocking = getattr(os, "O_NONBLOCK", 0)
+    file_flags = flags | no_follow | close_on_exec | binary | non_blocking
     supports_dir_fd = os.open in getattr(os, "supports_dir_fd", ())
     directory_flag = getattr(os, "O_DIRECTORY", 0)
 
@@ -350,9 +409,16 @@ def _open_under_base(path: str, flags: int, *, mode: int = 0o600) -> tuple[int, 
     else:
         fd = os.open(resolved, file_flags, mode)
 
-    if not _opened_file_is_confined(fd, resolved, base):
+    try:
+        if not _opened_file_is_confined(fd, resolved, base):
+            raise ValueError(f"{path!r} resolves outside OMNIVOICE_MCP_BASE_PATH")
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"{path!r} is not a regular file")
+        if non_blocking:
+            os.set_blocking(fd, True)
+    except BaseException:
         os.close(fd)
-        raise ValueError(f"{path!r} resolves outside OMNIVOICE_MCP_BASE_PATH")
+        raise
     return fd, resolved
 
 
@@ -381,8 +447,6 @@ def _read_input_audio(
             return None, f"could not safely read {audio_path!r}: {e}"
         with os.fdopen(fd, "rb") as handle:
             info = os.fstat(handle.fileno())
-            if not stat.S_ISREG(info.st_mode):
-                return None, f"{audio_path!r} is not a regular file"
             if info.st_size > _MAX_INPUT_BYTES:
                 return None, too_big
             raw = handle.read(_MAX_INPUT_BYTES + 1)
@@ -448,10 +512,10 @@ def _env_seconds(name: str, default: float) -> float:
     except ValueError:
         logger.warning("%s=%r is not a number; using %g", name, raw, default)
         return default
-    return value if value > 0 else default
+    return value if math.isfinite(value) and value > 0 else default
 
 
-def _backend_budget_s(kind: str, text: str = "") -> float | None:
+def _backend_budget_s(kind: str, text: str = "", *, duration_s: float | None = None) -> float | None:
     """The backend's own execution budget for this kind of request, read from
     the environment variables and defaults the backend itself uses.
 
@@ -462,7 +526,8 @@ def _backend_budget_s(kind: str, text: str = "") -> float | None:
     if kind == "transcribe":
         # run_transcribe_guarded starts this clock when the job is submitted,
         # so time spent queued in the pool already counts against it.
-        return _env_seconds("OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S", 300.0)
+        from core.asr_budget import transcribe_budget_s
+        return transcribe_budget_s(duration_s)
     if kind == "generate":
         base = max(
             _env_seconds("OMNIVOICE_GENERATE_TIMEOUT_S", 300.0),
@@ -504,7 +569,7 @@ def _backend_budget_s(kind: str, text: str = "") -> float | None:
     return None
 
 
-def _post_timeout_s(kind: str = "", text: str = "") -> float:
+def _post_timeout_s(kind: str = "", text: str = "", *, duration_s: float | None = None) -> float:
     """Seconds a tool waits on a backend POST.
 
     An explicit OMNIVOICE_MCP_TIMEOUT_S wins. Otherwise the tool waits for the
@@ -514,8 +579,23 @@ def _post_timeout_s(kind: str = "", text: str = "") -> float:
     """
     if os.environ.get("OMNIVOICE_MCP_TIMEOUT_S", "").strip():
         return _env_seconds("OMNIVOICE_MCP_TIMEOUT_S", 120.0)
-    budget = _backend_budget_s(kind, text)
+    budget = _backend_budget_s(kind, text, duration_s=duration_s)
     return 120.0 if budget is None else max(120.0, budget + _BACKEND_GRACE_S)
+
+
+def _uploaded_audio_duration(raw: bytes) -> float | None:
+    """Probe the exact upload, including the base64 lane, outside the event loop."""
+    import tempfile
+    from services.ffmpeg_utils import probe_audio_duration
+
+    from pathlib import Path
+    try:
+        with tempfile.TemporaryDirectory(prefix="voice-mcp-asr-") as scratch:
+            path = Path(scratch) / ("audio" + _sniff_audio_ext(raw))
+            path.write_bytes(raw)
+            return probe_audio_duration(str(path))
+    except OSError:
+        return None
 
 
 def _maybe_number(value):
@@ -575,28 +655,207 @@ def _ensure_mcp():
         msg = (
             f"MCP SDK import failed ({e}). The `mcp` package ships with the "
             "app environment — the launcher's Clean & Retry (or `uv sync`) "
-            "reinstalls it. For a standalone run: pip install 'mcp[cli]'."
+            "reinstalls it. For a standalone run: pip install \"mcp[cli]\"."
         )
         logger.error(msg)
         raise ImportError(msg) from e
+
+
+_DELEGATED_CALLER_HEADER = "X-OmniVoice-Delegated"
+_UNAVAILABLE_CALLER = object()
+
+
+def _current_http_request(server):
+    """The live MCP HTTP request for ``server``, or None on the stdio transport.
+
+    ``server`` is the FastMCP instance the caller was built from, passed in
+    rather than read from a module global: this accessor runs outside
+    ``create_mcp_server``, where the instance only exists as a local name, so a
+    global lookup would raise, get swallowed below, and silently report "no HTTP
+    request" for every HTTP caller. That would drop the delegated marker and
+    hand the caller the loopback tier, which is the bug this whole check exists
+    to prevent, so the binding is pinned by a test.
+
+    Only a successfully read context whose request is None proves the local
+    stdio transport. Missing/broken SDK context is an unresolved caller, never
+    evidence of local privilege.
+    """
+    try:
+        return server.get_context().request_context.request
+    except Exception:
+        logger.debug("MCP request context unavailable", exc_info=True)
+        return _UNAVAILABLE_CALLER
+
+
+def mcp_caller_is_privileged(request) -> bool:
+    """Whether the caller behind ``request`` proved an admin credential.
+
+    ``request is None`` means there is no HTTP request at all — the stdio
+    transport, i.e. a local MCP client — and keeps its existing privileged
+    position. Anything else must prove the master API key or an admin session
+    through a channel the backend itself honours (``Authorization: Bearer``,
+    ``?api_key=``, the ``ov_session`` cookie, or the legacy ``ov_key`` cookie),
+    which is what :func:`core.auth.credential_principal` decides. Cookie-based
+    tool calls also require the inbound Origin and CSRF proof. The share
+    PIN does not count: it is a 6-digit consumption credential (#4128), so a
+    PIN-holding LAN guest lands in the delegated tier below instead of
+    inheriting the loopback tier.
+
+    Never invent a credential channel here. A caller this function wrongly
+    calls privileged is not marked, so an HTTP loopback caller could gain
+    local administrator access. A wrong "yes" escalates privilege; a wrong
+    "no" only refuses.
+    """
+    if request is None:
+        return True
+    if request is _UNAVAILABLE_CALLER:
+        return False
+    try:
+        from core.auth import CredentialTransport, credential_principal
+        from core.csrf import cookie_csrf_allowed
+
+        principal = credential_principal(request)
+        if principal is None:
+            return False
+        if principal.transport in {CredentialTransport.COOKIE, CredentialTransport.LEGACY_COOKIE}:
+            # tools/call is an HTTP POST that can mutate the backend. Never
+            # turn an ambient cookie into the bridge's local operator tier.
+            return cookie_csrf_allowed(request)
+        return True
+    except Exception:
+        # Never let the privilege probe raise inside a tool call — and never
+        # fail open: an unresolved caller is delegated, not privileged.
+        logger.debug("MCP caller privilege probe failed", exc_info=True)
+        return False
+
+
+def _delegated_request_headers(request) -> dict[str, str]:
+    """Extra headers for the in-process backend request behind one tool call.
+
+    Only a caller that could NOT prove an admin credential is marked: the
+    backend then stops treating an HTTP loopback caller as the local operator
+    and asks for a credential like any other remote client. A caller that did
+    prove one retains its actual peer and forwarded credential; the backend's
+    desktop/server-mode rules still apply. The stdio
+    transport has no HTTP request at all and is a local client, so it is never
+    marked.
+    """
+    if mcp_caller_is_privileged(request):
+        return {}
+    try:
+        from api.dependencies import DELEGATED_CALLER_HEADER
+
+        header_name = DELEGATED_CALLER_HEADER
+    except Exception:  # pragma: no cover — the constant is part of the module
+        header_name = _DELEGATED_CALLER_HEADER
+    return {header_name: "1"}
+
+
+def _http_backend_params(request) -> dict[str, str]:
+    """Keep the legacy query channel master-only; do not promote it to Bearer.
+
+    The caller already selected URL authentication. Native clients should use
+    Authorization instead, avoiding keys in request/access-log URLs.
+    """
+    if request is None or request is _UNAVAILABLE_CALLER:
+        return {}
+    key = request.query_params.get("api_key", "").strip()
+    return {"api_key": key} if key else {}
+
+
+def _http_backend_headers(request, base_url: str) -> dict[str, str]:
+    """Forward an HTTP caller's own auth, never the MCP process's operator key.
+
+    A confirmed stdio session is the only caller allowed to use the configured
+    backend key. The marker follows every HTTP caller to a loopback
+    backend, where losing it would turn the bridge back into an administrator.
+    Only recognized credential channels are forwarded; unrelated cookies and
+    headers belong to the inbound request and must not leak to another backend.
+    """
+    from http.cookies import SimpleCookie
+    import ipaddress
+    from urllib.parse import urlsplit
+    from core.auth import (
+        DELEGATED_CONSUMER_HEADER, authorization_credential_present,
+        authorization_header, is_loopback,
+    )
+
+    if request is None:
+        from services.network_share import backend_auth_headers
+        return backend_auth_headers(base_url)
+    # An explicit HTTP backend can be a different installation, even when it
+    # is reached through loopback. Its own credential check is authoritative;
+    # proving this MCP host's key must never borrow that backend's local tier.
+    result = {_DELEGATED_CALLER_HEADER: "1"}
+    if (request is _UNAVAILABLE_CALLER or request.client is None
+            or not is_loopback(request.client.host)):
+        result[DELEGATED_CONSUMER_HEADER] = "1"
+    if request is _UNAVAILABLE_CALLER:
+        return result
+    query = request.query_params
+    cookies = SimpleCookie()
+    for name in ("ov_session", "ov_key", "ov_pin"):
+        value = request.cookies.get(name)
+        if value:
+            cookies[name] = value
+    if authorization_credential_present(request):
+        result["Authorization"] = authorization_header(request)
+    if cookies:
+        result["Cookie"] = cookies.output(header="", sep=";").strip()
+    pin = request.headers.get("x-omnivoice-pin", "").strip() or query.get("pin", "").strip()
+    if pin:
+        result["X-OmniVoice-Pin"] = pin
+    csrf = request.headers.get("x-voicestudio-csrf")
+    if csrf:
+        result["X-VoiceStudio-CSRF"] = csrf
+    origin = request.headers.get("origin")
+    if origin:
+        # Preserve browser proof, without inventing an approved origin or a
+        # CSRF marker for a native caller. The destination validates both.
+        result["Origin"] = origin
+    if any(name in result for name in ("Authorization", "Cookie", "X-OmniVoice-Pin")) or _http_backend_params(request):
+        target = urlsplit(base_url)
+        host = (target.hostname or "").strip("[]")
+        try:
+            loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            loopback = False
+        if target.scheme != "https" and not (target.scheme == "http" and loopback):
+            raise ValueError("Remote MCP backend credentials require HTTPS")
+    return result
 
 
 def create_mcp_server(app=None):
     """Build and return the FastMCP server instance.
 
     ``app`` is the backend ASGI app this server is mounted on. When given,
-    tool calls reach the API in-process as a loopback caller — independent of
-    the bind host/port and never challenged by the share-PIN / API-key gates
-    (which a concrete LAN ``OMNIVOICE_BIND_HOST`` would otherwise trigger).
-    Standalone runs (no app) call the backend over HTTP.
+    tool calls reach the API in-process, preserving the caller's tier rather
+    than borrowing the transport's loopback privilege. Standalone runs (no
+    app), and explicit API URL overrides, reach the backend over HTTP with the
+    caller's own credentials. Confirmed stdio sessions remain local operators.
     """
     FastMCP = _ensure_mcp()
     mcp = FastMCP(
         "VoiceStudio",
         instructions=(
-            "AI-agent interface for VoiceStudio — voice cloning, "
-            "voice design, and video dubbing in 646 languages."
+            "AI-agent interface for VoiceStudio, a fully local voice studio: "
+            "voice cloning, voice design, speech synthesis, transcription and "
+            "video dubbing in 646 languages. Typical flow: list_voices (or "
+            "clone_voice / design_voice) -> generate_speech with a profile_id. "
+            "Long work (dubbing) returns a job id: poll get_job_status, never "
+            "block. File arguments (*_path) are read only from the directory "
+            "named by OMNIVOICE_MCP_BASE_PATH. Everything runs on the user's "
+            "machine; nothing is sent to a cloud service."
         ),
+    )
+    from mcp.types import ToolAnnotations
+
+    # Every tool talks only to the local VoiceStudio backend (openWorld false).
+    read_only = ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+    )
+    creates = ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False,
     )
     # Serve the Streamable-HTTP transport at the app root so mounting the whole
     # app at "/mcp" on the main FastAPI yields the endpoint at "/mcp". FastMCP's
@@ -635,24 +894,54 @@ def create_mcp_server(app=None):
         from services.network_share import backend_self_url
         return backend_self_url()
 
-    def _client(timeout: float):
+    def _client(timeout: float) -> "httpx.AsyncClient":
         import httpx
+        request = _current_http_request(mcp)
         # OMNIVOICE_API_URL is an explicit "send tool calls there" override.
         if app is not None and not os.environ.get("OMNIVOICE_API_URL", "").strip():
-            return httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app, client=("127.0.0.1", 0)),
-                base_url="http://127.0.0.1",
-                timeout=timeout,
+            # HTTP re-entry must preserve the real peer and credentials for
+            # consumer gates too; an admin-only marker cannot stop a forged
+            # loopback peer from bypassing require_consumer. Only confirmed
+            # stdio is a local process. Missing SDK context has no trusted peer.
+            peer = None
+            base = "http://127.0.0.1"
+            if request is None:
+                peer = ("127.0.0.1", 0)
+            elif request is not _UNAVAILABLE_CALLER and request.client is not None:
+                peer = (request.client.host, request.client.port)
+            if request is not None and request is not _UNAVAILABLE_CALLER:
+                # Origin/CSRF checks must see the original destination too,
+                # including a nondefault port. No network uses this URL.
+                from core.csrf import effective_scheme
+                base = str(request.url.replace(
+                    scheme=effective_scheme(request), path="/", query="", fragment="",
+                ))
+            from core.auth import DELEGATED_CONSUMER_HEADER
+
+            headers = (
+                _http_backend_headers(request, "http://127.0.0.1")
+                if request is not None else {}
             )
-        from services.network_share import backend_auth_headers
+            # Here the socket peer already represents the original caller.
+            headers.pop(DELEGATED_CONSUMER_HEADER, None)
+            headers.pop(_DELEGATED_CALLER_HEADER, None)
+            headers.update(_delegated_request_headers(request))
+            return httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app, client=peer),
+                base_url=base,
+                timeout=timeout,
+                headers=headers,
+                params=_http_backend_params(request),
+            )
         base = _api_base()
         return httpx.AsyncClient(
-            base_url=base, timeout=timeout, headers=backend_auth_headers(base)
+            base_url=base, timeout=timeout, headers=_http_backend_headers(request, base),
+            params=_http_backend_params(request),
         )
 
-    async def _api_get(path: str):
+    async def _api_get(path: str, params: dict | None = None):
         async with _client(30) as c:
-            r = await c.get(path)
+            r = await c.get(path, params=params)
             _raise_for_backend_status(r)
             return r.json()
 
@@ -685,15 +974,15 @@ def create_mcp_server(app=None):
         Streamable-HTTP transport; stdio clients (and any version where the
         accessor differs) simply resolve to None and use the backend's
         default voice."""
-        try:
-            req = mcp.get_context().request_context.request
-            if req is not None:
-                return req.headers.get("x-omnivoice-client-id")
-        except Exception:
-            pass
+        request = _current_http_request(mcp)
+        if request is not None:
+            try:
+                return request.headers.get("x-omnivoice-client-id")
+            except Exception:
+                pass
         return None
 
-    @mcp.tool()
+    @mcp.tool(title="Generate speech", annotations=creates)
     async def generate_speech(
         text: str,
         language: str | None = None,
@@ -702,8 +991,14 @@ def create_mcp_server(app=None):
         speed: float = 1.0,
         steps: int = 16,
         format: str = "wav",
+        paragraph_gap_ms: int = 0,
+        trim_engine_silence: bool = False,
     ) -> str:
         """Generate speech audio from text.
+
+        Inline markup: ``[pause 800ms]`` inserts silence; ``[slow]…[/slow]``,
+        ``[fast]…[/fast]``, ``[emphasis]…[/emphasis]`` change the pace of a run
+        and ``[spell]…[/spell]`` spells it out. Tags are never spoken.
 
         Args:
             text: The text to synthesize into speech.
@@ -717,6 +1012,10 @@ def create_mcp_server(app=None):
             steps: Diffusion steps (8=fast/draft, 16=balanced, 32=quality).
             format: File and URL format: wav (default), ogg or opus. Both
                 ogg and opus carry Opus in Ogg; requires files/both mode and ffmpeg.
+            paragraph_gap_ms: Silence at each blank line (0–5000 ms, default 0
+                = off). Narration usually wants 600–1000.
+            trim_engine_silence: Strip the engine's own lead-in/tail silence from
+                every chunk so the gaps are exactly as long as asked.
 
         Returns:
             JSON with audio_id, generation_time_s, audio_duration_s and the
@@ -755,6 +1054,11 @@ def create_mcp_server(app=None):
             form["profile_id"] = profile_id
         if instruct:
             form["instruct"] = instruct
+        # Sent only when set, so the request stays identical for old backends.
+        if paragraph_gap_ms:
+            form["paragraph_gap_ms"] = str(int(paragraph_gap_ms))
+        if trim_engine_silence:
+            form["trim_engine_silence"] = "true"
 
         r = await _api_post_form(
             "/generate", data=form, timeout=_post_timeout_s("generate", text)
@@ -777,50 +1081,51 @@ def create_mcp_server(app=None):
             audio_id, gen_time, duration, r.content, _api_base(), format
         ))
 
-    @mcp.tool()
+    @mcp.tool(title="List voices", annotations=read_only)
     async def list_voices() -> str:
-        """List all saved voice profiles.
+        """List all saved voice profiles. Call this first to pick a voice.
 
-        Returns a JSON array of voice profiles with id, name, type (clone/design),
-        and personality.
+        Returns a JSON array of profiles (id, name, kind clone/design, language,
+        personality...). Pass a profile's id as ``profile_id`` to generate_speech.
+        Read-only. To search the downloadable voice gallery use
+        search_gallery_voices instead.
         """
         profiles = await _api_get("/profiles")
         return json.dumps(profiles)
 
-    @mcp.tool()
+    @mcp.tool(title="List personalities", annotations=read_only)
     async def list_personalities() -> str:
-        """List available voice personality presets.
+        """List voice personality presets (Narrator, Casual, News Anchor...).
 
-        Returns presets like Narrator, Casual, News Anchor, etc. with their
-        instruct text. Use the instruct text with generate_speech.
+        Returns JSON presets with their ``instruct`` text; pass that text as the
+        ``instruct`` argument of generate_speech to change delivery style.
+        Read-only.
         """
         presets = await _api_get("/personalities")
         return json.dumps(presets)
 
-    @mcp.tool()
+    @mcp.tool(title="List languages", annotations=read_only)
     async def list_languages() -> str:
-        """List a sample of supported TTS languages.
+        """List the most popular language codes (a sample of the 646 supported).
 
-        VoiceStudio supports 646 languages. This returns the most popular ones
-        plus a note about the full count.
+        Not exhaustive: any ISO 639 code, or "Auto", is accepted by the
+        ``language`` arguments of generate_speech, transcribe and clone_voice.
+        Static data, no backend call.
         """
-        return (
-            '{"total":646,"popular":['
-            '"en","es","fr","de","it","pt","ru","ja","ko","zh",'
-            '"ar","hi","tr","nl","pl","sv","da","fi","no","el"'
-            '],"note":"Pass any ISO 639 code or set language=Auto for detection. '
-            'pt-BR and pt-PT select Brazilian or European Portuguese; pt means pt-BR."}'
-        )
+        return _languages_json()
 
-    @mcp.tool()
+    @mcp.tool(title="Transcribe audio", annotations=read_only)
     async def transcribe(
         audio_base64: str | None = None,
         audio_path: str | None = None,
         language: str | None = None,
     ) -> str:
-        """Transcribe spoken audio to text.
+        """Transcribe spoken audio to text (local speech recognition).
 
-        Pass exactly one of audio_base64 or audio_path.
+        Pass exactly one of audio_base64 or audio_path. Input is capped at
+        200 MB; the wait follows the backend's own ASR budget (it scales with
+        the audio length), so long recordings can take minutes. Nothing is
+        saved: the audio is not added to any library.
 
         Args:
             audio_base64: Base64-encoded audio bytes (wav/mp3/webm/m4a).
@@ -842,17 +1147,24 @@ def create_mcp_server(app=None):
         data = {}
         if language:
             data["language"] = language
+        import asyncio
+        duration_s = None
+        if not os.environ.get("OMNIVOICE_MCP_TIMEOUT_S", "").strip():
+            duration_s = await asyncio.to_thread(_uploaded_audio_duration, raw)
         r = await _api_post_form(
             "/transcribe", data=data,
             files={"audio": (f"audio{_sniff_audio_ext(raw)}", raw,
                              "application/octet-stream")},
-            timeout=_post_timeout_s("transcribe"),
+            timeout=_post_timeout_s("transcribe", duration_s=duration_s),
         )
         return json.dumps(r.json())
 
-    @mcp.tool()
+    @mcp.tool(title="Check health", annotations=read_only)
     async def check_health() -> str:
-        """Check if the VoiceStudio backend is running and what GPU device is active."""
+        """Check that the VoiceStudio backend is up and which device (GPU/CPU) it uses.
+
+        Call it first when another tool fails. Read-only.
+        """
         info = await _api_get("/health")
         return json.dumps(info)
 
@@ -873,7 +1185,7 @@ def create_mcp_server(app=None):
         history = await _api_get("/history")
         return json.dumps(history[:20])
 
-    @mcp.tool()
+    @mcp.tool(title="Clone a voice", annotations=creates)
     async def clone_voice(
         name: str,
         ref_audio_base64: str | None = None,
@@ -883,6 +1195,9 @@ def create_mcp_server(app=None):
         ref_audio_path: str | None = None,
     ) -> str:
         """Clone a new voice profile from a reference audio sample.
+
+        Creates a persistent profile (not idempotent: a duplicate name is
+        rejected by the backend). Only clone a voice you have the right to use.
 
         The new voice is immediately available for use with generate_speech
         (pass the returned profile_id as the profile_id argument). Pass
@@ -939,7 +1254,7 @@ def create_mcp_server(app=None):
             return json.dumps({"error": f"backend request failed: {exc}"})
         return json.dumps({"profile_id": p["id"], "name": p["name"], "kind": p["kind"]})
 
-    @mcp.tool()
+    @mcp.tool(title="Preview voice design", annotations=read_only)
     async def describe_voice(description: str) -> str:
         """Preview how a voice description maps onto the design vocabulary.
 
@@ -962,7 +1277,7 @@ def create_mcp_server(app=None):
             return _request_failure(request_error)
         return json.dumps(mapping)
 
-    @mcp.tool()
+    @mcp.tool(title="Design a voice", annotations=creates)
     async def design_voice(name: str, description: str, language: str = "Auto") -> str:
         """Create a stable design voice from a free-text description.
 
@@ -1028,6 +1343,336 @@ def create_mcp_server(app=None):
             "attrs": chosen_attrs,
             "unmatched": ignored_words,
         })
+
+    # ── Read-only catalogue tools (wrap existing REST endpoints) ────────
+
+    async def _read_json(path: str, params: dict | None = None):
+        """GET ``path`` and return ``(data, None)`` or ``(None, error_json)``.
+
+        Failures come back as a structured, scrubbed ``{"error": ...}`` the
+        agent can act on instead of a framework traceback."""
+        import httpx
+        try:
+            return await _api_get(path, params), None
+        except httpx.HTTPStatusError as exc:
+            detail = _backend_error_detail(exc.response) or f"HTTP {exc.response.status_code}"
+            return None, json.dumps({"error": detail})
+        except (httpx.HTTPError, ValueError) as exc:
+            return None, _request_failure(exc)
+
+    def _clamp_limit(limit: int, default: int, maximum: int) -> int:
+        try:
+            value = int(limit)
+        except (TypeError, ValueError):
+            return default
+        return max(1, min(maximum, value))
+
+    # Rows from the library tables carry local file paths; the agent may be a
+    # hosted model, so every new read tool answers through ``_scrubbed``.
+    _JOB_FIELDS = ("id", "type", "project_id", "status", "created_at",
+                   "updated_at", "finished_at", "error")
+    _MAX_INLINE_JSON_CHARS = 20_000
+
+    def _job_summary(row: dict) -> dict:
+        return {name: row.get(name) for name in _JOB_FIELDS}
+
+    @mcp.tool(title="List engines", annotations=read_only)
+    async def list_engines() -> str:
+        """List the TTS, ASR and LLM engines with install/availability state.
+
+        Use it to see which engines are installed and which one is active
+        before blaming a failed generation on the model. Read-only; installing
+        or switching engines is done in the VoiceStudio app.
+        """
+        data, err = await _read_json("/engines")
+        return err or json.dumps(_scrubbed(data))
+
+    @mcp.tool(title="Search voice gallery", annotations=read_only)
+    async def search_gallery_voices(
+        query: str | None = None, category: str | None = None, limit: int = 20,
+    ) -> str:
+        """Search the local voice gallery (reference voices already on this machine).
+
+        Args:
+            query: Case-insensitive match on name, character or description.
+            category: Exact gallery category; omit for all.
+            limit: Max results, 1-100 (default 20).
+
+        Returns a JSON array of gallery entries. Gallery entries are not voice
+        profiles: to speak with one, save it as a profile in the app first,
+        then use list_voices. Read-only.
+        """
+        params = {"limit": _clamp_limit(limit, 20, 100)}
+        if query:
+            params["search"] = query
+        if category:
+            params["category"] = category
+        data, err = await _read_json("/gallery/voices", params)
+        return err or json.dumps(_scrubbed(data))
+
+    @mcp.tool(title="List projects", annotations=read_only)
+    async def list_projects(limit: int = 30) -> str:
+        """List saved studio projects, most recently updated first.
+
+        Args:
+            limit: Max projects returned, 1-200 (default 30).
+
+        Returns JSON rows with id, name, video_path, duration and timestamps.
+        Use get_project for one project's state. Read-only.
+        """
+        data, err = await _read_json("/projects")
+        if err:
+            return err
+        return json.dumps(_scrubbed(data[:_clamp_limit(limit, 30, 200)]))
+
+    @mcp.tool(title="Get project", annotations=read_only)
+    async def get_project(project_id: str) -> str:
+        """Get one saved studio project by id (from list_projects).
+
+        The project's editor ``state`` is included when it is under about 20 KB;
+        a larger state is replaced by ``state_omitted`` with its size so it
+        cannot flood the agent's context. Read-only.
+        """
+        if not _SAFE_AUDIO_ID.fullmatch(project_id or ""):
+            return json.dumps({"error": "project_id must be 1-64 letters, digits, '-' or '_'"})
+        data, err = await _read_json(f"/projects/{project_id}")
+        if err:
+            return err
+        data.pop("state_json", None)
+        state_text = json.dumps(data.get("state", {}))
+        if len(state_text) > _MAX_INLINE_JSON_CHARS:
+            data.pop("state", None)
+            data["state_omitted"] = f"{len(state_text)} characters"
+        return json.dumps(_scrubbed(data))
+
+    @mcp.tool(title="List generation history", annotations=read_only)
+    async def list_history(limit: int = 20) -> str:
+        """List recent speech generations (newest first), without audio bytes.
+
+        Args:
+            limit: Max items, 1-50 (default 20). Text is clipped to 500
+                characters per item (``text_truncated`` marks it); use
+                get_generation for the full text.
+
+        Each item has an id; the audio is served at ``/audio/<audio_id>.wav``
+        on the backend. Read-only.
+        """
+        data, err = await _read_json("/history", {"text_limit": 500})
+        if err:
+            return err
+        return json.dumps(_scrubbed(data[:_clamp_limit(limit, 20, 50)]))
+
+    @mcp.tool(title="Get generation", annotations=read_only)
+    async def get_generation(history_id: str) -> str:
+        """Get one past generation with its full text (id from list_history). Read-only."""
+        if not _SAFE_AUDIO_ID.fullmatch(history_id or ""):
+            return json.dumps({"error": "history_id must be 1-64 letters, digits, '-' or '_'"})
+        data, err = await _read_json(f"/history/{history_id}")
+        return err or json.dumps(_scrubbed(data))
+
+    @mcp.tool(title="List dubbing history", annotations=read_only)
+    async def list_dub_history() -> str:
+        """List the most recent saved dubbing jobs (up to 30), without segment data.
+
+        Each row has the job id, source filename, duration, language and the
+        dubbed tracks available. Read-only.
+        """
+        data, err = await _read_json("/dub/history")
+        return err or json.dumps(_scrubbed(data))
+
+    # ── Dubbing: async, job-id based ────────────────────────────────────
+
+    @mcp.tool(title="Start dub (ingest media)", annotations=creates)
+    async def start_dub_prep(
+        media_path: str,
+        input_type: str = "video",
+        source_lang: str | None = None,
+        separate_background: bool = True,
+    ) -> str:
+        """Start dubbing: ingest a local video/audio file and return immediately.
+
+        This is the first, asynchronous stage of a dub. VoiceStudio copies the
+        file into a new dub job, extracts the audio and (optionally) separates
+        speech from background sound. It does NOT transcribe, translate or
+        render the dub: those stages continue in the VoiceStudio app on the
+        returned ``job_id``. Poll ``get_job_status(task_id)`` until the status is
+        ``done``; it never blocks.
+
+        Args:
+            media_path: Video or audio file under OMNIVOICE_MCP_BASE_PATH
+                (relative to it, or absolute inside it). Refused when no base
+                path is configured or the path escapes it.
+            input_type: "video" (default) or "audio" (audio-only dub).
+            source_lang: Optional spoken-language hint (ISO code); omit to detect.
+            separate_background: Split speech from background music/effects
+                (default true; slower, better dub).
+
+        Returns:
+            JSON with job_id, task_id and filename, or an ``error``.
+        """
+        import httpx
+
+        if input_type not in ("video", "audio"):
+            return json.dumps({"error": "input_type must be 'video' or 'audio'"})
+        try:
+            fd, resolved = _open_under_base(media_path, os.O_RDONLY)
+        except ValueError as exc:
+            return json.dumps({"error": str(exc)})
+        except FileNotFoundError:
+            return json.dumps({"error": f"no such file under OMNIVOICE_MCP_BASE_PATH: {media_path!r}"})
+        except OSError as exc:
+            return json.dumps({"error": _public_error_text(
+                f"could not safely read {media_path!r}: {exc}")})
+        # The confined descriptor is streamed to the backend; the file is
+        # never buffered whole in this process (videos are far past 200 MB).
+        with os.fdopen(fd, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if info.st_size == 0:
+                return json.dumps({"error": f"{media_path!r} is empty"})
+            form = {
+                "input_type": input_type,
+                "separate_background": "true" if separate_background else "false",
+            }
+            if source_lang:
+                form["source_lang"] = source_lang
+            try:
+                response = await _api_post_form(
+                    "/dub/upload", data=form,
+                    files={"video": (os.path.basename(resolved), handle,
+                                     "application/octet-stream")},
+                    timeout=max(_post_timeout_s(), 600.0),
+                )
+                accepted = response.json()
+            except httpx.HTTPStatusError as exc:
+                detail = _backend_error_detail(exc.response) or f"HTTP {exc.response.status_code}"
+                return json.dumps({"error": detail})
+            except (httpx.HTTPError, ValueError) as exc:
+                return _request_failure(exc)
+        return json.dumps(_scrubbed({
+            "job_id": accepted.get("job_id"),
+            "task_id": accepted.get("task_id"),
+            "filename": accepted.get("filename"),
+            "next": "poll get_job_status(task_id); continue the dub in the VoiceStudio app",
+        }))
+
+    @mcp.tool(title="List background jobs", annotations=read_only)
+    async def list_jobs(status: str | None = None, limit: int = 20) -> str:
+        """List background jobs (dub prep, renders...), newest first.
+
+        Args:
+            status: "active" (pending + running), or one of pending, running,
+                done, failed, cancelled; omit for all.
+            limit: Max jobs, 1-100 (default 20).
+
+        Returns a JSON array of {id, type, project_id, status, created_at,
+        updated_at, finished_at, error}. Read-only.
+        """
+        allowed = {"active", "pending", "running", "done", "failed", "cancelled"}
+        if status and status not in allowed:
+            return json.dumps({"error": f"status must be one of {sorted(allowed)}"})
+        params = {"limit": _clamp_limit(limit, 20, 100)}
+        if status:
+            params["status"] = status
+        data, err = await _read_json("/jobs", params)
+        if err:
+            return err
+        return json.dumps(_scrubbed([_job_summary(row) for row in data]))
+
+    @mcp.tool(title="Get job status", annotations=read_only)
+    async def get_job_status(job_id: str) -> str:
+        """Check one background job, e.g. the ``task_id`` from start_dub_prep.
+
+        Returns {id, type, status, created_at, updated_at, finished_at, error}
+        plus ``meta`` when small. ``status`` is pending, running, done, failed
+        or cancelled; a failed job explains itself in ``error``. Cheap, never
+        waits: call it again later. Read-only.
+        """
+        if not _SAFE_AUDIO_ID.fullmatch(job_id or ""):
+            return json.dumps({"error": "job_id must be 1-64 letters, digits, '-' or '_'"})
+        data, err = await _read_json(f"/jobs/{job_id}")
+        if err:
+            return err
+        result = _job_summary(data)
+        try:
+            meta = json.loads(data.get("meta_json") or "{}")
+        except ValueError:
+            meta = {}
+        if meta and len(json.dumps(meta)) <= 4000:
+            result["meta"] = meta
+        return json.dumps(_scrubbed(result))
+
+    # ── More resources ──────────────────────────────────────────────────
+
+    @mcp.resource("voices://all", mime_type="application/json")
+    async def voices_resource() -> str:
+        """All saved voice profiles (same data as list_voices)."""
+        return json.dumps(_scrubbed(await _api_get("/profiles")))
+
+    @mcp.resource("languages://popular", mime_type="application/json")
+    async def languages_resource() -> str:
+        """Popular language codes and how to address the other 600+."""
+        return _languages_json()
+
+    @mcp.resource("engines://installed", mime_type="application/json")
+    async def engines_resource() -> str:
+        """TTS / ASR / LLM engine inventory (same data as list_engines)."""
+        return json.dumps(_scrubbed(await _api_get("/engines")))
+
+    @mcp.resource("projects://recent", mime_type="application/json")
+    async def projects_resource() -> str:
+        """The 30 most recently updated studio projects."""
+        return json.dumps(_scrubbed((await _api_get("/projects"))[:30]))
+
+    # ── Prompts ─────────────────────────────────────────────────────────
+
+    @mcp.prompt(title="Narrate a script")
+    def narrate_script(script: str, voice: str = "", style: str = "") -> str:
+        """Turn a script into narration audio with a chosen voice."""
+        voice_step = (
+            f"Find the voice named {voice!r} with list_voices and use its id as profile_id."
+            if voice else
+            "Call list_voices; pick the best-fitting voice, or omit profile_id for the default."
+        )
+        style_step = f" Use instruct={style!r}." if style else ""
+        return (
+            "Narrate the script below with VoiceStudio.\n"
+            f"1. {voice_step}\n"
+            "2. Call generate_speech with the script as text, paragraph_gap_ms=800 "
+            f"and trim_engine_silence=true.{style_step} Split scripts longer than "
+            "a few thousand characters into sections and call it once per section.\n"
+            "3. Report each audio_id and its output_path or audio_url; do not paste audio data.\n\n"
+            f"Script:\n{script}"
+        )
+
+    @mcp.prompt(title="Dub a video")
+    def dub_video(media_path: str, target_language: str = "", source_language: str = "") -> str:
+        """Start dubbing a local video and track its progress."""
+        target = f" The dub target is {target_language}." if target_language else ""
+        source = f", source_lang={source_language!r}" if source_language else ""
+        return (
+            f"Dub the media file {media_path!r} with VoiceStudio.{target}\n"
+            "1. Call check_health to confirm the backend is up.\n"
+            f"2. Call start_dub_prep(media_path={media_path!r}{source}). It only ingests the "
+            "file and returns job_id and task_id at once; the path must be under "
+            "OMNIVOICE_MCP_BASE_PATH.\n"
+            "3. Poll get_job_status(task_id) every 10-30 seconds until status is done or "
+            "failed. On failure, show the error.\n"
+            "4. Tell the user the job_id: transcription, translation and rendering "
+            "continue in the VoiceStudio app (Dub), where the job is already open in "
+            "history (list_dub_history)."
+        )
+
+    @mcp.prompt(title="Clone a voice from a sample")
+    def clone_voice_from_sample(sample_path: str, name: str) -> str:
+        """Create a voice profile from a local reference recording."""
+        return (
+            f"Create a voice called {name!r} from the recording {sample_path!r}.\n"
+            "Confirm the user has the right to clone this voice. Then:\n"
+            f"1. Call transcribe(audio_path={sample_path!r}) to get the reference text.\n"
+            f"2. Call clone_voice(name={name!r}, ref_audio_path={sample_path!r}, "
+            "ref_text=<that text>).\n"
+            "3. Verify with generate_speech using the returned profile_id and a short sentence."
+        )
 
     return mcp
 

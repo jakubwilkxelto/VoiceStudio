@@ -1,4 +1,4 @@
-import { access } from 'node:fs/promises';
+import { access, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { win32, posix } from 'node:path';
 import { homedir } from 'node:os';
@@ -83,6 +83,9 @@ async function detectedBrowsers(): Promise<BrowserApp[]> {
           candidate.path,
           process.platform === 'linux' ? constants.X_OK : constants.F_OK,
         );
+        const info = await stat(candidate.path);
+        const expectedType = process.platform === 'darwin' ? info.isDirectory() : info.isFile();
+        if (!expectedType) return null;
         return candidate;
       } catch {
         return null;
@@ -108,14 +111,21 @@ export async function openInBrowser(id: unknown, rawUrl: unknown): Promise<void>
   const browser = (await detectedBrowsers()).find((item) => item.id === id);
   if (!browser) throw new Error('Browser is no longer installed');
   await new Promise<void>((resolve, reject) => {
-    const child =
-      process.platform === 'darwin'
-        ? spawn('/usr/bin/open', ['-a', browser.path, url], { stdio: 'ignore', windowsHide: true })
-        : spawn(browser.path, [url], { stdio: 'ignore', windowsHide: true, shell: false });
+    const usesLaunchHelper = process.platform === 'darwin';
+    const child = usesLaunchHelper
+      ? spawn('/usr/bin/open', ['-a', browser.path, url], { stdio: 'ignore', windowsHide: true })
+      : spawn(browser.path, [url], { stdio: 'ignore', windowsHide: true, shell: false });
     child.once('error', reject);
-    child.once('spawn', () => {
-      child.unref();
-      resolve();
-    });
+    if (usesLaunchHelper) {
+      child.once('exit', (code, signal) => {
+        if (code === 0) resolve();
+        else reject(new Error(`Could not open ${browser.name}: launcher exited (${signal ?? code})`));
+      });
+    } else {
+      child.once('spawn', () => {
+        child.unref();
+        resolve();
+      });
+    }
   });
 }

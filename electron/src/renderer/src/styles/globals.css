@@ -10,6 +10,8 @@
 @custom-variant dark (&:is(.dark, .dark *));
 
 @theme inline {
+  --radius-panel: var(--studio-panel-radius);
+  --radius-field: var(--studio-field-radius);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -36,6 +38,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --text-color-primary: var(--accent-text);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -44,15 +47,17 @@
   --color-background: var(--background);
   /* VoiceStudio semantic extras (not part of the shadcn base set). */
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-info: var(--info);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
 }
 
 @theme {
@@ -71,10 +76,11 @@
 }
 
 :root {
-  /* Native iOS content geometry; exported alongside the shared mobile palette. */
-  --ios-card-radius: 1.5rem;
-  --ios-field-radius: 1rem;
+  /* Panel and field geometry is shared with both native apps. */
+  --studio-panel-radius: 1rem;
+  --studio-field-radius: 0.625rem;
   --ios-home-wordmark-size: 1.75rem;
+  --accent-text: color-mix(in srgb, var(--primary) 60%, var(--foreground));
   --workspace-footer-height: 40px;
   --control-radius: 0.5rem;
   --workspace-gap: 1rem;
@@ -91,6 +97,12 @@
 .dark {
   --glass-blur: 16px;
   --glass-saturation: 1.08;
+}
+
+@utility studio-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--studio-panel-radius);
+  background-color: var(--card);
 }
 
 @utility surface-glass {
@@ -206,19 +218,74 @@
   background-clip: padding-box;
 }
 
+/* Menus and popovers: a thin scrollbar that shows only while the list scrolls
+   (see lib/scroll-reveal.ts), so a short glance at the choices stays clean. */
+.scroll-reveal {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.scroll-reveal[data-scrolling] {
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent) transparent;
+}
+
 /* Pane headers form the native title bar; interactive controls remain clickable. */
 .workspace-titlebar {
   height: 52px;
+  position: relative;
+  z-index: 2;
   -webkit-app-region: drag;
+  background: transparent;
+  color: var(--toolbar-foreground);
+}
+.setup-window-header {
+  height: auto;
+}
+
+body:has(.setup-community-footer) {
+  --setup-community-height: calc(3rem + env(safe-area-inset-bottom));
+}
+.setup-community-footer {
+  min-height: var(--setup-community-height);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 .workspace-titlebar :is(button, a, input, [role='button']) {
   -webkit-app-region: no-drag;
+}
+.workspace-resize-handle {
+  -webkit-app-region: no-drag;
+}
+.workspace-resize-handle::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: var(--primary);
+  border-radius: 999px;
+  opacity: 0;
+}
+.workspace-resize-handle[aria-orientation='vertical']::after {
+  top: calc(50% - 16px);
+  right: var(--resize-line-offset, calc(50% - 1px));
+  width: 2px;
+  height: 32px;
+}
+.workspace-resize-handle[aria-orientation='horizontal']::after {
+  left: calc(50% - 16px);
+  top: calc(50% - 1px);
+  height: 2px;
+  width: 32px;
+}
+.workspace-resize-handle:hover::after {
+  opacity: 0.48;
+}
+.workspace-resize-handle:is(:active, :focus-visible)::after {
+  opacity: 0.8;
 }
 .native-controls-right {
   /* + the top-right corner (account and notifications, account-corner.tsx). */
   padding-right: calc(148px + var(--corner-space, 0px));
 }
-.macos-notification-safe-area main .workspace-titlebar,
+/* A side pane's header is on the left, never under the account corner. */
+.macos-notification-safe-area main .workspace-titlebar:not([data-slot='secondary-sidebar-header']),
 .account-corner-safe {
   padding-right: calc(0.875rem + var(--corner-space, 0px));
 }
@@ -230,11 +297,7 @@
   }
 }
 
-/* Semantic chrome roles follow the selected palette, including native drag rows. */
-.workspace-titlebar {
-  background: var(--toolbar-background);
-  color: var(--toolbar-foreground);
-}
+/* Title bar controls follow the selected palette. */
 .workspace-titlebar [data-slot='button'] {
   color: var(--toolbar-control-foreground);
 }
@@ -248,16 +311,13 @@
 .workspace-pane {
   color: color-mix(in srgb, var(--foreground) 94%, var(--muted-foreground));
 }
-.secondary-sidebar > *,
-.workspace-pane > * {
+.secondary-sidebar > :where(:not(.workspace-titlebar, .workspace-resize-handle)),
+.workspace-pane > :where(:not(.workspace-titlebar, .workspace-resize-handle)) {
   z-index: 1;
 }
 [data-slot='secondary-sidebar-content'],
 [data-slot='workspace-pane-content'] {
   line-height: 1.45;
-}
-[data-slot='secondary-sidebar-header'] {
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 2.5%, transparent);
 }
 [data-slot='secondary-sidebar-content'] .text-muted-foreground,
 [data-slot='workspace-pane-content'] .text-muted-foreground {
@@ -375,31 +435,31 @@
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl) {
-  /* Sections are outlined, not filled: one flat pane colour throughout. */
-  overflow: clip;
-  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  > :is(section, form, details, div.rounded-xl, div.studio-panel) {
+  border: 0;
+  border-block-end: 1px solid var(--border);
+  border-radius: 0;
+  padding-inline: 0.25rem;
+  padding-block-end: 0.875rem;
   background: transparent;
   box-shadow: none;
-  transition-property: border-color;
-  transition-duration: 150ms;
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl)
+  > :is(section, form, details, div.rounded-xl, div.studio-panel)
   > :is(h2, legend, summary):first-child {
   font-weight: 600;
   letter-spacing: -0.012em;
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl)
+  > :is(section, form, details, div.rounded-xl, div.studio-panel)
   :is(h2, legend, summary, label) {
   color: color-mix(in srgb, var(--foreground) 92%, var(--muted-foreground));
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl)
+  > :is(section, form, details, div.rounded-xl, div.studio-panel)
   :is(h2, summary)
   > .lucide:first-child {
   width: 1rem;
@@ -423,7 +483,7 @@
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl):hover {
+  > :is(section, form, details, div.rounded-xl, div.studio-panel):hover {
   border-color: color-mix(in srgb, var(--border) 76%, var(--foreground));
 }
 .secondary-sidebar[data-variant='controls']
@@ -525,32 +585,45 @@
   [data-slot='secondary-sidebar-header'] > span:nth-child(3) {
     display: none;
   }
-  .secondary-sidebar[data-variant='controls']
-    [data-slot='secondary-sidebar-content']
-    > :is(section, form, details, div.rounded-xl) {
-    border-radius: 0.625rem;
-  }
 }
 .secondary-sidebar [role='alert'],
 .workspace-pane [role='alert'] {
   line-height: 1.5;
 }
+.composer-surface {
+  border: 1px solid color-mix(in srgb, var(--foreground) 24%, var(--card));
+  border-radius: 28px;
+  background-color: var(--card);
+}
+.composer-surface [data-variant='default'] {
+  border-radius: 999px;
+  border-color: transparent;
+  background-color: var(--foreground);
+  color: var(--background);
+}
+.composer-surface [data-variant='default']:hover:enabled {
+  background-color: color-mix(in srgb, var(--foreground) 88%, var(--background));
+}
+.composer-surface:has(:focus-visible) {
+  border-color: var(--ring);
+}
 .brand-sidebar {
   color: var(--sidebar-foreground);
 }
 .brand-sidebar .workspace-titlebar {
-  background: var(--sidebar);
   color: var(--sidebar-foreground);
 }
 .brand-sidebar .text-muted-foreground {
   color: var(--sidebar-muted-foreground);
 }
-.brand-sidebar:has(#sidebar-engine-details:not([data-detail-level='simple']))
+.brand-sidebar:not([data-slot='compact-main-sidebar']):has(
+    #sidebar-engine-details:not([data-detail-level='simple'])
+  )
   [data-slot='workspace-navigation'] {
   max-height: 32vh;
 }
 @media (max-height: 680px) {
-  .brand-sidebar [data-slot='workspace-navigation'] {
+  .brand-sidebar:not([data-slot='compact-main-sidebar']) [data-slot='workspace-navigation'] {
     max-height: 32vh;
   }
 }
@@ -610,24 +683,23 @@
     html[data-glass='true'] .app-surface .bg-background {
       background: transparent;
     }
-    html[data-glass='true'] .app-surface aside {
+    html[data-glass='true']
+      .app-surface
+      aside:where(
+        :not(
+          .brand-sidebar,
+          .secondary-sidebar,
+          .workspace-pane,
+          .settings-sidebar,
+          .workflow-inspector
+        )
+      ) {
       background:
         linear-gradient(155deg, var(--material-sheen), transparent 44%),
         color-mix(in srgb, var(--sidebar) var(--material-fill), transparent);
       backdrop-filter: blur(24px) saturate(130%);
       border-color: var(--material-edge);
       box-shadow: inset -1px 0 0 rgb(255 255 255 / 3%);
-    }
-    html[data-glass='true'] .workspace-titlebar {
-      background: color-mix(in srgb, var(--toolbar-background) 42%, transparent);
-      backdrop-filter: blur(20px) saturate(130%);
-      box-shadow: inset 0 1px 0 var(--material-edge);
-    }
-    /* A frosted pane already composites its header; avoid nested backdrop work. */
-    html[data-glass='true'] aside .workspace-titlebar {
-      background: transparent;
-      backdrop-filter: none;
-      box-shadow: none;
     }
     html[data-glass='true'] .glass-panel {
       background:
@@ -641,7 +713,6 @@
         0 8px 28px -12px var(--material-shadow);
     }
     html[data-glass='true'] .composer-surface {
-      border-radius: 1.125rem;
       padding: 0.75rem;
       box-shadow:
         inset 0 1px 0 var(--material-edge),
@@ -656,9 +727,9 @@
   }
 }
 
-/* Classic glass uses violet reflections instead of the status-warning gold. */
+/* Classic glass uses dim violet reflections instead of the status-warning gold. */
 html[data-theme-id='heritage'] {
-  --glass-light-color: #ad82d9;
+  --glass-light-color: #7d6a96;
 }
 
 /* Keep controls opaque: Glass mode clears the bg-background surface utility. */
@@ -693,4 +764,58 @@ html[data-theme-id='heritage'] {
    total by adding whatever the header's own start padding (12px) leaves over. */
 .header-area__lead--mac-inset {
   margin-inline-start: calc(64px - var(--header-area-pad-x, 12px));
+}
+
+/* The chooser already lists saved voices. Recent takes can still open alongside it. */
+[data-slot='secondary-sidebar'][data-variant='library']:has(~ main [data-choosing-saved-voice]) {
+  display: none;
+}
+
+/* Match the embedded API reference's secondary text and method labels to the studio palette. */
+[data-slot='scalar-reference'] .references-rendered {
+  --scalar-color-2: var(--muted-foreground);
+  --scalar-color-3: var(--muted-foreground);
+  --scalar-color-green: var(--success-foreground);
+  --scalar-color-blue: var(--info-foreground);
+}
+
+[data-slot='scalar-reference'] .sidebar-search-placeholder {
+  color: var(--muted-foreground);
+}
+
+.setup-help-links :is(a, button) {
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.setup-help-links :is(a, button:enabled):is(:hover, :focus-visible) {
+  font-weight: 600;
+  opacity: 1;
+}
+
+.setup-help-links button:disabled {
+  opacity: 0.45;
+}
+
+/* A progress bar with no known value sweeps instead of sitting empty. */
+[data-slot='progress-indicator'][data-indeterminate] {
+  width: 35%;
+  animation: progress-sweep 1.4s ease-in-out infinite;
+}
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='progress-indicator'][data-indeterminate] {
+    width: 100%;
+    opacity: 0.4;
+    animation: none;
+  }
 }

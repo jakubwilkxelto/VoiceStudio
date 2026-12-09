@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---------|-----------|
-| Latest 0.5.x release (and `main`) | ✅ All fixes, including security fixes, land here |
+| Latest 0.6.x release (and `main`) | ✅ All fixes, including security fixes, land here |
 | Older releases, including final Tauri builds (≤ 0.5.3) | ❌ No backports — upgrade ([Tauri migration guide](../docs/electron-migration.md)) |
 
 ## Model supply chain
@@ -60,7 +60,7 @@ VoiceStudio runs **100% locally** by default. The primary attack surface is:
 
 Every pull request and push to `main` runs [`.github/workflows/security.yml`](workflows/security.yml):
 
-- **gitleaks** — secret scanning (fails CI on a leaked credential)
+- **Gitleaks** scans for leaked credentials. Setting the repository Actions variable `GITLEAKS_PAUSED=true` skips this job on all triggers. To resume scanning, configure the organization's `GITLEAKS_LICENSE` secret and remove the pause variable.
 - **CodeQL** — Python + JavaScript/TypeScript static analysis → Security tab
 - **bandit** — Python static analysis → Security tab
 - **pip-audit** / **bun audit** — dependency advisory checks (reporting)
@@ -135,5 +135,7 @@ successful exit means the upload was accepted, not that a clean scan completed.
 - **Do not expose VoiceStudio beyond loopback without authentication.** The API is unauthenticated on loopback by default. Before remote access, set `OMNIVOICE_API_KEY` (or enable the in-app share PIN for LAN guests) as described in [API authentication](../docs/api-auth.md), and use TLS through a reverse proxy or a private network such as Tailscale.
 - **Browser access is limited to VoiceStudio's own interface.** Other websites cannot send requests to the local API, and requests must address it by `localhost`, an IP address or a configured host name (`OMNIVOICE_ALLOWED_HOSTS`); see [API authentication](../docs/api-auth.md#requests-from-other-websites-and-host-names).
 - **URL imports fetch public addresses only.** Set `OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS=1` only if you need to import from a server on your own network.
+  Each guarded operation verifies its live resolver hook before starting;
+  unrelated backend threads retain normal network access.
 - **Keep your installation updated.** The desktop app checks for updates via the built-in updater, downloads and verifies them in the background (Settings → Updates can turn that off), and installs them on restart or quit.
 - **Review model sources.** Only download models from trusted Hugging Face repositories.

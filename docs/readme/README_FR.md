@@ -120,12 +120,12 @@ Tout ce qui précède est gratuit, tourne sur ton propre matériel et ne demande
       <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section"><img src="../assets/voicestudio-pro.svg" alt="" width="56" height="56" align="middle" /></a>&nbsp;&nbsp;<strong><a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section">VoiceStudio Pro</a></strong><br /><br />
       Pour le travail client rémunéré sur plusieurs machines.
       <ul>
-        <li>Une licence commerciale pour ton travail client, envoyée par e-mail</li>
+        <li>Une licence commerciale pour le code de VoiceStudio dans ton travail client, envoyée par e-mail</li>
         <li>Un utilisateur sur 3 appareils maximum en même temps</li>
         <li>Envoie des tâches à tes autres GPU, tes projets restent en local</li>
         <li>Les nouvelles fonctionnalités et corrections en premier</li>
       </ul>
-      <sub>Version à code fermé, compte requis, remboursement intégral sous 7 jours. L’app AGPL-3.0 reste gratuite, y compris pour un usage commercial selon ses conditions.</sub><br /><br />
+      <sub>Version à code fermé, compte requis, remboursement intégral sous 7 jours. L’app AGPL-3.0 reste gratuite, y compris pour un usage commercial selon ses conditions. Aucune des deux licences ne couvre les poids des modèles : les poids OmniVoice par défaut sont non commerciaux (CC-BY-NC), vérifie donc la licence de chaque modèle dans le gestionnaire de modèles avant tout travail client.</sub><br /><br />
       <strong><a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section">Voir les offres Pro →</a></strong>
     </td>
     <td width="50%" valign="top">
@@ -212,6 +212,8 @@ La [configuration expérimentale Windows ROCm](../../docs/install/windows-rocm.m
 <blockquote>
 
 **Stable · x64**<br />Windows 10/11 x64 · NVIDIA CUDA · AMD ROCm (opt-in) · CPU.
+
+<a href="https://apps.microsoft.com/detail/9PDMFM4FG106"><img src="https://img.shields.io/badge/Microsoft%20Store-27272a?style=flat-square&amp;logo=microsoft&amp;logoColor=ffffff" alt="Microsoft Store" height="20" /></a>
 
 ```powershell
 irm https://voicestudio.sh/install.ps1 | iex

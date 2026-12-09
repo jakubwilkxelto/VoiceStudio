@@ -49,6 +49,7 @@ import logging
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -725,6 +726,10 @@ SPECS: dict[str, SidecarSpec] = {
     # leaves torch unpinned, so the pair is pinned here; each build of it was
     # resolved with voxcpm==2.0.3 on 2026-09-10 (Windows and Linux: +cu128 and
     # +cpu; Apple Silicon: plain). Weights download on first synthesis.
+    # voxcpm -> wetext -> kaldifst, which has no MSVC-buildable sdist (openfst
+    # uses __builtin_ctzll, #4316) and published 1.9.1's sdist before its wheels.
+    # The pin is a release whose wheels cover every host, and --only-binary makes
+    # a missing wheel fail fast instead of compiling from source.
     "voxcpm2": SidecarSpec(
         engine_id="voxcpm2",
         display_name="VoxCPM2",
@@ -735,7 +740,7 @@ SPECS: dict[str, SidecarSpec] = {
         probe_module="voxcpm",
         has_source=False,
         venv_args=("--python", "3.11"),
-        install_args=("voxcpm==2.0.3",),
+        install_args=("voxcpm==2.0.3", "kaldifst==1.9.0", "--only-binary", "kaldifst"),
         torch_pins=("torch==2.11.0", "torchaudio==2.11.0"),
         docs_path="docs/engines/voxcpm2.md",
         # CUDA torch (~5 GB unpacked) + transformers.
@@ -1267,7 +1272,9 @@ _MISSING_COMPILER_MARKERS = (
 
 def _output_shows_missing_compiler(lines: Iterable[str]) -> bool:
     """True when a failing build's own output says no compiler is installed."""
-    text = "\n".join(lines).lower()
+    # Build tools wrap long messages across lines ("... 14.0 or greater is\n
+    # required"), so compare with all whitespace collapsed (#4559).
+    text = " ".join(" ".join(lines).split()).lower()
     return any(marker in text for marker in _MISSING_COMPILER_MARKERS)
 
 
@@ -1292,11 +1299,31 @@ def _missing_compiler_remediation(platform: str = sys.platform) -> str:
 
 
 def _log(job: dict, line: str) -> None:
+    """Append one line of install output to the job record and the logger.
+
+    Every streamed line here is raw ``git``/``uv`` output, and uv runs with an
+    environment derived from ``os.environ`` (``uv_subprocess_env``) -- so a
+    regional-mirror or proxy URL of the form ``https://user:token@host``, which
+    the sanctioned-call list explicitly supports, is echoed back into a log the
+    install panel renders and a user may paste into a bug report. Redact before
+    either sink, exactly as ``subprocess_backend`` does for sidecar stderr.
+    A redaction failure never fails an install, but it never records the raw
+    line either: a marker is logged instead.
+    """
     line = line.rstrip()
-    if line:
-        with _log_lock:
-            job["log"].append(line)
-        logger.info("[%s install] %s", job["engine_id"], line)
+    if not line:
+        return
+    try:
+        from core.scrub import scrub_text
+
+        line = scrub_text(line)
+    except Exception:  # noqa: BLE001 - never fatal, never raw
+        # No exc_info: a traceback would add source and home paths to the log.
+        logger.debug("Install log redaction unavailable; line withheld")
+        line = "***REDACTED*** (install output withheld: redaction unavailable)"
+    with _log_lock:
+        job["log"].append(line)
+    logger.info("[%s install] %s", job["engine_id"], line)
 
 
 def _serialize_job(job: Optional[dict]) -> Optional[dict]:
@@ -1307,6 +1334,13 @@ def _serialize_job(job: Optional[dict]) -> Optional[dict]:
         out["log"] = list(job["log"])
     out["steps"] = [dict(s) for s in job["steps"]]
     return out
+
+
+def _has_entries(path: Path) -> bool:
+    try:
+        return path.is_dir() and any(path.iterdir())
+    except OSError:
+        return False
 
 
 def get_status(engine_id: str) -> dict:
@@ -1329,6 +1363,8 @@ def get_status(engine_id: str) -> dict:
         "managed": bool(
             (checkout.is_dir() and (not env_dir or Path(env_dir) == checkout))
             or (env_dir and Path(env_dir) in _legacy_managed_checkouts(spec))
+            # Files an incomplete delete left behind stay ours to delete again.
+            or (not env_dir and _has_entries(managed_root(spec)))
         ),
         "install_dir": env_dir or (str(checkout) if checkout.is_dir() else None),
         "job": job,
@@ -1431,6 +1467,10 @@ def _persist(spec: SidecarSpec) -> None:
     advance(spec.engine_id)
 
 
+class EngineBeingRemoved(RuntimeError):
+    """An install or repair was asked for while the engine's files are deleted."""
+
+
 def start_install(engine_id: str) -> dict:
     """Start (or report) the install job for *engine_id*.
 
@@ -1443,10 +1483,15 @@ def start_install(engine_id: str) -> dict:
     ok, why = host_support(spec)
     if not ok:
         raise HostUnsupported(why)
+    from services import engine_removal
+
     with _jobs_lock:
         existing = _jobs.get(engine_id)
         if existing and existing["state"] == "running":
             return {"status": "already_running", "engine": engine_id}
+        # Never write into a checkout that a delete is removing.
+        if engine_removal.is_removing(engine_id):
+            raise EngineBeingRemoved(engine_id)
         # A healthy install (user-managed or app-managed) never reinstalls;
         # a PARTIAL managed install falls through so the job repairs it.
         if _healthy(spec):
@@ -1463,12 +1508,54 @@ def start_install(engine_id: str) -> dict:
         job["_expected_env"] = os.environ.get(spec.env_var)
         job["_preserve_existing"] = _healthy(spec, check_rocm=False)
         _jobs[engine_id] = job
+    from core import diagnostic_reports
+    # The user-started install owns its observed grant through subprocess
+    # completion and output-drain cleanup, including an explicitly OFF owner.
     th = threading.Thread(
-        target=_run_install, args=(spec, job),
+        target=diagnostic_reports.bind_callable(_run_install), args=(spec, job),
         name=f"sidecar-install-{engine_id}", daemon=True,
     )
     th.start()
     return {"status": "started", "engine": engine_id}
+
+
+# Windows will not delete a file with the read-only attribute set.
+_READ_ONLY_FILES_BLOCK_DELETE = os.name == "nt"
+
+
+def _remove_tree(path: Path) -> None:
+    """Best-effort recursive delete that also removes read-only files.
+
+    Windows marks git pack files read-only, so ``rmtree(ignore_errors=True)``
+    leaves ``.git`` behind. Anything still locked by another process stays, for
+    the caller to report.
+    """
+    def _writable(func: Callable, target: str, _exc) -> None:
+        # Only a removal is retried: rmtree also reports os.open/os.scandir
+        # failures here, and those need arguments this callback does not have.
+        if func not in (os.unlink, os.remove, os.rmdir):
+            return
+        try:
+            # A read-only folder blocks deleting its entries (POSIX); it is
+            # inside the tree being removed. Only Windows refuses to delete a
+            # read-only file itself; on POSIX a file's mode lives on its inode,
+            # shared with any hard link outside the tree, so it is left alone.
+            # A symlink is never chmodded: chmod would follow it to the target
+            # (a venv's python -> the shared interpreter).
+            parent = os.path.dirname(target)
+            if parent:
+                os.chmod(parent, stat.S_IRWXU)
+            if _READ_ONLY_FILES_BLOCK_DELETE and not os.path.islink(target):
+                os.chmod(target, stat.S_IWRITE)
+            func(target)
+        except OSError:
+            # Still locked by another process: leave it, uninstall reports it.
+            return
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_writable)
+    else:
+        shutil.rmtree(path, onerror=_writable)
 
 
 def uninstall(engine_id: str) -> dict:
@@ -1497,9 +1584,16 @@ def uninstall(engine_id: str) -> dict:
                 f"clear {spec.env_var} in Settings."
             ),
         }
+    # The caller stops the engine's sidecar first and keeps requests away
+    # meanwhile (``subprocess_backend.exclusive_engine``): a running sidecar
+    # holds its interpreter and weights open, which locks them on Windows.
     root = managed_root(spec)
     removed = root.is_dir()
-    shutil.rmtree(root, ignore_errors=True)
+    if removed:
+        _remove_tree(root)
+    # The install is unusable either way, so clear its configuration below, but
+    # never report a delete that left gigabytes behind as done.
+    leftover = root.exists()
     if env_dir:  # only ever the managed checkout at this point
         os.environ.pop(spec.env_var, None)
     from core import prefs
@@ -1511,6 +1605,16 @@ def uninstall(engine_id: str) -> dict:
         pass  # best-effort cache invalidation — uninstall already succeeded
     with _jobs_lock:
         _jobs.pop(engine_id, None)
+    if leftover:
+        return {
+            "status": "incomplete",
+            "engine": engine_id,
+            "detail": (
+                f"Some {spec.display_name} files in {root} could not be deleted, usually "
+                "because another program is using them. Close it and delete again, or "
+                "remove that folder yourself."
+            ),
+        }
     return {"status": "uninstalled" if removed else "not_installed", "engine": engine_id}
 
 
@@ -1586,6 +1690,8 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
         job["state"] = "succeeded"
         _log(job, f"{spec.display_name} installed successfully.")
     except _StepError as exc:
+        from core import diagnostic_reports
+        diagnostic_reports.capture_failure("install", error=exc, engine_id=spec.engine_id)
         job["state"] = "failed"
         job["error"] = str(exc)
         job["remediation"] = exc.remediation
@@ -1642,7 +1748,7 @@ def _fetch_main_source(spec: SidecarSpec, job: dict) -> None:
         # generations live at a different path and remain usable until this
         # replacement has completed successfully.
         _log(job, f"Removing incomplete or outdated checkout at {checkout} …")
-        shutil.rmtree(checkout, ignore_errors=True)
+        _remove_tree(checkout)
 
     git = shutil.which("git")
     if git:
@@ -1663,7 +1769,9 @@ def _fetch_main_source(spec: SidecarSpec, job: dict) -> None:
             step["detail"] = "git clone"
             return
         _log(job, f"git clone failed (exit {rc}) — falling back to source tarball.")
-        shutil.rmtree(checkout, ignore_errors=True)
+        # Windows leaves a failed clone's .git packs read-only; ignore_errors
+        # kept them, and the tarball then landed one folder too deep.
+        _remove_tree(checkout)
     else:
         _log(job, "git not found — using the source-tarball fallback.")
 
@@ -1749,6 +1857,15 @@ def _download_and_extract(job: dict, url: str, dest: Path, work_root: Path, env_
                     "Re-run the install; if it keeps failing, clone the repository "
                     f"manually and set {env_var} (see the engine docs).",
                 )
+            # shutil.move into an existing folder nests the source inside it,
+            # so the manifest check would fail with a misleading message.
+            if dest.exists():
+                _remove_tree(dest)
+            if dest.exists():
+                raise _StepError(
+                    f"Could not clear {dest} before unpacking the source; a file in it is still in use.",
+                    "Close programs using that folder (editor, terminal, antivirus scan), then retry the install.",
+                )
             # os.replace-style move keeps this atomic-ish on the same volume.
             shutil.move(str(entries[0]), str(dest))
     finally:
@@ -1778,7 +1895,7 @@ def _ensure_extra_sources(spec: SidecarSpec, job: dict, checkout: Path) -> None:
         dest = checkout / extra.path
         if _extra_source_present(extra, dest):
             continue
-        shutil.rmtree(dest, ignore_errors=True)
+        _remove_tree(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
         _log(job, f"Fetching {extra.path} at {extra.revision[:8]} …")
         _download_and_extract(job, extra.tarball_url, dest, managed_root(spec), spec.env_var)
@@ -2028,6 +2145,28 @@ def _weights_present(spec: SidecarSpec) -> bool:
     return _weights_floor_ok(wdir, config_names=spec.weights_config_names)
 
 
+def _missing_weight_files(
+    wdir: Path, expected: "list[tuple[str, int]]",
+) -> "list[str]":
+    """Names of expected files that are absent, empty, or the wrong size.
+
+    ``snapshot_download(local_dir=...)`` puts each repo-relative name directly
+    under *wdir*, so the file list the Hub reports for the revision is the
+    completeness proof. The floor below is only the fallback for a Host that
+    cannot be asked: one finished shard of a multi-shard model satisfies it.
+    """
+    missing = []
+    for name, size in expected:
+        try:
+            actual = (wdir / name).stat().st_size
+        except OSError:
+            missing.append(name)
+            continue
+        if actual <= 0 or (size > 0 and actual != size):
+            missing.append(name)
+    return missing
+
+
 def _weights_floor_ok(wdir: Path, *, config_names: tuple[str, ...] = ("config.yaml",)) -> bool:
     if not any((wdir / name).is_file() for name in config_names):
         return False
@@ -2063,6 +2202,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
 
     from huggingface_hub import snapshot_download
     from services import endpoint_race
+    from services import hf_revisions
     from services.hf_auth import token_for_endpoint
     from services.token_resolver import resolve as resolve_token
     from utils import hf_progress
@@ -2109,6 +2249,15 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         tqdm_cls = hf_progress.tracked_tqdm_class()
         if tqdm_cls is not None:
             kwargs["tqdm_class"] = tqdm_cls
+        # What this revision is supposed to hold, asked before the transfer.
+        # snapshot_download can return an existing incomplete snapshot instead of
+        # raising (a Hub metadata timeout), so "it returned" proves nothing — the
+        # same reasoning services/hf_revisions records for the model store. The
+        # list comes from the Hub's tree for the revision, not a local_dir dry
+        # run, which can report an older local file's size. A failed listing
+        # (offline, restricted mirror) is not proof either, so the size floor
+        # below remains the documented fallback.
+        expected = hf_revisions.fetch_revision_files(**kwargs)
         for attempt in range(2):
             try:
                 snapshot_download(**kwargs)  # nosec B615 — deliberate default-branch policy, see above
@@ -2137,14 +2286,24 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         hf_progress.unregister_listener(listener_id)
         hf_progress.current_repo_id.reset(repo_token)
 
-    if not _weights_floor_ok(wdir, config_names=spec.weights_config_names):
+    missing = _missing_weight_files(wdir, expected) if expected else []
+    if missing:
+        raise _StepError(
+            f"Weight download finished but {len(missing)} file(s) this revision "
+            f"declares are missing or short (first: {missing[0]}) — the download "
+            "was interrupted.",
+            "Re-run the install to resume the download.",
+        )
+    if not expected and not _weights_floor_ok(wdir, config_names=spec.weights_config_names):
         raise _StepError(
             "Weight download finished but no plausible weight files were found — "
             "the download was likely interrupted.",
             "Re-run the install to resume the download.",
         )
-    # snapshot_download returned AND the sanity floor holds → mark complete,
-    # so _weights_present/_healthy stop treating this dir as a partial.
+    # Either the Hub named every expected file and all of them are on disk at
+    # their declared size, or the Hub could not be asked and the size floor
+    # stands in. Only then is the dir marked complete, so _weights_present and
+    # the health check stop treating it as a partial.
     (wdir / _WEIGHTS_COMPLETE_MARKER).write_text(
         f"{spec.weights_repo_id}\n{spec.weights_revision or ''}\n{time.time():.0f}\n",
         encoding="utf-8",

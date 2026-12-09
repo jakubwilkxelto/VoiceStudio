@@ -1,10 +1,12 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import updaterPackage, { type ProgressInfo, type UpdateInfo } from 'electron-updater';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isTrustedRenderer } from './trusted-renderer';
+import { assertTrustedMainFrame } from './trusted-ipc';
+import { replaceFileSync } from './replace-file-sync';
 import type { UpdateErrorKind, UpdateReleaseInfo, UpdateState } from '../preload/index.d';
-import { sendToLiveWindow } from './window-safety';
+import { isLiveWindow, sendToLiveWindow } from './window-safety';
 import { applicationUpdatesUnsupportedReason, CURRENT_DISTRIBUTION } from './distribution';
 import type { DistributionTarget } from '../../../config/distributions.mjs';
 import { GitHubAssetProvider, releaseAssets, type ReleaseAssets } from './github-asset-provider';
@@ -151,6 +153,39 @@ export async function resolveLatestRelease(
   return { tag, assets: releaseAssets((release as Record<string, unknown>).assets) };
 }
 
+/**
+ * A repack can retain electron-builder's marker but has a different owner.
+ * Only the shipped .deb has a compatible package update in our Linux feed.
+ */
+function linuxInstallSupportsUpdates(): boolean {
+  if (process.platform !== 'linux' || process.env.APPIMAGE) return true;
+
+  try {
+    if (readFileSync(join(process.resourcesPath, 'package-type'), 'utf8').trim() !== 'deb')
+      return false;
+
+    const options = { encoding: 'utf8', timeout: 5_000 } as const;
+    const owner = spawnSync('dpkg-query', ['--search', '--', process.execPath], options);
+    // electron-builder names the Debian package after electron/package.json.
+    const ownedByAppPackage = owner.stdout?.split('\n').some((line) => {
+      const separator = line.indexOf(': ');
+      return (
+        separator !== -1 &&
+        /^voicestudio-electron(?::[a-z0-9-]+)?$/.test(line.slice(0, separator)) &&
+        line.slice(separator + 2) === process.execPath
+      );
+    });
+    return (
+      owner.status === 0 &&
+      ownedByAppPackage === true &&
+      spawnSync('dpkg', ['--version'], options).status === 0 &&
+      spawnSync('apt-get', ['--version'], options).status === 0
+    );
+  } catch {
+    return false;
+  }
+}
+
 const PREFS_FILE = 'updates.json';
 
 /** Update preferences and bookkeeping, kept together in `updates.json`. */
@@ -184,7 +219,9 @@ function readUpdatePrefs(userData: string = app.getPath('userData')): UpdatePref
 /** Merges `patch` into the saved preferences; an undefined field is removed. */
 function saveUpdatePrefs(patch: UpdatePrefs, userData: string = app.getPath('userData')) {
   try {
-    writeFileSync(
+    // Atomic: a partial write here reads back as `{}`, which resets the channel
+    // to stable and switches automatic update downloads back on.
+    replaceFileSync(
       join(userData, PREFS_FILE),
       JSON.stringify({ ...readUpdatePrefs(userData), ...patch }),
     );
@@ -478,7 +515,12 @@ export class DesktopUpdater {
     private readonly retryDelaysMs: readonly number[] = UPDATE_RETRY_DELAYS_MS,
     private readonly stallTimeoutMs: number = UPDATE_STALL_TIMEOUT_MS,
   ) {
-    const supported = this.updatesSupported();
+    const buildReason = applicationUpdatesUnsupportedReason(app.isPackaged, distribution);
+    const unsupportedReason =
+      (buildReason === null || buildReason === 'no-update-config') && !linuxInstallSupportsUpdates()
+        ? 'package-manager'
+        : buildReason;
+    const supported = unsupportedReason === null;
     // Store builds are stable-only, so they expose no channel to switch. A dev
     // run cannot update itself but still shows and saves the channel.
     const selectable = (supported || !app.isPackaged) && distribution !== 'microsoft-store';
@@ -488,7 +530,7 @@ export class DesktopUpdater {
       currentVersion: __APP_VERSION__,
       progress: 0,
       channel: selectable ? this.channel : undefined,
-      unsupportedReason: this.unsupportedReason() ?? undefined,
+      unsupportedReason: unsupportedReason ?? undefined,
     };
     if (!supported) return;
     this.cacheCleanup = cleanInstalledUpdateDownload(
@@ -975,6 +1017,11 @@ export class DesktopUpdater {
     return this.snapshot();
   }
 
+  /** The user chose to install now; the app is quitting into the installer. */
+  get installingUpdate(): boolean {
+    return this.installing;
+  }
+
   install(): void {
     if (!this.updatesSupported() || this.state.status !== 'downloaded') return;
     if (this.state.availableVersion)
@@ -1031,11 +1078,7 @@ export class DesktopUpdater {
   }
 
   private updatesSupported(): boolean {
-    return this.unsupportedReason() === null;
-  }
-
-  private unsupportedReason() {
-    return applicationUpdatesUnsupportedReason(app.isPackaged, this.distribution);
+    return this.state.unsupportedReason === undefined;
   }
 
   private patch(value: Partial<UpdateState>): void {
@@ -1054,16 +1097,8 @@ export function registerUpdateIpc(
   getMainWindow: () => BrowserWindow | null,
   beforeInstall: () => Promise<void>,
 ): () => void {
-  const trusted = (event: Electron.IpcMainInvokeEvent) => {
-    const owner = getMainWindow();
-    if (
-      !owner ||
-      event.sender !== owner.webContents ||
-      event.senderFrame !== owner.webContents.mainFrame ||
-      !isTrustedRenderer(event.senderFrame.url, process.env.ELECTRON_RENDERER_URL)
-    )
-      throw new Error('Untrusted update request');
-  };
+  const trusted = (event: Electron.IpcMainInvokeEvent) =>
+    assertTrustedMainFrame(event, getMainWindow(), 'Untrusted update request');
   ipcMain.handle(UPDATE_CHANNELS.getState, (event) => {
     trusted(event);
     return updater.snapshot();
@@ -1107,10 +1142,19 @@ export function registerUpdateIpc(
   const unsubscribe = updater.subscribe((state) => {
     sendToLiveWindow(getMainWindow(), UPDATE_CHANNELS.state, state);
   });
+  let disposed = false;
   return () => {
+    if (disposed) return;
+    disposed = true;
     unsubscribe();
-    Object.values(UPDATE_CHANNELS)
-      .filter((channel) => channel !== UPDATE_CHANNELS.state)
-      .forEach((channel) => ipcMain.removeHandler(channel));
+    const removeHandlers = () => {
+      Object.values(UPDATE_CHANNELS)
+        .filter((channel) => channel !== UPDATE_CHANNELS.state)
+        .forEach((channel) => ipcMain.removeHandler(channel));
+    };
+    // Teardown awaits the backend while the renderer is still mounted. Keep
+    // its update requests valid until Electron has closed every window.
+    if (isLiveWindow(getMainWindow())) app.once('will-quit', removeHandlers);
+    else removeHandlers();
   };
 }

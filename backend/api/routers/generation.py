@@ -11,16 +11,18 @@ import logging
 from collections import OrderedDict
 import weakref
 
+from core.upload_copy import copy_upload
 from core.render_trace import timed as _render_timed
 import threading
 import traceback
 from pathlib import Path
-from typing import Optional, Literal
-from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Depends
+from typing import Annotated, Optional, Literal
+from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Depends, Request, Query
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 import sqlite3
+from api.dependencies import require_admin, require_consumer
 from core.db import db_conn, ensure_schema
 from core.config import OUTPUTS_DIR, VOICES_DIR
 from core.path_security import contained_join
@@ -40,9 +42,11 @@ from services.reference_transcript import (
 from services.binary_preflight import InvalidBinaryError
 from services.model_acceptance import ModelLicenceNotAccepted
 from core import event_bus
+from core.failure import ReferenceTranscriptRequiredError
 from core.render_trace import call as trace_call
 from core.logging_utils import log_safe
 from core.browser_guard import reject_cross_site_get
+from core.scrub import scrub_text
 
 router = APIRouter()
 logger = logging.getLogger("omnivoice.generate")
@@ -96,6 +100,20 @@ def _binary_audio(media_type: str) -> dict:
     }
 
 
+async def _static_output_fallback(request: Request, name: str):
+    """Serve ``name`` from OUTPUTS_DIR exactly as the ``/audio`` mount would.
+
+    The encode routes below match every ``/audio/<anything>.mp3|ogg|opus`` and
+    so shadow the static mount; names that are not a generated 8-hex id (for
+    example ``audiobook_<job>.mp3``) are handed back to the same
+    traversal-safe, header-hardened StaticFiles implementation."""
+    from core.safe_static import SafeMediaFiles
+
+    scope = dict(request.scope)
+    scope["method"] = "HEAD" if request.method == "HEAD" else "GET"
+    return await SafeMediaFiles(directory=OUTPUTS_DIR).get_response(name, scope)
+
+
 @router.get(
     "/audio/{audio_id}.ogg",
     dependencies=[Depends(reject_cross_site_get)],
@@ -106,10 +124,11 @@ def _binary_audio(media_type: str) -> dict:
     dependencies=[Depends(reject_cross_site_get)],
     **_binary_audio("audio/ogg"),
 )
-async def generated_ogg_opus(audio_id: str):
+async def generated_ogg_opus(audio_id: str, request: Request):
     """Serve the same render as /audio/<id>.wav, encoded as Ogg/Opus."""
     if not re.fullmatch(r"[0-9a-f]{8}", audio_id):
-        raise HTTPException(status_code=404, detail="Audio file not found")
+        ext = request.url.path.rsplit(".", 1)[-1]
+        return await _static_output_fallback(request, f"{audio_id}.{ext}")
     path = _safe_output_path(f"{audio_id}.wav")
     if path is None:
         raise HTTPException(status_code=404, detail="Audio file not found")
@@ -129,7 +148,7 @@ async def generated_ogg_opus(audio_id: str):
     async with encode_lock:
         try:
             if _ogg_cache_key(path) != key:
-                return await generated_ogg_opus(audio_id)
+                return await generated_ogg_opus(audio_id, request)
         except FileNotFoundError:
             raise HTTPException(status_code=404, detail="Audio file not found") from None
         encoded = _cached_ogg(key)
@@ -156,17 +175,58 @@ async def generated_ogg_opus(audio_id: str):
 
 
 
+_peaks_cache: "OrderedDict[tuple, dict]" = OrderedDict()
+_PEAKS_CACHE_ENTRIES = 16
+
+
+# Decoding a render is real work (an ffmpeg pass over the whole file), so the
+# outline needs the same consumer tier that generates audio, not an open read.
+@router.get(
+    "/audio-peaks/{name}",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer)],
+)
+async def audio_peaks(name: str, buckets: int = Query(2000, ge=1, le=20000)):
+    """Waveform outline of a saved output (``buckets`` peaks, 0-100).
+
+    Lets the Stories timeline draw a long render's waveform without the
+    browser downloading and decoding the whole file. Cached per file
+    version, so redrawing at another zoom is instant."""
+    path = _safe_output_path(name)
+    if path is None or not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Audio file not found")
+    stat = os.stat(path)
+    key = (path, stat.st_mtime_ns, stat.st_size, buckets)
+    cached = _peaks_cache.get(key)
+    if cached is not None:
+        _peaks_cache.move_to_end(key)
+        return cached
+    from services.audio_io import audio_peaks as read_peaks
+    try:
+        result = await read_peaks(path, buckets)
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(
+            status_code=503, detail="Reading the waveform timed out; try again later"
+        ) from exc
+    except RuntimeError as exc:
+        logger.warning("Waveform peaks failed: %s", log_safe(exc))
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    _peaks_cache[key] = result
+    while len(_peaks_cache) > _PEAKS_CACHE_ENTRIES:
+        _peaks_cache.popitem(last=False)
+    return result
+
+
 @router.get(
     "/audio/{audio_id}.mp3",
     dependencies=[Depends(reject_cross_site_get)],
     **_binary_audio("audio/mpeg"),
 )
-async def generated_mp3(audio_id: str):
+async def generated_mp3(audio_id: str, request: Request):
     """Serve the same render as /audio/<id>.wav, encoded as MP3 for export.
 
     Unlike Ogg/Opus this is a one-shot download, so it is not cached."""
     if not re.fullmatch(r"[0-9a-f]{8}", audio_id):
-        raise HTTPException(status_code=404, detail="Audio file not found")
+        return await _static_output_fallback(request, f"{audio_id}.mp3")
     path = _safe_output_path(f"{audio_id}.wav")
     if path is None or not os.path.isfile(path):
         raise HTTPException(status_code=404, detail="Audio file not found")
@@ -182,7 +242,7 @@ async def generated_mp3(audio_id: str):
         logger.warning("MP3 encoding failed: %s", log_safe(exc))
         raise HTTPException(
             status_code=503,
-            detail=f"{exc}. Check ffmpeg in Settings → Audio tools, then try again.",
+            detail=f"{scrub_text(str(exc))}. Check ffmpeg in Settings → Audio tools, then try again.",
         ) from exc
     return Response(encoded, media_type="audio/mpeg")
 
@@ -427,6 +487,25 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
                 "Choose an engine that supports voice cloning (for example "
                 "OmniVoice)."
             )
+        # Model-dependent engines (MLX-Audio) expose ``supports_cloning`` as
+        # a property: judge the model the request would load, before any
+        # synthesis, so a saved profile is never silently dropped for a
+        # preset voice (#4344). The constructor only resolves preferences.
+        if (
+            getattr(backend_cls, "cloning_model_keys", ())
+            and not isinstance(getattr(backend_cls, "supports_cloning", True), bool)
+        ):
+            try:
+                probe = backend_cls()
+                capable = bool(probe.supports_cloning)
+            except Exception:  # noqa: BLE001 - an unreadable probe never blocks synthesis
+                return None
+            if not capable:
+                from services.tts_backend import cloning_unavailable_detail
+
+                return cloning_unavailable_detail(
+                    getattr(backend_cls, "id", name), probe, "rendering this saved voice"
+                )
         return None
     if not designing or voice_design_support(backend_cls) is not False:
         return None
@@ -606,7 +685,7 @@ def _wants_edge_trim(effect_preset, duration=None):
 
 def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
                         max_chunk_chars=0, crossfade_ms=0, dropped_sink=None,
-                        pause_fill=None):
+                        pause_fill=None, trim_chunks=False):
     """Synthesize ``[(text, pause_ms), ...]`` spans and stitch silence between
     them (issue #276).
 
@@ -631,6 +710,11 @@ def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
 
     ``pause_fill`` is ``"silence"`` or ``"room_tone"`` (#3611); None uses the
     Settings choice (``services.audio_dsp.pause_fill_mode``).
+
+    A segment may carry a third item, a speed multiplier from SSML-lite
+    (``[slow]``/``[fast]``/``[emphasis]``); when it is not None, ``gen_span``
+    also receives ``speed_factor=``. ``trim_chunks`` strips engine padding
+    from every chunk of a split span before the crossfade (Trim engine silence).
     """
     import torch
 
@@ -638,13 +722,20 @@ def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
 
     items = []  # ('a', tensor) for audio, ('s', n_samples) for silence
     calls = 0  # engine calls so far — the chunk index handed to gen_span
-    for span_text, pause_ms in segments:
+    for segment in segments:
+        span_text, pause_ms = segment[0], segment[1]
+        factor = segment[2] if len(segment) > 2 else None
+        # Old callers' gen_span takes no speed_factor: pass it only when set.
+        extra = {} if factor is None else {"speed_factor": factor}
         if span_text and span_text.strip():
             chunks = split_text_into_chunks(span_text, max_chunk_chars) if max_chunk_chars > 0 else [span_text]
             if len(chunks) > 1:
                 parts = []
                 for chunk_text in chunks:
-                    parts.append(gen_span(chunk_text, chunk_index=calls))
+                    part = gen_span(chunk_text, chunk_index=calls, **extra)
+                    if trim_chunks and part is not None:
+                        part = _trim_output_edges(part, sample_rate)
+                    parts.append(part)
                     calls += 1
                     _note_generate_progress()
                 audio = concatenate_audio_chunks(
@@ -654,7 +745,7 @@ def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
                     # the span out so its 1-D fallback cannot break the final join.
                     audio = None
             else:
-                audio = gen_span(span_text)
+                audio = gen_span(span_text, **extra)
                 calls += 1
                 _note_generate_progress()
             if audio is not None:
@@ -677,6 +768,50 @@ def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
 
     # Digital silence or room tone, per Settings (#3611).
     return torch.cat(fill_gaps(items, sample_rate, pause_fill), dim=-1)
+
+
+def _span_duration(segments, duration, chunk_index=None, speed_factor=None):
+    """The explicit ``duration`` a span render passes to the engine, or None.
+
+    An overall duration cannot be split across spans, so only a take that is
+    one span, rendered unsplit at the take's own speed, keeps it.
+    """
+    if not duration or len(segments) != 1 or chunk_index is not None:
+        return None
+    factor = segments[0][2] if len(segments[0]) > 2 else None
+    return duration if speed_factor is None and factor is None else None
+
+
+def _plan_generate(text, joins, effect_preset, duration=None, max_chunk_chars=0):
+    """Plan a Generate render: ``(segments, use_span_renderer, trim_spans)``.
+
+    ``joins`` is a :class:`services.generate_markup.JoinOptions` or None.
+    Trim engine silence trims every span even for the raw preset; otherwise
+    spans are trimmed whenever the whole take would be, and a span that
+    carries the explicit duration keeps its edges like plain text does (#4562).
+    """
+    from services.generate_markup import needs_span_render, plan_spans
+
+    segments = plan_spans(text, joins)
+    use_spans = needs_span_render(segments, joins, text)
+    span_duration = _span_duration(segments, duration)
+    if span_duration and max_chunk_chars > 0:
+        from services.chunked_tts import split_text_into_chunks
+
+        # A span the renderer splits sends no duration to any chunk, so it
+        # is trimmed like any other (same split _render_with_pauses makes).
+        if len(split_text_into_chunks(segments[0][0], max_chunk_chars)) > 1:
+            span_duration = None
+    trim_spans = bool(joins and joins.trim_engine_silence) or _wants_edge_trim(
+        effect_preset, span_duration)
+    return segments, use_spans, trim_spans
+
+
+def _span_speed(speed, factor):
+    """The request speed scaled by a span's SSML-lite factor (None = unchanged)."""
+    if factor is None or speed is None:
+        return speed if factor is None else factor
+    return speed * factor
 
 
 def _sanitize_audio(audio_out):
@@ -1300,6 +1435,7 @@ def _run_inference(
     postprocess_output, layer_penalty_factor, position_temperature,
     class_temperature, used_seed, effect_preset="broadcast",
     max_chunk_chars=None, crossfade_ms=None, *, dropped_sink=None,
+    joins=None,
 ):
     import torch
     try:
@@ -1316,40 +1452,41 @@ def _run_inference(
 
         from services.tts_backend import generate_with_cached_ref, seed_engine_call
 
-        def _gen(gen_text, gen_duration):
+        def _gen(gen_text, gen_duration, gen_speed=speed):
             """One generate call for this request's voice, reference encoded once."""
             return trace_call("synthesis", generate_with_cached_ref,
                 model, ref_audio=ref_audio_path, ref_text=ref_text,
                 text=gen_text, language=language, instruct=instruct,
                 duration=gen_duration, num_step=num_step,
-                guidance_scale=guidance_scale, speed=speed, denoise=denoise,
+                guidance_scale=guidance_scale, speed=gen_speed, denoise=denoise,
                 postprocess_output=postprocess_output, **kwargs
             )
 
-        # Inline [pause Nms] markers (issue #276): split the text and stitch
-        # silence between independently-synthesized spans. Fully opt-in — text
-        # without a marker takes the unchanged single-shot path below.
-        from omnivoice.utils.text import parse_pause_markers
-        segments = parse_pause_markers(text)
-        has_pause = len(segments) > 1 or (segments and segments[0][1] > 0)
-
+        # Inline [pause Nms] markers (issue #276), SSML-lite tags and the
+        # opt-in paragraph gaps: split the text and stitch silence
+        # between independently-synthesized spans. Plain text with default
+        # joins takes the unchanged single-shot path below.
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
             concatenate_audio_chunks, split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
+        segments, has_pause, trim_spans = _plan_generate(
+            text, joins, effect_preset, duration, _max_chars)
 
         if has_pause:
-            def _gen_span(span_text, chunk_index=None):
-                # Per-span duration is left to the model; an explicit overall
-                # `duration` can't be meaningfully split across spans. Every
+            def _gen_span(span_text, chunk_index=None, speed_factor=None):
+                # An explicit overall `duration` can't be split across spans, so
+                # it only applies to a take that is one unsplit span. Every
                 # span and chunk restarts from the take's seed (#3730).
                 seed_engine_call(used_seed)
-                return _gen(span_text, None)[0]
+                span_duration = _span_duration(segments, duration, chunk_index, speed_factor)
+                return _gen(span_text, span_duration, _span_speed(speed, speed_factor))[0]
             audio_out = _render_with_pauses(
-                _gen_span, segments, sr, trim_spans=_wants_edge_trim(effect_preset),
-                max_chunk_chars=_max_chars, crossfade_ms=_xfade_ms, dropped_sink=dropped_sink)
+                _gen_span, segments, sr, trim_spans=trim_spans,
+                max_chunk_chars=_max_chars, crossfade_ms=_xfade_ms, dropped_sink=dropped_sink,
+                trim_chunks=bool(joins and joins.trim_engine_silence))
         else:
             # Wave 1.2: long text is split at sentence boundaries and the
             # per-chunk audio crossfaded — removes the length ceiling. Short
@@ -1400,7 +1537,7 @@ def _run_backend_inference(
     max_chunk_chars=None, crossfade_ms=None, *, t_shift=None,
     layer_penalty_factor=None, position_temperature=None,
     class_temperature=None, dropped_sink=None, preset_voice=None,
-    emotion_kwargs=None,
+    emotion_kwargs=None, joins=None,
 ):
     """Engine-aware twin of :func:`_run_inference` (issue #312).
 
@@ -1442,30 +1579,32 @@ def _run_backend_inference(
             })
         sr = backend.sample_rate
 
-        # Inline [pause Nms] markers (issue #276) work for every engine — the
-        # silence stitching is model-free.
-        from omnivoice.utils.text import parse_pause_markers
-        segments = parse_pause_markers(text)
-        has_pause = len(segments) > 1 or (segments and segments[0][1] > 0)
-
+        # Inline [pause Nms] markers (issue #276), SSML-lite tags and the
+        # opt-in gaps work for every engine — the silence stitching is model-free.
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
             concatenate_audio_chunks, split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
+        segments, has_pause, trim_spans = _plan_generate(
+            text, joins, effect_preset, duration, _max_chars)
 
         if has_pause:
-            def _gen_span(span_text, chunk_index=None):
-                # Per-span duration is left to the engine; an explicit overall
-                # `duration` can't be meaningfully split across spans. Every
+            def _gen_span(span_text, chunk_index=None, speed_factor=None):
+                # An explicit overall `duration` can't be split across spans, so
+                # it only applies to a take that is one unsplit span. Every
                 # span and chunk gets the take's seed, forwarded to engines
                 # that accept one on every call, not only the first (#3730).
                 span_kwargs = {**gen_kwargs, **seed_engine_call(used_seed, backend)}
-                return trace_call("synthesis", backend.generate, span_text, duration=None, **span_kwargs)
+                span_kwargs["speed"] = _span_speed(speed, speed_factor)
+                span_duration = _span_duration(segments, duration, chunk_index, speed_factor)
+                return trace_call("synthesis", backend.generate, span_text,
+                                  duration=span_duration, **span_kwargs)
             audio_out = _render_with_pauses(
-                _gen_span, segments, sr, trim_spans=_wants_edge_trim(effect_preset),
-                max_chunk_chars=_max_chars, crossfade_ms=_xfade_ms, dropped_sink=dropped_sink)
+                _gen_span, segments, sr, trim_spans=trim_spans,
+                max_chunk_chars=_max_chars, crossfade_ms=_xfade_ms, dropped_sink=dropped_sink,
+                trim_chunks=bool(joins and joins.trim_engine_silence))
         else:
             # Wave 1.2: sentence-boundary chunking for long text (see
             # _run_inference for the rationale; behavior is identical here).
@@ -1883,7 +2022,7 @@ def _parse_emotion_vector(raw: Optional[str]) -> Optional[list[float]]:
     return [float(item) for item in value]
 
 
-@router.post("/generate")
+@router.post("/generate", dependencies=[Depends(require_consumer)])
 async def generate_speech(
     text: str = Form(...),
     language: Optional[str] = Form(None),
@@ -1923,6 +2062,10 @@ async def generate_speech(
     # boundaries and crossfaded. 0 disables chunking (whole text to engine).
     max_chunk_chars: int = Form(800, ge=0),
     crossfade_ms: int = Form(50, ge=0, le=1000),
+    # Optional silence at blank lines, and per-chunk engine-padding trim — the Audiobook join controls
+    # for one-shot generation. All off by default: renders are unchanged.
+    paragraph_gap_ms: int = Form(0, ge=0, le=5000),
+    trim_engine_silence: bool = Form(False),
     # Expressive-TTS Spec 01: apply the user pronunciation dictionary + inline
     # [[…]] overrides to the text before synthesis. Default ON; the
     # OMNIVOICE_PRONUNCIATION env var can disable it for power users. Omitting it
@@ -1952,6 +2095,15 @@ async def generate_speech(
     import unicodedata
     text = unicodedata.normalize("NFC", text)
 
+    from services.generate_markup import JoinOptions, plan_spans
+
+    joins = JoinOptions(paragraph_gap_ms, trim_engine_silence)
+    try:
+        # Refuse an over-long silence budget before any model or GPU work.
+        plan_spans(text, joins)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
     # ── Engine resolution (issue #312) ──────────────────────────────────────
     # The request runs on the engine selected in Settings (POST /engines/select,
     # env var OMNIVOICE_TTS_BACKEND wins), or an explicit per-request `engine`
@@ -1966,12 +2118,10 @@ async def generate_speech(
     from services.performance_profiles import tts_defaults
 
     sampling_defaults = tts_defaults(engine_id)
-    if num_step is None:
-        num_step = sampling_defaults.get("num_step", 16)
-    if postprocess_output is None:
-        postprocess_output = sampling_defaults.get("postprocess_output", True)
     try:
         backend_cls = get_backend_class(engine_id)
+        from core.api_activity import update_current
+        update_current(stage="queued", engine=backend_cls.id)
     except ValueError:
         raise HTTPException(
             status_code=400,
@@ -1980,6 +2130,10 @@ async def generate_speech(
                 "See GET /engines/tts for the list of valid engine ids."
             ),
         )
+    if num_step is None:
+        num_step = sampling_defaults.get("num_step", 16)
+    if postprocess_output is None:
+        postprocess_output = sampling_defaults.get("postprocess_output", True)
     # Validate expressive controls before model loads or GPU routing. A
     # request must not silently lose emotion when switching to an engine
     # without this capability, or send conflicting emotion sources.
@@ -2074,7 +2228,7 @@ async def generate_speech(
         _model = await get_model()
     else:
         try:
-            ok, msg = backend_cls.is_available()
+            ok, msg = await asyncio.to_thread(backend_cls.is_available)
         except Exception as exc:
             ok, msg = False, f"{type(exc).__name__}: {exc}"
         if not ok:
@@ -2091,6 +2245,9 @@ async def generate_speech(
     if preset_voice:
         from services.tts_backend import preset_voices_of
         _presets = preset_voices_of(backend_cls)
+        if getattr(backend_cls, "id", None) == "mlx-audio":
+            # Per selected model, as /engines lists them (#4344).
+            _presets = backend_cls().active_preset_voices()
         if not _presets:
             preset_voice = None  # engine has no presets: ignore, like other engine-specific fields
         elif preset_voice not in _presets:
@@ -2221,7 +2378,7 @@ async def generate_speech(
         try:
             suffix = _ref_upload_suffix(ref_audio.filename)
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as f:
-                f.write(await ref_audio.read())
+                await copy_upload(ref_audio, f)
                 ref_audio_path = f.name
                 cleanup_ref = True
                 ref_lease = _TempReferenceLease(ref_audio_path)
@@ -2339,39 +2496,27 @@ async def generate_speech(
     if isinstance(language, str) and language.strip().lower() == "auto":
         language = None
 
-    # Engine-agnostic text normalization (junk strip, numbers→words,
-    # abbreviations) — AFTER `language` is fully resolved, and BEFORE the
-    # pronunciation dictionary so user dictionary entries operate on
-    # normalized text and respellings are never re-mangled (ordering rationale
-    # in services/text_normalization.py). Pref-gated (default ON), idempotent,
-    # never raises; applied exactly once per request, at this choke point.
-    from services.text_normalization import normalize_for_tts
-    text = normalize_for_tts(text, language)
-
-    # Expressive-TTS Spec 01: apply the user pronunciation dictionary + inline
-    # [[…]] one-off overrides to the text, here — AFTER `language` is fully
-    # resolved (a profile may fill it above) so per-language entries match the
-    # real render language, and BEFORE the text reaches either inference path
-    # (native VoiceStudio or a pluggable backend) and the chunk splitter. This is
-    # the single point user text → normalized text → model, so the transform
-    # covers generate for every engine. Pure text substitution → identical on
-    # mac/Win/Linux. A disabled pref or empty dictionary is a pass-through, so
-    # plain text stays byte-identical (#G5 backward-compat).
-    if pronounce and pronunciation_enabled():
-        from services.pronunciation import apply_pronunciation, load_entries_from_db
-        try:
-            _pron_rows = load_entries_from_db()
-        except Exception:  # noqa: BLE001 — table missing / DB locked → no-op
-            _pron_rows = []
-        text = apply_pronunciation(
-            text, _pron_rows, language, profile_id=resolved_profile_id,
+    # Resolve the final language and voice first; prepare spoken text once
+    # before native/streaming inference and chunking. Inline choices remain
+    # active even when the request disables saved dictionary entries.
+    try:
+        from services.pronunciation import prepare_speech_text
+        text = await asyncio.to_thread(
+            prepare_speech_text, text, language, profile_id=resolved_profile_id,
+            dictionary=pronounce and pronunciation_enabled(),
         )
-    else:
-        # Even with the dictionary off, inline [[…]] overrides are an explicit,
-        # in-text authoring choice → always honored (and never left as literal
-        # double-bracket text the model would mispronounce).
-        from services.pronunciation import apply_inline_overrides
-        text = apply_inline_overrides(text)
+        # Respellings can add blank lines: re-check the silence budget on the
+        # text the engine will get, so an over-long plan is a 400, not a 500.
+        try:
+            plan_spans(text, joins)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+    except BaseException:
+        # Preparation precedes the classic/streaming cleanup scopes. It never
+        # reads the uploaded reference, so cancellation can release it now.
+        if cleanup_ref and ref_lease is not None:
+            ref_lease.finish_request()
+        raise
 
     start_time = time.time()
 
@@ -2393,11 +2538,9 @@ async def generate_speech(
     # budget on generation only — and each chunk gets its own budget, so a
     # long script can't time out merely for being long.
     if stream:
-        from omnivoice.utils.text import parse_pause_markers
         from services.chunked_tts import split_text_into_chunks
 
-        _segments = parse_pause_markers(text)
-        _has_pause = len(_segments) > 1 or (_segments and _segments[0][1] > 0)
+        _segments, _has_pause, _ = _plan_generate(text, joins, effect_preset, duration)
         _text_chunks = [] if _has_pause else split_text_into_chunks(text, max_chunk_chars)
         # #1330 — see the non-streaming path: chunks the engine rendered to
         # nothing land here so the stream can say the take is missing text
@@ -2498,6 +2641,9 @@ async def generate_speech(
 
             def _line(obj) -> bytes:
                 """Encode one streaming synthesis event as a compact NDJSON line."""
+                if obj.get("type") == "error":
+                    from core.api_activity import mark_error_current
+                    mark_error_current()
                 return (json.dumps(obj, separators=(",", ":")) + "\n").encode("utf-8")
 
             try:
@@ -2519,6 +2665,7 @@ async def generate_speech(
                                     dropped_sink=_dropped_sink,
                                     preset_voice=preset_voice,
                                     emotion_kwargs=emotion_kwargs,
+                                    joins=joins,
                                 ),
                                 what="TTS generate",
                                 min_vram_gb=_engine_min_vram_gb,
@@ -2546,6 +2693,7 @@ async def generate_speech(
                                     layer_penalty_factor, position_temperature,
                                     class_temperature, used_seed, effect_preset,
                                     max_chunk_chars, crossfade_ms, dropped_sink=_dropped_sink,
+                                    joins=joins,
                                 ),
                                 what="TTS generate",
                                 min_vram_gb=_engine_min_vram_gb,
@@ -2679,6 +2827,15 @@ async def generate_speech(
                 )
                 failure["retry_after"] = 30
                 yield _line({"type": "error", **failure})
+            except ReferenceTranscriptRequiredError:
+                # A transcript-less clone reached an engine whose runtime
+                # hard-requires one (#4223). The owned remedy is fixed text
+                # from core.failure, so the frame never echoes the exception.
+                logger.error("Streaming generation request lacks a clone transcript")
+                from core.public_errors import stream_failure
+                yield _line({
+                    "type": "error", **stream_failure("reference_transcript_required"),
+                })
             except ValueError as e:
                 logger.error("Streaming generation request rejected")
                 from core.public_errors import stream_failure
@@ -2755,6 +2912,7 @@ async def generate_speech(
                 dropped_sink=_dropped_text,
                 preset_voice=preset_voice,
                 emotion_kwargs=emotion_kwargs,
+                joins=joins,
             )
         else:
             _local_render = functools.partial(
@@ -2764,6 +2922,7 @@ async def generate_speech(
                 postprocess_output, layer_penalty_factor, position_temperature,
                 class_temperature, used_seed, effect_preset,
                 max_chunk_chars, crossfade_ms, dropped_sink=_dropped_text,
+                joins=joins,
             )
         audio_tensor = await _run_with_reference_lease(
             ref_lease,
@@ -2862,6 +3021,18 @@ async def generate_speech(
         # as 503 (engine unavailable), not a generic 500.
         logger.error("Engine binary preflight failed: %s", e)
         raise HTTPException(status_code=503, detail=str(e)) from e
+    except ReferenceTranscriptRequiredError as e:
+        # Structured so the app shows its localized remedy by `code` (#4223).
+        logger.error("Validation failed: clone reference has no transcript")
+        from core.failure import REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE
+
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "reference_transcript_required",
+                "message": REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE,
+            },
+        ) from e
     except ValueError as e:
         logger.error("Validation failed: %s", e)
         if language_from_profile and _is_language_rejection(str(e)):
@@ -2955,8 +3126,8 @@ def pronunciation_enabled() -> bool:
     """The pronunciation dictionary is on unless OMNIVOICE_PRONUNCIATION is
     "0"/"false"/"no"/"off". Env only: a prefs key was once read here too, but
     no Settings surface ever wrote it."""
-    value = os.environ.get("OMNIVOICE_PRONUNCIATION")
-    return value is None or value.strip().lower() not in ("0", "false", "no", "off", "")
+    from services.pronunciation import dictionary_enabled
+    return dictionary_enabled()
 
 
 HISTORY_CAP_PREF_KEY = "generation_history_cap"
@@ -3010,8 +3181,28 @@ def _prune_history_over_cap(*, keep_id: str | None = None) -> int:
     return len(victims)
 
 
+def _history_item(row, text_limit: Optional[int] = None) -> dict:
+    """One history row as served. A take stores its whole script (#3062), so a
+    book-length take would otherwise ride along in every list response and be
+    parsed by the UI on each navigation. With ``text_limit`` the text is cut
+    and ``text_truncated`` set; ``transcript`` is derived from the full text
+    first and blanked (``""`` = transcribe the audio) when it would be cut."""
+    item = dict(row)
+    # What "save as voice" may use as the take's transcript; ""
+    # asks for the take's audio to be transcribed (#3062).
+    item["transcript"] = take_reference_transcript(item.get("text"))
+    if text_limit is not None and len(item.get("text") or "") > text_limit:
+        item["text"] = item["text"][:text_limit]
+        item["text_truncated"] = True
+        if len(item["transcript"]) > text_limit:
+            item["transcript"] = ""
+    return item
+
+
 @router.get("/history", dependencies=[Depends(reject_cross_site_get)])
-def list_history():
+def list_history(
+    text_limit: Annotated[Optional[int], Query(ge=1, le=100_000)] = None,
+):
     """The newest 50 generations plus every starred take, newest first, kept to
     rows whose audio still exists on disk.
 
@@ -3038,11 +3229,7 @@ def list_history():
             if r["audio_path"] and (not p or not os.path.exists(p)):
                 stale_ids.append(r["id"])
             else:
-                item = dict(r)
-                # What "save as voice" may use as the take's transcript; ""
-                # asks for the take's audio to be transcribed (#3062).
-                item["transcript"] = take_reference_transcript(item.get("text"))
-                alive.append(item)
+                alive.append(_history_item(r, text_limit))
         if stale_ids:
             conn.executemany(
                 "DELETE FROM generation_history WHERE id=?",
@@ -3052,11 +3239,23 @@ def list_history():
     return alive
 
 
+@router.get("/history/{history_id}", dependencies=[Depends(reject_cross_site_get)])
+def get_history_item(history_id: str):
+    """One take with its full text (the list may clip it, see ``text_limit``)."""
+    with db_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM generation_history WHERE id=?", (history_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="That take no longer exists.")
+    return _history_item(row)
+
+
 class _StarBody(BaseModel):
     starred: bool
 
 
-@router.put("/history/{history_id}/starred")
+@router.put("/history/{history_id}/starred", dependencies=[Depends(require_admin)])
 def set_history_starred(history_id: str, body: _StarBody):
     """Star/unstar a take. Starred takes survive the retention cap and always
     appear in GET /history regardless of the recency window."""
@@ -3084,7 +3283,7 @@ def set_history_starred(history_id: str, body: _StarBody):
     event_bus.emit("generation_history", {"action": "starred", "id": history_id})
     return {"id": history_id, "starred": body.starred}
 
-@router.delete("/history")
+@router.delete("/history", dependencies=[Depends(require_admin)])
 def clear_history():
     with db_conn() as conn:
         rows = conn.execute("SELECT audio_path FROM generation_history").fetchall()
@@ -3099,7 +3298,7 @@ def clear_history():
     event_bus.emit("generation_history")
     return {"cleared": True}
 
-@router.delete("/history/{history_id}")
+@router.delete("/history/{history_id}", dependencies=[Depends(require_admin)])
 def delete_single_history(history_id: str):
     doomed: list[str] = []
     with db_conn() as conn:

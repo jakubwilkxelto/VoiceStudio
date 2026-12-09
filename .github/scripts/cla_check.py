@@ -602,7 +602,8 @@ def recheck_open_prs_of(gh: GitHub, signer_ids: set[int], server_url: str) -> li
         labels = {label.get("name") for label in pr.get("labels") or []}
         if int((pr.get("user") or {}).get("id") or 0) in signer_ids and not labels & {SIGNED_LABEL, OVERRIDE_LABEL}:
             try:
-                run(gh, "pull_request_target", {"pull_request": {"number": pr["number"], "head": pr["head"]}}, server_url)
+                run(gh, "pull_request_target", {"pull_request": {"number": pr["number"], "head": pr["head"]}}, server_url,
+                    released=signer_ids)
                 checked.append(pr["number"])
             except (RuntimeError, OSError) as err:
                 print(f"CLA: could not recheck #{pr['number']}: {err}; comment recheck there")
@@ -774,6 +775,22 @@ def _evaluation_snapshot(pr: dict) -> tuple:
                    if label.get("name") != SIGNED_LABEL))
 
 
+def reopen_if_changed(gh: GitHub, pr: dict, doc_url: str | None = None) -> bool:
+    """After a result is written, set it back to `pending` if the pull request
+    changed since it was read (or cannot be read to prove it did not). A change
+    between that read and the write is older than the status, so a sweep would
+    otherwise keep a result that never saw it. Returns whether it reopened."""
+    try:
+        latest = gh.get(f"/repos/{gh.repo}/pulls/{pr['number']}")
+        changed = _evaluation_snapshot(latest) != _evaluation_snapshot(pr)
+    except Exception:
+        set_status(gh, pr["head"]["sha"], "pending", "Could not confirm the result; it runs again", doc_url)
+        raise
+    if changed:
+        set_status(gh, pr["head"]["sha"], "pending", "Changed during the check; it runs again", doc_url)
+    return changed
+
+
 def confirm_current_pr(gh: GitHub, pr: dict) -> None:
     """Do not approve a PR whose eligibility inputs changed during API reads."""
     latest = gh.get(f"/repos/{gh.repo}/pulls/{pr['number']}")
@@ -793,8 +810,15 @@ def head_blockers(gh: GitHub, pr: dict) -> list[str]:
     return []
 
 
-def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://github.com") -> Evaluation:
-    """Check one pull request, record new signatures, and set its status, comment and label."""
+def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://github.com",
+        released: frozenset[int] | set[int] = frozenset()) -> Evaluation:
+    """Check one pull request, record new signatures, and set its status, comment and label.
+
+    `released` holds the account IDs that just signed elsewhere (the signing
+    issue). Their signature is already stored, so it is not new here, yet CI may
+    have skipped for them with no hold recorded (no check ran when the pull
+    request opened): their skipped CI is restarted like a signature found here.
+    """
     event_pr = event.get("pull_request") or {}
     number = (event_pr or event.get("issue") or {}).get("number")
     # On PR events the payload supplies the head even if the first API read
@@ -838,6 +862,7 @@ def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://git
             if existing else True)
         set_status(gh, pr["head"]["sha"], "success", "CLA reviewed by a maintainer", doc_url)
         sync_signed_label(gh, pr, False)  # a maintainer's review is not a signature
+        reopen_if_changed(gh, pr, doc_url)  # e.g. the override label removed meanwhile
         return Evaluation()
 
     actors, count = pr_actors(gh, number)
@@ -895,33 +920,21 @@ def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://git
     # Exempt-only pull requests pass with no signature to report.
     apply_gate(gh, pr, held, previous, lambda state: upsert_comment(
         gh, number, with_gate(body, state, guide_url), create=cleared or not evaluation.passed, existing=existing),
-        newly_signed=holdable and opener.id in new_ids)
+        newly_signed=holdable and opener.id in (new_ids | set(released)))
     set_status(gh, pr["head"]["sha"], "success" if evaluation.passed else "failure", description, doc_url)
     sync_signed_label(gh, pr, cleared)
+    reopen_if_changed(gh, pr, doc_url)
     return evaluation
 
 
-def needs_hold_check(gh: GitHub, event: dict) -> bool:
-    """On "Ready for review", only an unsigned human opener needs the full check (which
-    drafts the pull request again). Exempt and bot openers cost no API call, a signed
-    one costs the one signature read; neither rewrites the head's `CLA` status."""
-    user = (event.get("pull_request") or {}).get("user") or {}
-    if user.get("type") != "User" or not isinstance(user.get("id"), int) or exempt(Person(user.get("login", ""), user["id"])):
-        return False
-    try:
-        signed = {int(s["id"]) for s in load_store(gh)[0]["signatures"]}
-    except (RuntimeError, OSError, KeyError, TypeError, ValueError) as err:
-        print(f"CLA: could not read signatures: {err}")
-        return True  # let the full check decide (and fail visibly) rather than skip the hold
-    return user["id"] not in signed
-
-
 def main() -> int:
-    event_name = os.environ["GITHUB_EVENT_NAME"]
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as handle:
-        event = json.load(handle)
+    from owner_run import DISPATCH, load_event, pull_request_event
+
+    event_name, event = load_event()
     gh = GitHub(os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"],
                 os.environ.get("GITHUB_API_URL", "https://api.github.com"))
+    if event_name == DISPATCH:
+        event_name, event = "pull_request_target", pull_request_event(gh.get, gh.repo, event)
     if event_name == "issue_comment":
         if not (event.get("issue") or {}).get("pull_request"):
             signers: set[int] = set()
@@ -930,9 +943,6 @@ def main() -> int:
             if checked:
                 print("CLA: rechecked", ", ".join(f"#{n}" for n in checked))
             return 0
-    if event.get("action") == "ready_for_review" and not needs_hold_check(gh, event):
-        print("CLA: ready for review; nothing to hold")
-        return 0
     evaluation = run(gh, event_name, event, os.environ.get("GITHUB_SERVER_URL", "https://github.com"))
     print("CLA:", "passed" if evaluation.passed else f"waiting on {evaluation.unsigned} {evaluation.unknown}")
     return 0

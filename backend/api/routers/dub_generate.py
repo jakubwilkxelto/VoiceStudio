@@ -7,9 +7,12 @@ import time
 import asyncio
 import contextlib
 import shutil
+import string
 import tempfile
+import uuid
 import torch
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
 from core import voice_leases
@@ -17,6 +20,7 @@ from services.reference_transcript import stored_reference_transcript
 from core.db import db_conn
 from core.config import DUB_DIR, VOICES_DIR, dub_seg_path
 from core.path_security import contained_join
+from core.logging_utils import log_safe
 from core.tasks import task_manager
 from schemas.requests import DubRequest
 from services.model_manager import _gpu_pool, await_free_engine, run_on_gpu_pool_guarded
@@ -26,7 +30,7 @@ from services.tts_backend import (
     seed_engine_call,
 )
 from services.dub_batching import batch_timeout_s, native_batch_width
-from services.audio_dsp import apply_mastering, normalize_audio, apply_effects_chain, get_effect_chain, trim_speech_padding
+from services.audio_dsp import MASTERING_CHAIN, apply_mastering, normalize_audio, apply_effects_chain, get_effect_chain, trim_speech_padding
 from services.audio_io import atomic_save_wav, audio_info, _safe_torchaudio_save
 from services.ffmpeg_utils import (
     find_ffmpeg,
@@ -39,10 +43,17 @@ from services.ffmpeg_utils import (
 )
 from services.rvc import apply_rvc, is_enabled as rvc_is_enabled
 from services.incremental import segment_fingerprint, fit_fingerprint
+from services.dub_speech_checkpoints import SpeechCheckpoints
+from services import dub_clip_takes
+from services.dub_speech_preview import preview_path, prune_previews, save_preview
+from services.dub_issues import (
+    MIN_SPOKEN_SEGMENT_S, cue_issues, describe_issues, segment_id_issues, uses_fixed_windows,
+)
 from services.fit_planner import FitParams, plan_fit
-from services.watermark import mark_synthetic
+from services.watermark import mark_synthetic, mark_synthetic_async, will_mark
+from services import dub_pipeline, dub_resume
 from services.speaker_clone import auto_profile_id
-from api.routers.dub_core import _get_job, _safe_lang_or_400, _save_job
+from api.routers.dub_core import _get_job, _save_job
 from services.dub_pipeline import (
     _dub_jobs_lock,
     publish_rendered_segments,
@@ -52,14 +63,34 @@ from omnivoice.utils.voice_design import heal_design_instruct
 
 logger = logging.getLogger("omnivoice.dub")
 
-def _validate_render_languages(backend, req, seg_ids, regen_only):
-    """Validate the final local render set, including repaired cache misses."""
+def _timing_overflow(index, segment_id, message, speech_samples, room_samples, sample_rate):
+    """The blocking event for speech that does not fit, with both lengths in seconds.
+
+    ``speech_s`` is the speech as it was measured against its room, after any
+    fitting the timing mode had already applied; ``room_s`` is the time it had.
+    """
+    event = {
+        "type": "error", "segment": index, "segment_id": segment_id,
+        "error_code": "dub_timing_overflow", "error": message,
+        "speech_s": round(speech_samples / sample_rate, 4),
+        "room_s": round(max(0, room_samples) / sample_rate, 4),
+    }
+    return f"data: {json.dumps(event)}\n\n"
+
+
+def _validate_render_languages(backend, req, seg_ids, regen_only, spoken_texts, min_spoken_s=None):
+    """Validate the final local render set, including repaired cache misses.
+
+    ``min_spoken_s`` is the shortest cue that is spoken rather than silenced;
+    fixed-window timing speaks every cue, however short.
+    """
     check = getattr(backend, "_check_language", None)
     if not callable(check):
         return
+    floor = MIN_SPOKEN_SEGMENT_S if min_spoken_s is None else min_spoken_s
     for index, segment in enumerate(req.segments):
         sid = seg_ids[index] if index < len(seg_ids) else f"seg_{index}"
-        if segment.end - segment.start <= 0.05 or not segment.text.strip() or (regen_only is not None and sid not in regen_only):
+        if segment.end - segment.start <= floor or not spoken_texts[index].strip() or (regen_only is not None and sid not in regen_only):
             continue
         check(segment.target_lang or req.language)
 
@@ -162,6 +193,7 @@ def _underrun_min_rate() -> float:
 # colliding with the next speaker's onset.
 GAP_OVERFLOW_MAX_S = 0.25
 GAP_OVERFLOW_BUFFER_S = 0.05
+# A row of MIN_SPOKEN_SEGMENT_S or less (services.dub_issues) is rendered as silence.
 
 
 # Second-pass ASR annotations (/dub/qc) describe one rendered track. They are
@@ -173,6 +205,45 @@ QC_FIELDS = (
     "qc_measured_start",
     "qc_measured_end",
 )
+
+
+def _untranslated_track_error(job: dict, req: DubRequest, lang_code: str) -> str | None:
+    """Detect a render that would speak the source language as the target (#4347).
+
+    The editor falls back to the source text when a row has no translation, so
+    a job that never translated (e.g. source language undetected, translate
+    refused with ``source_language_required``) still reaches this endpoint with
+    every row equal to the source. Hours later the "target" track is the
+    original language. Refuse before spending TTS time unless the job is known
+    to be in the target language already. Returns the reason, or ``None``.
+    """
+    target = lang_code.split("-")[0].lower()
+    if target == "und":
+        return None
+    source = str(job.get("source_lang_override") or job.get("source_lang") or "").split("-")[0].lower()
+    if source and source == target:
+        return None
+    if not source and not job.get("source_lang_detection_missing"):
+        # Legacy job that never recorded a source language: nothing proves
+        # the rows should differ, so keep its behaviour.
+        return None
+    existing = [s for s in (job.get("segments") or []) if isinstance(s, dict)]
+    by_id = {str(s["id"]): s for s in existing if s.get("id") is not None}
+    ids = req.segment_ids or []
+    speakable = unchanged = 0
+    for i, seg in enumerate(req.segments):
+        text = (seg.text or "").strip()
+        if seg.end - seg.start <= MIN_SPOKEN_SEGMENT_S or not any(ch.isalpha() for ch in text):
+            continue
+        prev = by_id.get(str(ids[i])) if i < len(ids) and ids[i] is not None else None
+        if prev is None and i < len(existing):
+            prev = existing[i]
+        speakable += 1
+        if prev is not None and text == str(prev.get("text_original") or prev.get("text") or "").strip():
+            unchanged += 1
+    if speakable and unchanged == speakable:
+        return "no_translation"
+    return None
 
 
 def _sync_job_segments(job: dict, req: DubRequest) -> None:
@@ -189,6 +260,21 @@ def _sync_job_segments(job: dict, req: DubRequest) -> None:
     source-language text so dual-subtitle layouts can still stack it under the
     translation.
     """
+    if req.timing_strategy == "narration":
+        captions = req.model_copy(update={"segments": req.caption_segments, "segment_ids": req.caption_segment_ids, "timing_strategy": "concise"})
+        _sync_job_segments(job, captions)
+        originals = {str(row.get("id")): row for row in job.get("segments", [])}
+        blocks = []
+        for index, segment in enumerate(req.segments):
+            row = segment.model_dump()
+            row["id"] = req.segment_ids[index]
+            sources = segment.source_ids or []
+            source = originals.get(sources[0], {}) if sources else {}
+            row["speaker_id"] = source.get("speaker_id", "Speaker 1")
+            blocks.append(row)
+        job.setdefault("narration_scripts", {})[req.language_code] = {"version": 2, "blocks": blocks}
+        return
+    job.get("narration_scripts", {}).pop(req.language_code, None)
     if not req.segments:
         return
     existing = [s for s in (job.get("segments") or []) if isinstance(s, dict)]
@@ -385,7 +471,8 @@ def warn_if_ref_missing(ref_audio, *, job_id: str = "", seg_id="", where: str = 
             "and the job outlives them, so a saved dub regenerated after "
             "cleanup loses them — re-running the full dub re-extracts the "
             "clips, which is why that appears to fix it (#1331).",
-            where, seg_id, ref_audio,
+            # File name only: the full path is under the user's home.
+            where, log_safe(seg_id), log_safe(os.path.basename(str(ref_audio))),
         )
     return ref_audio
 
@@ -483,14 +570,113 @@ def _render_staging(job_id: str):
         shutil.rmtree(stage_dir, ignore_errors=True)
 
 
+def _track_path(job_id: str, lang_code: str) -> str:
+    """``DUB_DIR/<job>/dubbed_<lang>.wav``, proven to stay inside DUB_DIR.
+
+    Both parts come from the request. Normalized, then prefix-checked: the
+    containment proof static analysis recognizes (py/path-injection).
+    """
+    root = os.path.abspath(DUB_DIR)
+    path = os.path.abspath(os.path.join(root, str(job_id), f"dubbed_{lang_code}.wav"))
+    if not path.startswith(root + os.sep):
+        raise ValueError("dub track path escapes DUB_DIR")
+    return path
+
+
+def _resume_journal_root(job_id: str, lang_code: str) -> str:
+    """Where this job's finished-segment recovery copies for one track live.
+
+    Inside the job's own directory, so deleting the job deletes them.
+    """
+    job_dir = os.path.dirname(dub_seg_path(job_id, "staging"))
+    return os.path.join(job_dir, dub_resume.JOURNAL_DIRNAME, lang_code)
+
+
+def _drop_resume_journal_if_withdrawn(job_id: str, lang_code: str) -> None:
+    """A job deleted mid-render must not leave recovery copies behind."""
+    try:
+        with _dub_jobs_lock:
+            withdrawn = job_id in dub_pipeline._withdrawn_jobs
+        if withdrawn:
+            shutil.rmtree(
+                os.path.dirname(_resume_journal_root(job_id, lang_code)),
+                ignore_errors=True,
+            )
+    except Exception as err:  # noqa: BLE001
+        logger.debug("dub resume cleanup skipped: %s", type(err).__name__)
+
+
+async def _run_journal_io(operation, *args):
+    """Keep disk work off the loop and finish it before staging cleanup."""
+    task = asyncio.create_task(asyncio.to_thread(operation, *args))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        # A cancelled await cannot stop its worker. Drain it before the render
+        # removes staging or withdraws the job, including repeated cancels.
+        while not task.done():
+            try:
+                await asyncio.wait({task})
+            except asyncio.CancelledError:
+                continue
+        if not task.cancelled():
+            task.exception()  # Consume a soft I/O failure without losing cancel.
+        raise
+
+
+# Job ids and track languages name folders and files, and those paths reach
+# ffmpeg. Each request value is rebuilt character by character from this
+# exact allowlist, so what continues is a known-safe string, not the input.
+_REQUEST_TOKEN_CHARS = {ch: ch for ch in string.ascii_letters + string.digits + "_-"}
+
+
+def _request_token(value: object, *, limit: int, what: str) -> str:
+    text = value if isinstance(value, str) else ""
+    if not 0 < len(text) <= limit or any(ch not in _REQUEST_TOKEN_CHARS for ch in text):
+        raise HTTPException(status_code=400, detail=f"Invalid {what}")
+    return "".join(_REQUEST_TOKEN_CHARS[ch] for ch in text)
+
+
+@router.get(
+    "/dub/speech-preview/{job_id}/{render_id}/{token}",
+    response_class=FileResponse,
+    responses={200: {"description": "The completed take as WAV audio.",
+                     "content": {"audio/wav": {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def dub_speech_preview(job_id: str, render_id: str, token: str):
+    job_id = _request_token(job_id, limit=64, what="job id")
+    if not _get_job(job_id):
+        raise HTTPException(status_code=404, detail="Dub job not found")
+    try:
+        path = preview_path(os.path.dirname(dub_seg_path(job_id, "preview")), render_id, token)
+    except (ValueError, OSError):
+        raise HTTPException(status_code=404, detail="Speech preview not found")
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Speech preview not found")
+    return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
 @router.post("/dub/generate/{job_id}")
 @consumer_generation
 async def dub_generate(job_id: str, req: DubRequest):
     """Adds a dub generation job to the async batch task pool."""
-    # The track language names files under the job dir (dubbed_{lang}.wav,
-    # seg_{lang}_{id}.wav), so reject anything that is not a plain code
-    # before the job is touched.
-    lang_code = _safe_lang_or_400(req.language_code or "und")
+    return await _run_dub(job_id, req)
+
+
+@router.post("/dub/plan/{job_id}")
+@consumer_generation
+async def dub_generation_plan(job_id: str, req: DubRequest):
+    """Inspect the exact render inputs and saved speech without running TTS."""
+    return await _run_dub(job_id, req, planning=True)
+
+
+async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = False):
+    # The job id and track language name files under the job dir
+    # (dubbed_{lang}.wav, seg_{lang}_{id}.wav), so reject anything that is not
+    # a plain token before the job is touched. Only the rebuilt values are
+    # used from here on, including by every closure below.
+    job_id = _request_token(requested_job_id, limit=64, what="job id")
+    lang_code = _request_token(req.language_code or "und", limit=32, what="language code")
     job = _get_job(job_id)
     if not job:
         raise HTTPException(
@@ -501,6 +687,58 @@ async def dub_generate(job_id: str, req: DubRequest):
     # subtitles are replaced before this render publishes, its result belongs
     # to subtitles the user no longer has.
     admitted_rev = source_segments_revision(job)
+    # Fixed-window timing (narration, opted-in SRT-only rescue) cannot place
+    # overlapping or out-of-range cues; name them before any synthesis. Other
+    # renders keep their timing; a tiny cue that holds words would only fail
+    # after the whole render (dub_speech_missing), so it is refused up front.
+    _narration = (req.timing_strategy or "concise").lower() == "narration"
+    _fixed_windows = uses_fixed_windows(req, subtitle_only=bool(job.get("subtitle_only")))
+    id_issues = segment_id_issues(req.segment_ids or [], len(req.segments))
+    if id_issues and not planning:
+        raise HTTPException(status_code=422, detail={
+            "code": "dub_segment_ids_collide", "issues": id_issues,
+            "message": describe_issues(id_issues),
+        })
+    issues = cue_issues(req.segments, req.segment_ids or [], fixed_windows=_fixed_windows,
+                        source_duration=float(job.get("duration") or 0.0),
+                        rescue=bool(req.auto_fit_overflow))
+    short = [issue for issue in issues if issue["code"] == "dub_cue_too_short"]
+    if short:
+        # A line that pronunciation rules remove entirely is intended silence,
+        # exactly as the renderer treats it: judge the text it would speak.
+        from services.pronunciation import speech_text_preparer
+
+        def _spoken(rows):
+            prepare_text = speech_text_preparer()
+            return {issue["segment"] for issue in rows
+                    if prepare_text(req.segments[issue["segment"]].text,
+                                    req.segments[issue["segment"]].target_lang or req.language,
+                                    profile_id=req.segments[issue["segment"]].profile_id or None).strip()}
+
+        spoken = await asyncio.to_thread(_spoken, short)
+        issues = [issue for issue in issues
+                  if issue["code"] != "dub_cue_too_short" or issue["segment"] in spoken]
+    issues = id_issues + issues
+    if issues and not planning:
+        raise HTTPException(status_code=422, detail={
+            "code": "dub_cue_windows_invalid" if _fixed_windows or any(
+                issue["code"] != "dub_cue_too_short" for issue in issues) else "dub_cue_too_short",
+            "issues": issues,
+            "message": describe_issues(issues, rescue=bool(req.auto_fit_overflow) and not _narration, noun="narration block" if _narration else "subtitle"),
+        })
+
+    if _untranslated_track_error(job, req, lang_code):
+        logger.warning(
+            "Refusing dub %s/%s: every segment still equals its source text (source_lang=%s)",
+            log_safe(job_id), log_safe(lang_code), log_safe(str(job.get("source_lang") or job.get("source_lang_override") or "unknown")),
+        )
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "dub_untranslated",
+                "message": "This track has no translation yet: every line still matches the source text. Translate it or choose the source language, then generate again.",
+            },
+        )
 
     # ── Engine resolution (issue #312 class) ────────────────────────────────
     # Every rendered segment clones either source speech or a saved profile,
@@ -530,16 +768,77 @@ async def dub_generate(job_id: str, req: DubRequest):
     _job_num_step = req.num_step if req.num_step is not None else _profile_defaults.get("num_step", 16)
     _job_postprocess = _profile_defaults.get("postprocess_output", True)
 
+    checkpoint_state = {}
+
     async def _stream(task_id):
         # Every reference take the render resolves stays held until it ends,
         # so the retired-voice sweep never deletes one mid-dub (#2535).
-        with voice_leases.VoiceFileLease() as voice_lease, _render_staging(job_id) as stage_dir:
-            async with contextlib.aclosing(_render(task_id, voice_lease, stage_dir)) as events:
-                async for event in events:
-                    yield event
+        try:
+            with voice_leases.VoiceFileLease() as voice_lease, _render_staging(job_id) as stage_dir:
+                async with contextlib.aclosing(_render(task_id, voice_lease, stage_dir)) as events:
+                    async for event in events:
+                        cache = checkpoint_state.get("cache")
+                        if cache is not None and event.startswith("data: "):
+                            payload = json.loads(event[6:])
+                            if payload.get("type") in ("error", "cancelled", "done", "assembling"):
+                                payload.update(speech_saved=cache.saved, speech_reused=cache.reused)
+                                from core import diagnostic_reports
+                                event = diagnostic_reports.carry_failure_identity(
+                                    event, f"data: {json.dumps(payload)}\n\n",
+                                )
+                        yield event
+        finally:
+            await _run_journal_io(_drop_resume_journal_if_withdrawn, job_id, lang_code)
 
     async def _render(task_id, voice_lease, stage_dir):
         total = len(req.segments)
+        from services.pronunciation import speech_text_preparer
+
+        def _prepare_segments():
+            prepare_text = speech_text_preparer()
+            return [
+                # Edge space is outside the take's fingerprint, so keep it
+                # away from the engine's duration estimate too.
+                prepare_text(segment.text.strip(), segment.target_lang or req.language,
+                             profile_id=segment.profile_id or None)
+                for segment in req.segments
+            ]
+
+        # One saved-row snapshot and one preparation per original input. Keys,
+        # timeout budgets, batches, retries and silence checks share these bytes.
+        spoken_texts = await asyncio.to_thread(_prepare_segments)
+        preview_render = uuid.uuid4().hex
+        if not planning:
+            try:
+                await asyncio.to_thread(prune_previews, os.path.dirname(dub_seg_path(job_id, "preview")))
+            except Exception as err:  # noqa: BLE001
+                logger.debug("speech preview pruning skipped: %s", type(err).__name__)
+
+        def _save_ready(sid, path, fresh):
+            with _dub_jobs_lock:
+                if task_manager.is_cancelled(task_id) or source_segments_revision(job) != admitted_rev:
+                    return None
+                job_dir = os.path.dirname(dub_seg_path(job_id, "preview"))
+                token = save_preview(job_dir, preview_render, str(sid), path)
+                if fresh:
+                    try:
+                        dub_clip_takes.record(job_dir, admitted_rev, lang_code, sid, preview_render, path)
+                    except (OSError, ValueError) as err:
+                        logger.warning("could not retain clip take: %s", type(err).__name__)
+                return token
+
+        async def _ready(index, sid, path, *, fresh=False):
+            # Independent, immutable files remain playable after failure/cancel;
+            # they do not claim that the assembled track has been published.
+            # Where hard links are unavailable the take is copied: off the loop.
+            try:
+                token = await asyncio.to_thread(_save_ready, sid, path, fresh)
+                if token is None:
+                    return None
+                return f"data: {json.dumps({'type': 'segment_ready', 'current': index + 1, 'total': total, 'segment': index, 'segment_id': str(sid), 'language_code': lang_code, 'preview_url': f'/dub/speech-preview/{job_id}/{preview_render}/{token}'})}\n\n"
+            except OSError as error:
+                logger.warning("could not save speech preview: %s", type(error).__name__)
+                return None
         all_segment_wavs = []
         sync_scores = []
 
@@ -731,12 +1030,40 @@ async def dub_generate(job_id: str, req: DubRequest):
         # on segments whose id is in that set; the others reuse their existing
         # `seg_i.wav` on disk and slot into the final mix unchanged.
         regen_only = set(req.regen_only or []) if req.regen_only is not None else None
+        forced_speech_ids = set(req.regen_only or [])
+        # Pronunciation is already applied to prepared text. Immutable model
+        # proof and resolved synthesis inputs account for output-affecting
+        # preferences without invalidating every voice for unrelated DB edits.
+        checkpoint_context = {"track_language": lang_code, "voice_match": req.voice_match}
+        checkpoints = SpeechCheckpoints(os.path.dirname(dub_seg_path(job_id, "checkpoint")),
+                                        engine_id, backend.sample_rate, checkpoint_context)
+        checkpoint_state["cache"] = checkpoints
+        if not planning:
+            try:
+                await asyncio.to_thread(checkpoints.prune)
+            except Exception as err:  # noqa: BLE001
+                logger.debug("speech checkpoint pruning skipped: %s", type(err).__name__)
+        # Fresh takes are checkpointed only after the single provenance mark
+        # at the persist point, so a reused checkpoint is never marked again.
+        # Keyed by segment id: the checkpoint path (model proof taken right
+        # after synthesis) and the takes that came from a checkpoint.
+        _fresh_takes: dict[str, object] = {}
+        _checkpoint_hits: set[str] = set()
+
         seg_ids = req.segment_ids or []
+        subtitle_only = bool(job.get("subtitle_only"))
         strategy = (req.timing_strategy or "concise").lower()
+        # Fixed SRT windows with pitch-preserving compression: always for the
+        # narration strategy; for SRT-only projects only once overflow rescue
+        # is opted in. Otherwise they keep the requested strategy and its
+        # blocking timing error, as before.
+        flexible_timing = uses_fixed_windows(req, subtitle_only=subtitle_only)
+        if flexible_timing and strategy != "narration":
+            strategy = "concise"
         # Voice-identity mode (see DubRequest.voice_match). The memo makes the
         # "consistent" pick once per speaker and hands the SAME reference to
         # every segment of that speaker for the whole run.
-        voice_match = (req.voice_match or "per_line").lower()
+        voice_match = "consistent" if strategy == "narration" else (req.voice_match or "per_line").lower()
         _consistent_ref_memo: dict = {}
         # Strategy-transition guard: concise, stretch_video and smart_fit all
         # re-mix *natural-rate* per-segment WAVs. If the previous run used
@@ -760,7 +1087,7 @@ async def dub_generate(job_id: str, req: DubRequest):
         if regen_only is not None:
             for index, segment in enumerate(req.segments):
                 sid = seg_ids[index] if index < len(seg_ids) else f"seg_{index}"
-                if sid in regen_only or not segment.text.strip():
+                if sid in regen_only or not spoken_texts[index].strip():
                     continue
                 cache = _seg_lang_path(sid)
                 if not os.path.exists(cache) and _legacy_seg_cache_ok(job, lang_code):
@@ -776,13 +1103,157 @@ async def dub_generate(job_id: str, req: DubRequest):
                     intact = False
                 if not intact:
                     regen_only.add(sid)
-        _validate_render_languages(backend, req, seg_ids, regen_only)
+        _validate_render_languages(backend, req, seg_ids, regen_only, spoken_texts,
+                                   min_spoken_s=0.0 if flexible_timing else None)
         # Manifest: stable segment id per current index. Per-segment WAVs are
         # named by stable id (dub_seg_path) so regen reuses the right audio after
         # reorder; index-keyed readers (preview/export) resolve via this manifest.
         # Published with the track; a render that never commits leaves the
         # job's manifest describing the audio it actually has.
         seg_order = [seg_ids[k] if k < len(seg_ids) else f"seg_{k}" for k in range(len(req.segments))]
+
+        # Crash-resume (#3924). Recovery copies of finished segments, reused by
+        # the next render of this job only when every synthesis input matches
+        # (see services/dub_resume.py). Not the shared cache: nothing here is
+        # published, fingerprinted or visible to previews. Any failure falls
+        # back to rendering normally. Fast previews and RVC renders (which
+        # rewrite the audio after synthesis) do not take part.
+        journal = None
+        if not req.preview and req.regen_only is None and not rvc_is_enabled():
+            try:
+                journal = await _run_journal_io(
+                    dub_resume.DubResumeJournal, _resume_journal_root(job_id, lang_code),
+                )
+                if not planning:
+                    await _run_journal_io(journal.prune, {str(sid) for sid in seg_order})
+            except Exception as err:  # noqa: BLE001
+                logger.info("dub resume unavailable, rendering normally: %s", type(err).__name__)
+                journal = None
+        # Existing interrupted-render evidence takes precedence. Never mask a
+        # corrupt journal entry with another private copy, or bypass explicit
+        # partial regeneration with provisional audio.
+        resume_active = os.path.isdir(_resume_journal_root(job_id, lang_code))
+        reuse_checkpoints = req.regen_only is None and not resume_active
+        _ref_hash_memo: dict = {}
+        _oom_degraded: set[str] = set()
+        _used_recovery = False
+
+        _model_fp_memo: list = []
+        _model_load_proof: list = []
+
+        def _model_folder_fingerprint():
+            """Checkpoint/file proof for engines with immutable load metadata.
+
+            A display name, engine ID or unacknowledged sidecar configuration
+            cannot prove which weights produced audio. Those render normally.
+            Recheck resident metadata even after memoizing the disk scan: a
+            model can first load while this render is synthesizing a segment.
+            """
+            try:
+                from core.model_fingerprint import tree_fingerprint
+
+                if engine_id not in ("omnivoice", "cosyvoice") or getattr(backend, "runs_out_of_process", False):
+                    return True, None, None
+                resident = getattr(backend, "_model", None)
+                loaded_checkpoint = (getattr(resident, "_voicestudio_proof_folder", None)
+                                     or getattr(resident, "_voicestudio_checkpoint", None))
+                if resident is not None and not loaded_checkpoint:
+                    return True, None, None
+                if not _model_fp_memo:
+                    if loaded_checkpoint:
+                        checkpoint = loaded_checkpoint
+                    elif engine_id == "omnivoice":
+                        from services.model_manager import resolve_omnivoice_checkpoint
+
+                        checkpoint = resolve_omnivoice_checkpoint()
+                    else:
+                        resolve_folder = getattr(backend, "_resolved_model_dir", None)
+                        checkpoint = resolve_folder() if callable(resolve_folder) else None
+                        if not checkpoint:
+                            raise ValueError("CosyVoice weights directory unavailable")
+                    folder = checkpoint if os.path.isabs(checkpoint) or os.path.isdir(checkpoint) else None
+                    if not folder:
+                        # A mutable Hub repo name does not identify its loaded
+                        # snapshot or tokenizer files across backend restarts.
+                        return True, None, None
+                    checkpoint = os.path.realpath(folder)
+                    if engine_id == "omnivoice" and not os.path.isdir(os.path.join(checkpoint, "audio_tokenizer")):
+                        return True, None, None
+                    fp = tree_fingerprint(checkpoint)
+                    files = fp[1] if len(fp) > 1 else None
+                    result = (True, repr(files) if isinstance(files, tuple) else None, checkpoint)
+                    _model_load_proof.append((checkpoint, fp))
+                    _model_fp_memo.append(result)
+                if resident is not None:
+                    checkpoint, fp = _model_load_proof[0]
+                    if os.path.realpath(loaded_checkpoint) != checkpoint or (
+                        getattr(resident, "_voicestudio_weights_fingerprint", None) != fp
+                    ):
+                        return True, None, None
+                return _model_fp_memo[0]
+            except Exception as err:  # noqa: BLE001
+                logger.debug("model folder fingerprint skipped: %s", type(err).__name__)
+                return True, None, None
+
+        def _resume_key_for(prepared: dict) -> str | None:
+            """Digest of everything that decides this segment's audio, or None."""
+            has_folder, folder_fp, checkpoint = _model_folder_fingerprint()
+            if has_folder and folder_fp is None:
+                return None
+            ref_audio = prepared.get("ref_audio")
+            ref_hash = dub_resume.hash_reference_file(ref_audio, _ref_hash_memo)
+            if ref_audio and ref_hash is None:
+                return None
+            identity = getattr(backend, "model_identity", None)
+            return dub_resume.build_key({
+                "engine": engine_id,
+                "backend": type(backend).__qualname__,
+                "model_identity": identity() if callable(identity) else None,
+                "checkpoint": checkpoint,
+                "sample_rate": backend.sample_rate,
+                "own_mastering": bool(getattr(backend, "applies_own_mastering", False)),
+                "track_lang": lang_code,
+                "voice_match": voice_match,
+                "ref_sha256": ref_hash,
+                # The saved audio carries (or lacks) the provenance mark and
+                # the mastering/effect chain it was rendered with (#1169).
+                "watermark": bool(will_mark()),
+                "mastering": [
+                    MASTERING_CHAIN,
+                    get_effect_chain(prepared.get("effect_preset") or "broadcast"),
+                ],
+                "model_folder": folder_fp,
+                **{
+                    field: prepared.get(field)
+                    for field in (
+                        "text", "language", "ref_text", "instruct", "duration",
+                        "num_step", "guidance_scale", "speed", "denoise",
+                        "postprocess_output", "effect_preset", "seed",
+                    )
+                },
+            })
+
+        async def _recovery_key(prepared, sid):
+            # A complete natural take can be remixed into a strict slot. A
+            # duration-constrained take cannot stand in for natural speech.
+            if journal is not None and prepared.get("duration") is not None:
+                natural = dict(prepared, duration=None)
+                natural_key = await _run_journal_io(_resume_key_for, natural)
+                if natural_key and await _run_journal_io(journal.has, sid, natural_key):
+                    return natural_key
+            return await _run_journal_io(_resume_key_for, prepared)
+
+        # Both recovery mechanisms require upstream's immutable model proof.
+        # An unidentifiable model renders normally, without trusting old speech.
+        checkpoints.key_proof = _resume_key_for
+
+        def _recovered_intact(path: str) -> bool:
+            info = audio_info(path)
+            return (
+                info.sample_rate == backend.sample_rate
+                and info.num_frames > 0
+                and _cached_payload_intact(path, info)
+            )
 
         # Only metadata (fingerprints, step counts) waits for the post-loop
         # persist; segment audio goes to disk as soon as it is rendered and
@@ -837,7 +1308,7 @@ async def dub_generate(job_id: str, req: DubRequest):
                     logger.debug("direction parse skipped for %s: %s", current_id, error)
             return {
                 "seg_id": current_id,
-                "text": segment.text,
+                "text": spoken_texts[index],
                 "language": language,
                 "instruct": instruct,
                 "duration": duration if strategy == "strict_slot" else None,
@@ -847,6 +1318,19 @@ async def dub_generate(job_id: str, req: DubRequest):
                 "profile_id": profile_id,
                 "effect_preset": getattr(segment, "effect_preset", None) or "broadcast",
             }
+
+        def _fingerprint_for_segment(index, segment, num_step):
+            return segment_fingerprint({
+                "text": spoken_texts[index],
+                "target_lang": segment.target_lang,
+                "profile_id": segment.profile_id,
+                "instruct": segment.instruct or req.instruct,
+                "speed": segment.speed if segment.speed is not None else req.speed,
+                "direction": segment.direction,
+                "effect_preset": segment.effect_preset,
+                "num_step": num_step,
+                "guidance_scale": req.guidance_scale,
+            }, track_lang=lang_code, voice_match=voice_match)
 
         for i, seg in enumerate(req.segments):
             seg_id = seg_ids[i] if i < len(seg_ids) else f"seg_{i}"
@@ -859,7 +1343,10 @@ async def dub_generate(job_id: str, req: DubRequest):
             yield f"data: {json.dumps({'type': 'progress', 'current': i, 'total': total, 'text': seg.text[:50]})}\n\n"
 
             seg_duration = seg.end - seg.start
-            if seg_duration <= 0.05 or not seg.text.strip():
+            if (seg_duration <= MIN_SPOKEN_SEGMENT_S and not flexible_timing) or not spoken_texts[i].strip():
+                if planning:
+                    yield f"data: {json.dumps({'type': 'plan_segment', 'segment_id': str(seg_id), 'action': 'silence'})}\n\n"
+                    continue
                 silence = torch.zeros(
                     (1, max(0, int(seg_duration * backend.sample_rate)))
                 )
@@ -872,6 +1359,20 @@ async def dub_generate(job_id: str, req: DubRequest):
                         f"mix_{seg_id}",
                     )
                 )
+                if seg_duration > MIN_SPOKEN_SEGMENT_S and seg.text.strip() and not spoken_texts[i].strip():
+                    # An explicit deletion replaces any older spoken cache at
+                    # the same guarded publication boundary as generated audio.
+                    try:
+                        staged = _staged_seg_path(seg_id)
+                        atomic_save_wav(staged, silence, backend.sample_rate)
+                        _staged[seg_id] = (staged, _seg_lang_path(seg_id))
+                        step = 8 if req.preview else _job_num_step
+                        _pending_seg_writes.append((
+                            i, backend.sample_rate, seg_id, _fingerprint_for_segment(i, seg, step), step,
+                        ))
+                        _natural_dur_records[str(seg_id)] = {"chars": 0, "dur": 0.0}
+                    except Exception as error:
+                        logger.warning("could not stage intentional silence for %s: %s", log_safe(seg_id), type(error).__name__)
                 try:
                     del silence
                 except Exception:  # noqa: BLE001
@@ -897,6 +1398,21 @@ async def dub_generate(job_id: str, req: DubRequest):
                             seg_wav_path = _legacy
                             break
                 if os.path.exists(seg_wav_path):
+                    if planning:
+                        # Generation refuses a spoken row whose saved take is
+                        # silent (dub_speech_missing); report it the same way.
+                        def _silent_take(path=seg_wav_path):
+                            from services.audio_io import load_audio
+                            try:
+                                return _speech_unusable(load_audio(path)[0])
+                            except Exception:  # noqa: BLE001
+                                return True
+                        unusable = bool(spoken_texts[i].strip()) and await asyncio.to_thread(_silent_take)
+                        row = {'type': 'plan_segment', 'segment_id': str(seg_id), 'action': 'reuse'}
+                        if unusable:
+                            row.update(issue='dub_speech_missing', segment=i)
+                        yield f"data: {json.dumps(row)}\n\n"
+                        continue
                     _t_reuse = time.perf_counter()
                     try:
                         from services.audio_io import load_audio
@@ -919,6 +1435,10 @@ async def dub_generate(job_id: str, req: DubRequest):
                                     round(info.num_frames / info.sample_rate / max(seg_duration, 0.01), 3)
                                 )
                                 _t_cache += time.perf_counter() - _t_reuse
+                                checkpoints.reused += 1
+                                ready = await _ready(i, seg_id, seg_wav_path)
+                                if ready:
+                                    yield ready
                                 continue
                         cached, cached_sr = load_audio(seg_wav_path)
                         if cached_sr != backend.sample_rate:
@@ -938,6 +1458,10 @@ async def dub_generate(job_id: str, req: DubRequest):
                         _release_audio_tensors()
                         sync_scores.append(ratio)
                         _t_cache += time.perf_counter() - _t_reuse
+                        checkpoints.reused += 1
+                        ready = await _ready(i, seg_id, all_segment_wavs[-1][2])
+                        if ready:
+                            yield ready
                         continue
                     except Exception as err:  # noqa: BLE001
                         logger.warning("cached speech for %s unreadable: %s", seg_id, err)
@@ -946,12 +1470,8 @@ async def dub_generate(job_id: str, req: DubRequest):
 
             def _gen(text, lang, instruct_str, dur_s, nstep, cfg, spd, profile_id, effect_preset,
                      *, prepare_only=False, current_seg_id=None):
-                # Normalize once at the segment's text→engine choke point
-                # (covers the OOM-retry generate below too, which reuses this
-                # closure's `text`). Pref-gated, idempotent, never raises.
-                from services.text_normalization import normalize_for_tts
-                text = normalize_for_tts(text, lang)
-
+                # Callers pass this render's once-prepared speech, including
+                # native-batch preparation and OOM retries.
                 effective_seg_id = seg_id if current_seg_id is None else current_seg_id
                 ref_audio = None
                 ref_text = None
@@ -1072,7 +1592,10 @@ async def dub_generate(job_id: str, req: DubRequest):
                             ref_audio = contained_join(VOICES_DIR, row["locked_audio_path"])
                             ref_text = stored_reference_transcript(row)
                             used_seed = row["seed"]
-                        elif row["instruct"] and not row["is_locked"]:
+                        elif row["instruct"] and not row["is_locked"] and not row["ref_audio_path"]:
+                            # Only legacy instruction-only voices have no
+                            # sample. A clone or rendered design keeps its
+                            # saved reference even when it has style tags.
                             used_seed = row["seed"] 
                         else:
                             ref_audio = contained_join(VOICES_DIR, row["ref_audio_path"])
@@ -1095,8 +1618,7 @@ async def dub_generate(job_id: str, req: DubRequest):
                     ref_audio, job_id=job_id, seg_id=effective_seg_id, where="dub render",
                 ))
 
-                if prepare_only:
-                    return {
+                prepared = {
                         "text": text,
                         "language": lang if lang != "Auto" else None,
                         "ref_audio": ref_audio,
@@ -1112,6 +1634,18 @@ async def dub_generate(job_id: str, req: DubRequest):
                         "effect_preset": effect_preset or "broadcast",
                         "seed": used_seed,
                     }
+                if prepare_only:
+                    return prepared
+                if reuse_checkpoints and str(effective_seg_id) not in forced_speech_ids:
+                    recovered = checkpoints.read(prepared)
+                    if recovered is not None:
+                        _checkpoint_hits.add(str(effective_seg_id))
+                        return recovered
+
+                def keep(audio):
+                    # Checkpointed once marked, at the persist point below.
+                    _fresh_takes[str(effective_seg_id)] = (bool(will_mark()), checkpoints.path_for(prepared))
+                    return audio
 
                 try:
                     # The profile's seed reaches engines that take one, so
@@ -1130,7 +1664,7 @@ async def dub_generate(job_id: str, req: DubRequest):
                     # Apply per-segment DSP effect preset (default: broadcast)
                     seg_effect_preset = effect_preset or "broadcast"
                     if seg_effect_preset == "raw":
-                        return audio_out
+                        return keep(audio_out)
 
                     mastered_audio = audio_out
                     if not getattr(backend, "applies_own_mastering", False):
@@ -1142,15 +1676,20 @@ async def dub_generate(job_id: str, req: DubRequest):
                             sample_rate=sr,
                             chain=effect_chain,
                         )
-                    return normalize_audio(mastered_audio, target_dBFS=-2.0)
+                    return keep(normalize_audio(mastered_audio, target_dBFS=-2.0))
                 except Exception as e:
                     if not _prepare_oom_retry(e):
                         raise
 
                     retry_steps = min(nstep, 8)
+                    # Rendered below its keyed step count: never kept for resume.
+                    _oom_degraded.add(str(effective_seg_id))
+                    prepared["num_step"] = retry_steps
+                    # The step count arrives in the request body: log it
+                    # through the CR/LF-safe renderer (py/log-injection).
                     logger.warning(
-                        "OOM on segment (nstep=%d), retrying with %d steps after cache flush",
-                        nstep, retry_steps,
+                        "OOM on segment (nstep=%s), retrying with %s steps after cache flush",
+                        log_safe(nstep), log_safe(retry_steps),
                     )
                     try:
                         # An OOM retry on a single-use ref pays the reference
@@ -1171,7 +1710,7 @@ async def dub_generate(job_id: str, req: DubRequest):
 
                         seg_effect_preset = effect_preset or "broadcast"
                         if seg_effect_preset == "raw":
-                            return audio_out
+                            return keep(audio_out)
 
                         mastered_audio = audio_out
                         if not getattr(backend, "applies_own_mastering", False):
@@ -1183,7 +1722,7 @@ async def dub_generate(job_id: str, req: DubRequest):
                                 sample_rate=sr,
                                 chain=effect_chain,
                             )
-                        return normalize_audio(mastered_audio, target_dBFS=-2.0)
+                        return keep(normalize_audio(mastered_audio, target_dBFS=-2.0))
                     except Exception as retry_err:
                         raise RuntimeError(
                             f"Ran out of GPU memory generating this segment. "
@@ -1192,6 +1731,32 @@ async def dub_generate(job_id: str, req: DubRequest):
                             f"or switch to CPU in Settings. "
                             f"Underlying error: {retry_err}"
                         ) from retry_err
+
+            if planning:
+                args = _segment_generation_args(i, seg)
+                prepared = _gen(args["text"], args["language"], args["instruct"],
+                                args["duration"], args["num_step"], args["guidance_scale"],
+                                args["speed"], args["profile_id"], args["effect_preset"],
+                                prepare_only=True)
+                # Verifying a take reads and hashes the whole WAV: off the loop.
+                recovered = (await _run_journal_io(checkpoints.read, prepared)
+                             if reuse_checkpoints and str(seg_id) not in forced_speech_ids else None)
+                action = "reuse" if recovered is not None else "synthesize"
+                del recovered
+                if action == "synthesize" and journal is not None:
+                    key = await _recovery_key(prepared, seg_id)
+                    if key:
+                        candidate = await _run_journal_io(lambda: journal.recover(
+                            str(seg_id), key, backend.sample_rate, _recovered_intact,
+                            discard_invalid=False,
+                        ))
+                        if candidate is not None:
+                            action = "reuse"
+                yield f"data: {json.dumps({'type': 'plan_segment', 'segment_id': str(seg_id), 'action': action})}\n\n"
+                # Long projects stay responsive while scanning saved audio.
+                if i % 16 == 0:
+                    await asyncio.sleep(0)
+                continue
 
             async def _prefetch_native_batch(first_index: int) -> None:
                 """Render one bounded batch and retain only its small output window."""
@@ -1208,8 +1773,8 @@ async def dub_generate(job_id: str, req: DubRequest):
                     )
                     if (
                         candidate_index in _batched_audio
-                        or candidate.end - candidate.start <= 0.05
-                        or not candidate.text.strip()
+                        or (candidate.end - candidate.start <= MIN_SPOKEN_SEGMENT_S and not flexible_timing)
+                        or not spoken_texts[candidate_index].strip()
                         or (
                             regen_only is not None
                             and candidate_id not in regen_only
@@ -1235,6 +1800,26 @@ async def dub_generate(job_id: str, req: DubRequest):
                         if candidate_index == first_index:
                             raise
                         break
+                    if reuse_checkpoints and str(candidate_id) not in forced_speech_ids:
+                        # A saved take is not batched; its own row reads it
+                        # when consumed, so prefetch never holds decoded hits.
+                        if await _run_journal_io(checkpoints.has, prepared):
+                            # Its own row reads the take; scanning ahead from
+                            # every hit would make long reused runs quadratic.
+                            if candidate_index == first_index:
+                                return
+                            continue
+                    # A finished segment recovered from an earlier run is not
+                    # re-rendered; the main loop reuses it.
+                    if journal is not None:
+                        try:
+                            recoverable_key = await _run_journal_io(_resume_key_for, prepared)
+                            if recoverable_key and await _run_journal_io(journal.has, candidate_id, recoverable_key):
+                                if candidate_index == first_index:
+                                    return
+                                continue
+                        except Exception as err:  # noqa: BLE001
+                            logger.debug("dub resume lookup skipped: %s", type(err).__name__)
                     # Fixed-seed profiles deliberately keep their established
                     # one-row deterministic RNG contract.
                     if prepared["seed"] is not None:
@@ -1280,7 +1865,8 @@ async def dub_generate(job_id: str, req: DubRequest):
                             f"{len(prepared_rows)} segments"
                         )
                     rendered = []
-                    for output, prepared in zip(outputs, prepared_rows):
+                    for (row_index, _), output, prepared in zip(batch, outputs, prepared_rows):
+                        _fresh_takes[str(seg_order[row_index])] = (bool(will_mark()), checkpoints.path_for(prepared))
                         preset = prepared["effect_preset"]
                         if preset == "raw":
                             rendered.append(output)
@@ -1355,7 +1941,7 @@ async def dub_generate(job_id: str, req: DubRequest):
                         # the director asked for without the chipmunk side-
                         # effect that overshooting the slot would otherwise
                         # cause.
-                        if (req.timing_strategy or "concise") == "strict_slot":
+                        if strategy == "strict_slot":
                             seg_speed = (seg_speed or 1.0) * bias
                 except Exception as e:
                     logger.debug("direction parse skipped for %s: %s", getattr(seg, 'id', '?'), e)
@@ -1384,19 +1970,60 @@ async def dub_generate(job_id: str, req: DubRequest):
                 # Budget from the shared length-scaled helper (#1190): a long
                 # dub segment used to die on the flat 300s even after v0.3.22.
                 from services.model_manager import generate_timeout_s
-                if i not in _batched_audio:
+
+                # Reuse this segment from an interrupted earlier render of the
+                # job when (and only when) every synthesis input is identical
+                # and the recovered audio verifies. Anything else, including
+                # any error here, renders it normally.
+                _resume_key = None
+                _recovered_wav = None
+                _recovered_audio = None
+                if journal is not None:
+                    try:
+                        _rargs = _segment_generation_args(i, seg)
+                        _prepared = _gen(
+                            _rargs["text"], _rargs["language"], _rargs["instruct"],
+                            _rargs["duration"], _rargs["num_step"], _rargs["guidance_scale"],
+                            _rargs["speed"], _rargs["profile_id"], _rargs["effect_preset"],
+                            prepare_only=True, current_seg_id=_rargs["seg_id"],
+                        )
+                        _resume_key = await _recovery_key(_prepared, seg_id)
+                        if _resume_key:
+                            _recovered_wav = await _run_journal_io(
+                                journal.recover_into, seg_id, _resume_key, backend.sample_rate,
+                                _recovered_intact, _staged_seg_path(seg_id),
+                            )
+                        if _recovered_wav:
+                            from services.audio_io import load_audio
+
+                            _recovered_audio, _rsr = await _run_journal_io(load_audio, _recovered_wav)
+                            if _rsr != backend.sample_rate or _speech_unusable(_recovered_audio):
+                                raise ValueError("recovered audio is empty or at another sample rate")
+                    except Exception as err:  # noqa: BLE001
+                        logger.info("dub resume: rendering %s normally: %s", log_safe(seg_id), type(err).__name__)
+                        if _recovered_wav:
+                            await _run_journal_io(journal.drop, seg_id)
+                        _recovered_wav = None
+                        _recovered_audio = None
+
+                if _recovered_audio is None and i not in _batched_audio:
                     await _prefetch_native_batch(i)
-                if i in _batched_audio:
+                if _recovered_audio is not None:
+                    audio_tensor = _recovered_audio
+                    _recovered_audio = None
+                    _used_recovery = True
+                    checkpoints.reused += 1
+                elif i in _batched_audio:
                     audio_tensor = _batched_audio.pop(i)
                 else:
                     # A busy engine (a native stream holds it) waits inside the
                     # segment's budget instead of ending the dub; past it the
                     # busy error fails the job, never a silent gap.
-                    _seg_budget = generate_timeout_s(seg.text, engine=backend)
+                    _seg_budget = generate_timeout_s(spoken_texts[i], engine=backend)
                     audio_tensor = await await_free_engine(
                         lambda: run_on_gpu_pool_guarded(
                             lambda: _gen(
-                                seg.text, seg_lang, seg_instruct, _dur_for_tts,
+                                spoken_texts[i], seg_lang, seg_instruct, _dur_for_tts,
                                 _num_step, req.guidance_scale, seg_speed, seg_profile, seg_effect_preset,
                             ),
                             what="Dub generate",
@@ -1432,36 +2059,38 @@ async def dub_generate(job_id: str, req: DubRequest):
                 # Duration-planner calibration sample: this text length spoke
                 # for this long at natural rate. Keyed by stable seg id and
                 # merged into the per-language job map after the loop.
-                if seg.text.strip() and generated_dur > 0:
+                if spoken_texts[i].strip() and generated_dur > 0:
                     _natural_dur_records[str(seg_id)] = {
-                        "chars": len(seg.text.strip()),
+                        "chars": len(spoken_texts[i].strip()),
                         "dur": round(generated_dur, 4),
                     }
 
                 # Build the fingerprint now (cheap) but defer the disk write
                 # and job flush to the batch-write phase after the GPU loop.
                 _seg_fp = None
+                actual_steps = min(_num_step, 8) if str(seg_id) in _oom_degraded else _num_step
                 try:
                     # track_lang scopes the hash to THIS track (P1.3); the
                     # client-side recompute (/tools/incremental) sends the
                     # same code, so parity (#281 class) holds per language.
-                    _seg_fp = segment_fingerprint({
-                        "text": seg.text,
-                        "target_lang": getattr(seg, "target_lang", None),
-                        "profile_id": getattr(seg, "profile_id", None),
-                        "instruct": getattr(seg, "instruct", None),
-                        "speed": getattr(seg, "speed", None),
-                        "direction": getattr(seg, "direction", None),
-                        "effect_preset": getattr(seg, "effect_preset", None),
-                    }, track_lang=lang_code, voice_match=voice_match)
+                    _seg_fp = _fingerprint_for_segment(i, seg, actual_steps)
                 except Exception as e:
                     logger.debug("seg fingerprint skipped for %s: %s", seg_id, e)
 
-                _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, _num_step))
+                _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, actual_steps))
 
                 # RVC needs the WAV on disk, so write it immediately only
                 # when RVC is active (uncommon path).
-                if rvc_is_enabled():
+                _rvc_converted = False
+                _rvc_on = rvc_is_enabled()
+                _from_checkpoint = str(seg_id) in _checkpoint_hits
+                _checkpoint_hits.discard(str(seg_id))
+                if _from_checkpoint:
+                    # Saved takes are keyed by the same model proof as the
+                    # journal, so they share its mixed-weights guard below.
+                    _used_recovery = True
+                _fresh_checkpoint = _fresh_takes.pop(str(seg_id), None)
+                if _rvc_on:
                     seg_wav_path = _staged_seg_path(seg_id)
                     atomic_save_wav(seg_wav_path, audio_tensor, backend.sample_rate)
                     try:
@@ -1470,6 +2099,7 @@ async def dub_generate(job_id: str, req: DubRequest):
                         rvc_wav, rvc_sr = load_audio(seg_wav_path)
                         if rvc_sr == backend.sample_rate:
                             audio_tensor = rvc_wav
+                            _rvc_converted = True
 
                     except Exception as e:
                         yield f"data: {json.dumps({'type': 'warning', 'segment': i, 'message': f'RVC skipped: {str(e)[:120]}'})}\n\n"
@@ -1479,23 +2109,83 @@ async def dub_generate(job_id: str, req: DubRequest):
                 # downloadable segment and the assembly input, so the final
                 # track inherits the mark. Cached reuse is already marked and
                 # silence has nothing to mark, so nothing else marks again.
-                audio_tensor = mark_synthetic(audio_tensor, backend.sample_rate,
-                                              context="dub_generate.segment")
+                # Recovered audio and private checkpoints were marked when
+                # first rendered; only a waveform RVC replaced needs a mark.
+                _unmarked = audio_tensor
+                if (_recovered_wav is None and not _from_checkpoint) or _rvc_converted:
+                    audio_tensor = await mark_synthetic_async(
+                        audio_tensor, backend.sample_rate, context="dub_generate.segment"
+                    )
+                # Checkpoints hold marked TTS output. An RVC waveform is never
+                # kept: reusing it would convert the voice a second time. The
+                # identity records whether marking was on; when the mark was
+                # skipped anyway (preference changed mid-render, pool draining)
+                # or applied unexpectedly, the take is used but never kept, so
+                # a later render cannot reuse it under the wrong provenance.
+                _was_marked = audio_tensor is not _unmarked
+                if (_fresh_checkpoint is not None and not _rvc_on
+                        and _fresh_checkpoint[0] != _was_marked):
+                    logger.info("speech checkpoint skipped for %s: provenance mark state changed",
+                                log_safe(seg_id))
+                elif _fresh_checkpoint is not None and not _rvc_on:
+                    try:
+                        await _run_journal_io(checkpoints.write_at, _fresh_checkpoint[1], audio_tensor)
+                    except Exception as err:  # noqa: BLE001
+                        # A cache failure never discards usable speech.
+                        logger.warning("speech checkpoint skipped for %s: %s", log_safe(seg_id), type(err).__name__)
+
+                if _used_recovery:
+                    _, _validated_model_fp, _ = await _run_journal_io(_model_folder_fingerprint)
+                    if _validated_model_fp is None:
+                        # A cold model can load after earlier segments were
+                        # recovered. Never publish those alongside audio from
+                        # different weights; a retry renders the new artifact.
+                        raise RuntimeError("Model artifact changed during dub recovery")
+                if journal is not None and _resume_key:
+                    _validated_key = await _run_journal_io(_resume_key_for, _prepared)
+                    if _validated_key != _resume_key:
+                        _resume_key = None
 
                 seg_wav_path = _staged_seg_path(seg_id)
                 try:
-                    atomic_save_wav(seg_wav_path, audio_tensor, backend.sample_rate)
+                    if _recovered_wav is None:
+                        atomic_save_wav(seg_wav_path, audio_tensor, backend.sample_rate)
                     _staged[seg_id] = (seg_wav_path, _seg_lang_path(seg_id))
+                    if (
+                        journal is not None
+                        and _recovered_wav is None
+                        and _resume_key
+                        and str(seg_id) not in _oom_degraded
+                    ):
+                        await _run_journal_io(
+                            journal.record, seg_id, _resume_key, seg_wav_path, backend.sample_rate,
+                        )
                     all_segment_wavs.append(
                         (seg.start, seg.end, seg_wav_path, backend.sample_rate)
                     )
                 except Exception as write_err:  # noqa: BLE001
                     # Nothing is registered for publication; the render goes on
                     # with a scratch copy so one failed write cannot abort it.
-                    logger.warning("could not stage speech for %s: %s", seg_id, write_err)
+                    logger.warning("could not stage speech for %s: %s", log_safe(seg_id), type(write_err).__name__)
                     all_segment_wavs.append(
                         _store_mix_wav(seg.start, seg.end, audio_tensor, backend.sample_rate, f"mix_{seg_id}")
                     )
+                ready = await _ready(i, seg_id, all_segment_wavs[-1][2], fresh=(_recovered_wav is None and not _from_checkpoint) or _rvc_converted)
+                if ready:
+                    yield ready
+                # Check natural speech immediately, before synthesizing the rest
+                # of a long video. The valid take is already checkpointed.
+                if strategy == "concise" and not flexible_timing and not req.auto_fit_overflow:
+                    effective_end = seg.end + max(0.0, float(req.overflow_budget_s or 0.0))
+                    if i + 1 < total:
+                        gap = req.segments[i + 1].start - seg.end
+                        if gap > GAP_OVERFLOW_BUFFER_S:
+                            effective_end += min(gap - GAP_OVERFLOW_BUFFER_S, GAP_OVERFLOW_MAX_S)
+                    spoken = trim_speech_padding(audio_tensor, backend.sample_rate)
+                    room_samples = int(max(0, effective_end - seg.start) * backend.sample_rate)
+                    if spoken.shape[-1] > room_samples:
+                        yield _timing_overflow(i, seg_id, 'The speech does not fit its time slot. Shorten the text or adjust the timing.', spoken.shape[-1], room_samples, backend.sample_rate)
+                        return
                 try:
                     del audio_tensor
                 except Exception:  # noqa: BLE001
@@ -1514,14 +2204,30 @@ async def dub_generate(job_id: str, req: DubRequest):
                 # classes using VoiceStudio-owned constants only.
                 from core.public_errors import stream_generation_failure
 
+                from core import diagnostic_reports
+                from core.failure import licence_required_detail
+                licence = licence_required_detail(e)
+                reported = False
+                if licence is None and not task_manager.is_cancelled(task_id):
+                    reported = diagnostic_reports.capture_failure("dub", error=e)
                 error_detail = stream_generation_failure(e)["detail"]
                 logger.exception("Dub generation failed for segment %s", seg_id)
-                yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_id, 'error': error_detail})}\n\n"
+                error_frame = {'type': 'error', 'segment': i, 'segment_id': seg_id, 'error': error_detail}
+                if licence is not None:
+                    # Keep the expected refusal distinguishable after its
+                    # exception has become a persisted task-stream frame.
+                    error_frame['error_code'] = licence['code']
+                yield diagnostic_reports.preserve_failure_identity(
+                    f"data: {json.dumps(error_frame)}\n\n",
+                    e, reported=reported,
+                )
                 return
 
+        if planning:
+            return
         _t_loop_end = time.perf_counter()
 
-        yield f"data: {json.dumps({'type': 'assembling'})}\n\n"
+        yield f"data: {json.dumps({'type': 'assembling', 'speech_saved': checkpoints.saved, 'speech_reused': checkpoints.reused})}\n\n"
 
         # ── Batch metadata phase ──
         # Per-segment WAVs were staged during the loop to keep RAM bounded and
@@ -1556,7 +2262,17 @@ async def dub_generate(job_id: str, req: DubRequest):
         fit_plan = None  # smart_fit only — services.fit_planner.FitPlan
         orig_total_dur = float(job.get("duration") or 0.0)
 
-        if strategy == "stretch_video":
+        subtitle_layout = []
+        if flexible_timing:
+            from services.subtitle_audio import bounded_audio_layout
+            # Validate windows before allocating the mix. Durations are measured
+            # after trimming speech padding in the mix loop, never from raw WAV sizes.
+            subtitle_layout, total_duration = bounded_audio_layout(
+                [(e[0], e[1]) for e in all_segment_wavs], [0.0] * len(all_segment_wavs), orig_total_dur,
+            )
+            import math
+            total_samples = int(math.ceil(total_duration * sr))
+        elif strategy == "stretch_video":
             cursor = 0.0
             # Pull each slot's sample count first, then lay the slots end to end.
             counts = [_entry_num_samples(e) for e in all_segment_wavs]
@@ -1620,14 +2336,21 @@ async def dub_generate(job_id: str, req: DubRequest):
             fit_plan = plan_fit(plan_segments, natural_durations, orig_total_dur, fit_params)
             total_samples = int(fit_plan.total_duration * sr)
         else:
-            total_samples = int(orig_total_dur * sr)
+            timeline = orig_total_dur
+            if timeline <= 0:
+                # No recorded duration: never publish an empty track. Speech
+                # may use the per-job slip budget after the last cue.
+                timeline = max((float(e[1]) for e in all_segment_wavs), default=0.0) + max(
+                    0.0, float(req.overflow_budget_s or 0.0))
+            total_samples = int(timeline * sr)
 
         # smart_fit: cue times for the fitted timeline, computed from the
         # ACTUAL stretched/trimmed sample positions in the mix loop below —
         # not from the plan — so subtitles land exactly on the audio.
         fitted_cues: list[dict] = []
+        playback_cues: dict[str, dict[str, float]] = {}
 
-        track_path = os.path.join(DUB_DIR, job_id, f"dubbed_{lang_code}.wav")
+        track_path = _track_path(job_id, lang_code)
         import gc
 
         import numpy as np
@@ -1660,12 +2383,12 @@ async def dub_generate(job_id: str, req: DubRequest):
                     wav = _load_entry_wav((start, end, wav_path, sr), sr)
                 except Exception as err:  # noqa: BLE001
                     logger.error("could not read speech for segment %s: %s", i, err)
-                    yield f"data: {json.dumps({'type': 'error', 'segment': i, 'error_code': 'dub_speech_missing', 'error': 'A speech segment could not be read. Regenerate it and try again.'})}\n\n"
+                    yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_order[i], 'error_code': 'dub_speech_missing', 'error': 'A speech segment could not be read. Regenerate it and try again.'})}\n\n"
                     return
 
-                if seg_req is not None and seg_req.text.strip():
+                if seg_req is not None and spoken_texts[i].strip():
                     if _speech_unusable(wav):
-                        yield f"data: {json.dumps({'type': 'error', 'segment': i, 'error_code': 'dub_speech_missing', 'error': 'A speech segment is empty or silent. Regenerate it and try again.'})}\n\n"
+                        yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_order[i], 'error_code': 'dub_speech_missing', 'error': 'A speech segment is empty or silent. Regenerate it and try again.'})}\n\n"
                         return
                     wav = trim_speech_padding(wav, sr)
 
@@ -1676,7 +2399,26 @@ async def dub_generate(job_id: str, req: DubRequest):
                 natural_dur = wl / sr if wl else 0.0
                 orig_dur = max(0, end - start)
 
-                if strategy == "stretch_video":
+                if flexible_timing:
+                    # Every block owns its original SRT window. Speed fitting
+                    # cannot borrow the following gap or move the next onset.
+                    place_at = start
+                    slot_samples = max(1, int(end * sr) - int(start * sr))
+                    target_samples = min(wl, slot_samples)
+                    rate = wl / target_samples if target_samples else 1.0
+                    if wl > slot_samples:
+                        adjusted = await _pitch_preserving_stretch(adjusted, slot_samples, sr)
+                        wl = int(adjusted.shape[-1])
+                    if wl > slot_samples:
+                        yield _timing_overflow(i, seg_order[i], 'Audio fitting exceeded its subtitle window. Regenerate only this block.', wl, slot_samples, sr)
+                        return
+                    speech_end = place_at + wl / sr
+                    fit_status.append({"status": "fits", "overflow_s": 0.0,
+                                       "audio_rate": round(rate, 6), "auto_adjusted": rate > 1.0,
+                                       "placed_start": round(place_at, 4), "placed_end": round(speech_end, 4),
+                                       "drift_s": 0.0, "timing_version": 2,
+                                       "window_start": start, "window_end": end})
+                elif strategy == "stretch_video":
                     place_at, _ = new_layout[i]
                     fit_status.append({
                         "status": "video_stretched",
@@ -1685,25 +2427,35 @@ async def dub_generate(job_id: str, req: DubRequest):
                 elif strategy == "smart_fit":
                     planned = fit_plan.segments[i]
                     place_at = planned.new_start
-                    if abs(planned.audio_rate - 1.0) > 1e-6 and wl > 0:
-                        target = max(1, round(wl / planned.audio_rate))
-                        try:
-                            adjusted = await _pitch_preserving_stretch(adjusted, target, sr)
-                        except Exception as err:  # noqa: BLE001
-                            logger.warning("pitch-preserving stretch failed (%s); using linear resize", err)
-                            adjusted = _linear_resize(adjusted, target)
-                        wl = adjusted.shape[-1]
                     planned_slot = int(max(0, planned.new_end - planned.new_start) * sr)
+                    target = max(1, round(wl / planned.audio_rate)) if wl else 0
+                    auto_adjusted = bool(req.auto_fit_overflow and planned_slot > 0 and target > planned_slot + int(sr * 0.02))
+                    if auto_adjusted:
+                        target = planned_slot
+                    actual_rate = wl / target if target else 1.0
+                    if target > 0 and target != wl:
+                        if auto_adjusted:
+                            # Fit once from the full take; never resample twice
+                            # or discard its tail to rescue a timing overflow.
+                            adjusted = await _pitch_preserving_stretch(adjusted, target, sr)
+                        else:
+                            try:
+                                adjusted = await _pitch_preserving_stretch(adjusted, target, sr)
+                            except Exception as err:  # noqa: BLE001
+                                logger.warning("pitch-preserving stretch failed (%s); using linear resize", err)
+                                adjusted = _linear_resize(adjusted, target)
+                        wl = adjusted.shape[-1]
                     if planned_slot > 0 and wl > planned_slot + int(sr * 0.02):
-                        yield f"data: {json.dumps({'type': 'error', 'segment': i, 'error_code': 'dub_timing_overflow', 'error': 'The speech is longer than the fitting limits allow. Shorten the translation or relax the caps.'})}\n\n"
+                        yield _timing_overflow(i, seg_order[i], 'The speech is longer than the fitting limits allow. Shorten the translation or relax the caps.', wl, planned_slot, sr)
                         return
                     extras = (
-                        ("audio_rate", planned.audio_rate, abs(planned.audio_rate - 1.0) > 1e-6),
+                        ("audio_rate", actual_rate, abs(actual_rate - 1.0) > 1e-6),
                         ("video_ratio", planned.video_ratio, planned.video_ratio > 1.0 + 1e-6),
                         ("overflow_s", planned.overflow_s, planned.overflow_s > 0),
                     )
                     fit_status.append(
-                        {"status": planned.status,
+                        {"status": "fits" if auto_adjusted else planned.status,
+                         "auto_adjusted": auto_adjusted,
                          **{key: round(val, 3) for key, val, wanted in extras if wanted}}
                     )
                     fitted_cues.append({
@@ -1719,11 +2471,36 @@ async def dub_generate(job_id: str, req: DubRequest):
                         if gap > GAP_OVERFLOW_BUFFER_S:
                             effective_end += min(gap - GAP_OVERFLOW_BUFFER_S, GAP_OVERFLOW_MAX_S)
                     effective_end += overflow_budget_s
+                    if req.auto_fit_overflow:
+                        # Rescue stops at the source end and the next onset,
+                        # but always keeps at least this cue's own window:
+                        # an unknown duration or an overlapping next cue must
+                        # never leave an empty slot that skips the fit.
+                        if i + 1 < len(all_segment_wavs):
+                            effective_end = min(effective_end, all_segment_wavs[i + 1][0])
+                        effective_end = max(effective_end, end)
+                        # Nothing past a known source end is played: fit
+                        # there (cues starting after it are refused upfront).
+                        if orig_total_dur > 0:
+                            effective_end = min(effective_end, orig_total_dur)
                     slot_samples = int(max(0, effective_end - start) * sr)
-                    if slot_samples > 0 and wl > slot_samples:
-                        yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_order[i], 'error_code': 'dub_timing_overflow', 'error': 'The speech does not fit its time slot. Shorten the text or adjust the timing.'})}\n\n"
+                    if wl > 0 and slot_samples <= 0:
+                        # No playable sample to fit into: never report "fits"
+                        # and then mix the unfitted speech.
+                        yield _timing_overflow(i, seg_order[i], 'This line has no time to play in. Lengthen its subtitle or move it earlier.', wl, slot_samples, sr)
                         return
-                    fit_status.append({"status": "fits"})
+                    if slot_samples > 0 and wl > slot_samples:
+                        if req.auto_fit_overflow:
+                            rate = wl / slot_samples
+                            adjusted = await _pitch_preserving_stretch(adjusted, slot_samples, sr)
+                            wl = adjusted.shape[-1]
+                            fit_status.append({"status": "fits", "auto_adjusted": True,
+                                               "audio_rate": round(rate, 3), "compression_applied": True})
+                        else:
+                            yield _timing_overflow(i, seg_order[i], 'The speech does not fit its time slot. Shorten the text or adjust the timing.', wl, slot_samples, sr)
+                            return
+                    else:
+                        fit_status.append({"status": "fits"})
                 else:
                     place_at = start
                     slot_samples = int(max(0, end - start) * sr)
@@ -1767,6 +2544,10 @@ async def dub_generate(job_id: str, req: DubRequest):
                     start_sample = 0
                 end_sample = min(start_sample + wl, total_samples)
                 if start_sample < total_samples and end_sample > start_sample:
+                    playback_cues[str(seg_order[i])] = {
+                        "start": start_sample / sr,
+                        "end": end_sample / sr,
+                    }
                     placed = (
                         adjusted[0, :end_sample - start_sample]
                         .detach()
@@ -1834,7 +2615,13 @@ async def dub_generate(job_id: str, req: DubRequest):
                     "language_code": lang_code,
                     "duration": round(track_dur, 4),
                     "timing_strategy": strategy,
+                    "publication": task_id,
+                    "playback_cues": playback_cues,
                     "source_segments": [{"start": seg.start, "end": seg.end} for seg in req.segments],
+                    "qc_inputs": {
+                        str(sid): {"text": seg.text, "start": seg.start, "end": seg.end}
+                        for sid, seg in zip(seg_order, req.segments)
+                    },
                 }
 
                 # Persist the timing strategy + (for Mode B) the per-segment stretch
@@ -1885,10 +2672,18 @@ async def dub_generate(job_id: str, req: DubRequest):
                 job.setdefault("seg_wav_kind_by_lang", {})[lang_code] = _kind
                 job["seg_wav_kind"] = _kind
                 job["seg_order"] = seg_order
+                job.setdefault("seg_order_by_lang", {})[lang_code] = seg_order
+                if strategy == "narration":
+                    for row, status in zip(job["narration_scripts"][lang_code]["blocks"], fit_status):
+                        row["fit_status"] = status
                 _save_job(job_id, job)
         if blocked is not None:
             yield blocked
             return
+        # Published: the shared cache now holds this speech, so the recovery
+        # copies have nothing left to recover.
+        if journal is not None:
+            await _run_journal_io(journal.discard)
 
         _t_total = time.perf_counter() - _t_start
         logger.info(
@@ -1897,9 +2692,31 @@ async def dub_generate(job_id: str, req: DubRequest):
             f" regen={len(regen_only)}" if regen_only is not None else "",
         )
 
-        yield f"data: {json.dumps({'type': 'done', 'segments_processed': total, 'language_code': lang_code, 'tracks': list(job['dubbed_tracks'].keys()), 'sync_scores': sync_scores, 'fit_status': fit_status, 'timing_strategy': strategy, 'seg_hashes': job.get('seg_hashes', {}), 'seg_num_step': job.get('seg_num_step', {})})}\n\n"
+        yield f"data: {json.dumps({'type': 'done', 'source_duration': orig_total_dur, 'segments_processed': total, 'language_code': lang_code, 'tracks': list(job['dubbed_tracks'].keys()), 'sync_scores': sync_scores, 'fit_status': fit_status, 'playback_cues': playback_cues, 'timing_strategy': strategy, 'seg_hashes': job.get('seg_hashes', {}), 'seg_num_step': job.get('seg_num_step', {})})}\n\n"
 
-    task_id = f"dub_{job_id}_{int(time.time())}"
+    if planning:
+        rows = []
+        # Read-only inspection uses scratch space outside the job and never
+        # submits a synthesis task, publishes speech, or writes job metadata.
+        with voice_leases.VoiceFileLease() as lease, tempfile.TemporaryDirectory(prefix="dub-plan-") as scratch:
+            async with contextlib.aclosing(_render("plan_" + uuid.uuid4().hex, lease, scratch)) as events:
+                async for event in events:
+                    payload = json.loads(event[6:])
+                    if payload.get("type") == "error":
+                        raise HTTPException(status_code=409, detail=payload.get("error", "Could not inspect saved audio"))
+                    if payload.get("type") == "plan_segment":
+                        rows.append({"id": payload["segment_id"], "action": payload["action"]})
+                        if payload.get("issue"):
+                            issues.append({"code": payload["issue"], "segment": payload["segment"],
+                                           "cue": payload["segment"] + 1, "segment_id": payload["segment_id"]})
+        if source_segments_revision(job) != admitted_rev:
+            raise HTTPException(status_code=409, detail=_SOURCE_CHANGED_MESSAGE)
+        return {"total": len(req.segments), "synthesize": sum(row["action"] == "synthesize" for row in rows),
+                "reuse": sum(row["action"] == "reuse" for row in rows),
+                "silence": sum(row["action"] == "silence" for row in rows), "segments": rows,
+                "forced": len(req.regen_only or []), "language_code": lang_code, "issues": issues}
+
+    task_id = f"dub_{job_id}_{uuid.uuid4().hex}"
     await task_manager.add_task(task_id, "dub_generate", _stream, task_id)
     return {"task_id": task_id}
 
@@ -1951,7 +2768,16 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+    lang = req.language if req.language != "Auto" else None
+    from services.pronunciation import prepare_speech_text
+    spoken_text = await asyncio.to_thread(
+        prepare_speech_text, req.text, lang, profile_id=req.profile_id,
+    )
+
     def _gen():
+        if not spoken_text.strip():
+            # A deleted preview has no speech; one silent frame is a valid WAV.
+            return torch.zeros((1, 1))
         ref_audio = None
         ref_text = None
 
@@ -1992,12 +2818,10 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
             ref_audio, job_id=job_id,
             seg_id=req.segment_id or "preview", where="dub preview",
         )
-        lang = req.language if req.language != "Auto" else None
-        # Same normalization as the full dub render above, so a preview
-        # sounds exactly like the final segment. Pref-gated, never raises.
-        from services.text_normalization import normalize_for_tts
+        # Apply the same normalization/dictionary/inline ordering as a full
+        # render, with the preview's selected language and saved voice.
         audio_out = backend.generate(
-            text=normalize_for_tts(req.text, lang),
+            text=spoken_text,
             language=lang,
             ref_audio=ref_audio,
             ref_text=ref_text,
@@ -2023,7 +2847,7 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
     from services.model_manager import generate_timeout_s
     audio_tensor = await run_on_gpu_pool_guarded(
         _gen, what="Dub preview generate",
-        timeout=generate_timeout_s(req.text, engine=backend),
+        timeout=generate_timeout_s(spoken_text, engine=backend),
     )
 
     sr = backend.sample_rate

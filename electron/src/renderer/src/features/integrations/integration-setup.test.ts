@@ -125,6 +125,7 @@ it('does not leak credentials or turn unrelated directory cards into connectors'
 
 import en from '../../i18n/locales/en.json';
 import { INTEGRATION_SETUPS, integrationSetup } from './setup-registry';
+import { directoryEntry } from './directory';
 it('exports Codex CLI as a config.toml Streamable HTTP server table', () => {
   const codex = mcpSetup('codex-cli', 'http://127.0.0.1:3912');
   expect(codex?.file).toBe('~/.codex/config.toml');
@@ -148,7 +149,7 @@ function lookup(key: string) {
 it('backs every "Works with VoiceStudio" entry with a real catalog route, blocks and strings', () => {
   const base = 'http://127.0.0.1:3912';
   for (const [slug, setup] of Object.entries(INTEGRATION_SETUPS)) {
-    expect(getIntegrationBySlug(slug), slug).toBeDefined();
+    expect(directoryEntry(slug), slug).toBeDefined();
     const blocks = setup.blocks(base);
     // A connector offers copyable blocks, an interactive panel, or both.
     expect((blocks?.length ?? 0) > 0 || Boolean(setup.panel), slug).toBe(true);
@@ -168,7 +169,7 @@ it('backs every "Works with VoiceStudio" entry with a real catalog route, blocks
       if (slug !== 'openai-agents')
         for (const block of setup.blocks(url) ?? [])
           expect(block.text, block.id).not.toMatch(/^\s*(#|\/\/)/m);
-  expect(integrationSetup('zapier')).toBeUndefined();
+  expect(integrationSetup('ifttt')).toBeUndefined();
   expect(integrationSetup('constructor')).toBeUndefined();
 });
 it('gives the API and container cards runnable snippets for the right endpoints and images', () => {
@@ -177,6 +178,15 @@ it('gives the API and container cards runnable snippets for the right endpoints 
   expect(text).toContain('curl http://127.0.0.1:3912/v1/audio/speech');
   expect(text).toContain('curl http://127.0.0.1:3912/v1/audio/transcriptions');
   expect(text).toContain('base_url="http://127.0.0.1:3912/v1"');
+  expect(text).toContain('base_url="http://127.0.0.1:3912/elevenlabs"');
+  // Never a placeholder key, which a non-loopback peer would be refused for.
+  expect(text).not.toContain('xi-api-key');
+  expect(api.find((block) => block.id === 'elevenlabs')!.text).toContain(
+    'api_key=os.environ.get("OMNIVOICE_API_KEY"),',
+  );
+  // A local Docker backend needs the key too; the OpenAI SDK requires one.
+  expect(text).toContain('api_key=os.environ.get("OMNIVOICE_API_KEY", "not-needed")');
+  expect(text).not.toContain('api_key="voicestudio"');
   expect(INTEGRATION_SETUPS['voicestudio-api'].blocks('https://u:p@host')).toBeNull();
   const docker = INTEGRATION_SETUPS.docker
     .blocks('')!
@@ -217,6 +227,12 @@ it('keeps remote scheme, path prefix and credential placeholders without exporti
   expect(api.find((block) => block.id === 'python')!.text).toContain(
     'api_key=os.environ.get("OMNIVOICE_API_KEY", "not-needed")',
   );
+  expect(api.find((block) => block.id === 'elevenlabs')!.text).toContain(
+    'api_key=os.environ.get("OMNIVOICE_API_KEY"),',
+  );
+  expect(api.find((block) => block.id === 'elevenlabs')!.text).toContain(
+    'base_url="https://gpu.example/voicestudio/elevenlabs"',
+  );
   // Each MCP client references the key through its own env interpolation.
   const header = (slug: string) =>
     JSON.parse(mcpSetup(slug, remote)!.text).mcpServers.voicestudio.headers;
@@ -241,6 +257,7 @@ it('never sends an API key to a remote plain-http backend', () => {
     .join('\n');
   expect(api).not.toContain('Authorization');
   expect(api).not.toContain('os.environ');
+  expect(api).toContain('api_key=None,');
   expect(INTEGRATION_SETUPS['voicestudio-api'].blocks(insecure)![0].hintKey).toBe(
     'integrationCatalog.apiInsecureHint',
   );
@@ -322,7 +339,7 @@ it('reads the Agents SDK key only for a remote https backend', () => {
 
 it('shows an official bundled logo, never the generic placeholder, on every visible integration', () => {
   for (const slug of Object.keys(INTEGRATION_SETUPS)) {
-    const entry = getIntegrationBySlug(slug);
+    const entry = directoryEntry(slug);
     expect(entry, slug).toBeTruthy();
     expect(entry!.logoUrl, slug).not.toBe(genericLogo);
   }

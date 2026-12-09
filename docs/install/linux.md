@@ -85,10 +85,10 @@ The .deb also keeps the pre-rename `voicestudio-electron` command as a link to
 sudo apt install ./VoiceStudio-<version>-linux-x64.deb
 ```
 
-The in-app updater's Linux feed carries the AppImage, which installs a
-downloaded update when you quit. A `.deb` installation never installs on quit
-(that needs an administrator prompt); update it with **Restart** in the app or
-by installing the newer `.deb`, and remove it with your package manager.
+AppImage installs a downloaded update when you quit. An official `.deb`
+installed through dpkg can apply updates with **Restart** in the app, which
+asks for administrator permission. You can also install the newer `.deb`
+through your package manager.
 
 Compare any download with the release's `SHA256SUMS.txt` before installing.
 
@@ -100,7 +100,7 @@ driver is found, the packaged app's runtime setup installs the small CPU build
 of PyTorch rather than the CUDA build and its ~3 GB of `nvidia-*` packages,
 and needs about 5 GiB of free disk instead of 9 GiB. Pick a light voice engine
 (KittenTTS, Supertonic-3, PocketTTS) and a small Whisper model for the best
-speed. `OMNIVOICE_TORCH_VARIANT=cuda|cpu|rocm` overrides the detection, and an
+speed. `OMNIVOICE_TORCH_VARIANT=cuda|cpu|rocm` overrides the detection (on Linux and Windows x64, NVIDIA cards of compute capability 5.0 to 6.x, all of them, with driver 525 or newer, get the CUDA 12.6 build automatically; see [Older NVIDIA cards](troubleshooting.md#older-nvidia-cards-gtx-9001000-series)), and an
 existing install keeps working untouched. Source setup (`bun run setup:api`)
 also selects the locked CPU wheels on x86-64 hosts without NVIDIA. Linux ARM
 source installs keep their native PyPI wheels. See
@@ -133,6 +133,10 @@ Prerequisites:
   # Fedora
   sudo dnf install gcc gcc-c++ make pkgconf-pkg-config alsa-lib-devel libxdo-devel \
     libXtst-devel libX11-devel libxkbcommon-devel wayland-devel openssl-devel
+
+  # openSUSE (Tumbleweed / Leap)
+  sudo zypper install -t pattern devel_basis
+  sudo zypper install pkg-config alsa-devel xdotool-devel libXtst-devel     libX11-devel libxkbcommon-devel wayland-devel libopenssl-devel binutils zsync
 
   # Arch
   sudo pacman -S --needed base-devel alsa-lib xdotool libxtst libx11 libxkbcommon wayland openssl
@@ -192,9 +196,15 @@ native toolchain, network access and sufficient disk space for the build.
 Its recipe and build instructions live in
 [`packaging/aur`](../../packaging/aur/README.md).
 
-The Git-package launcher sets `VOICESTUDIO_DISABLE_UPDATER=1` so `pacman`
-handles application updates. Set the same variable for other package-managed
-installs. Model and Python runtime setup remain explicit in the app.
+Update AUR installs through your AUR helper. VoiceStudio leaves application
+updates to the system package manager for AUR and other repackaged Linux
+installs: a packaged app that is not an AppImage updates itself only when it is
+VoiceStudio's own `.deb` on a Debian-family system with `dpkg` and `apt-get`, so
+the AUR `voicestudio-bin` package never asks to run `apt-get` as root. The
+Git-package launcher also sets `VOICESTUDIO_DISABLE_UPDATER=1` to opt out
+explicitly; set the same variable for other package-managed installs. The
+AppImage still updates itself. Model and Python runtime setup remain explicit in
+the app.
 
 ### Nix / NixOS
 
@@ -364,7 +374,13 @@ launches and app updates keep ROCm without the variable. To leave ROCm, launch
 once with `OMNIVOICE_TORCH_VARIANT=cpu`.
 Runtime setup then reinstalls `torch`/`torchaudio`/`torchvision` from the ROCm
 wheel index (`https://download.pytorch.org/whl/rocm7.1` by default) right after
-the dependency sync, leaving every other package on the regular index, matched to the app's pinned `torch==2.10.0` (the rocm6.2 index
+the frozen dependency sync. That sync skips the locked CUDA Torch wheels and
+their NVIDIA runtime packages instead of downloading them before replacing
+Torch. Shared dependencies, including `nvidia-ml-py` for hardware metadata,
+stay on the locked regular index. The sync preserves a matching ROCm overlay
+on resume or repair; switching from CUDA removes its old runtime packages,
+including after an earlier switch stopped before verification.
+The ROCm wheels are matched to the app's pinned `torch==2.10.0` (the rocm6.2 index
 only ever published up to torch 2.5.1). **Settings → Performance → GPU
 acceleration** reports which PyTorch build is installed. The option is ignored
 on macOS; on Windows it selects the opt-in stack in
@@ -422,6 +438,18 @@ report the GPU device instead of `cpu`. Verify the wheel sees your card:
 ```bash
 uv run python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 ```
+
+Device enumeration does not prove that GPU work succeeds. VoiceStudio also
+runs a bounded GPU self-test in a child process. If that test fails, System
+check warns. The VoiceStudio (OmniVoice), PyTorch Whisper and WhisperX loaders
+follow this test's CPU fallback, so their routing reports the failure.
+Independent loaders, including CTranslate2/faster-whisper, ONNX, external
+servers and child processes, retain their own routing; the parent test does
+not verify them. A pending or inconclusive test does not disable acceleration.
+Explicitly forcing the GPU retains the choice with a warning only for loaders
+that honor that override; WhisperX still follows its existing CPU fallback.
+Missing-kernel warnings retain their architecture-specific recovery advice.
+These checks identify a failed test, not its hardware or driver cause.
 
 Notes:
 - ROCm is exercised far less than the default CUDA/MPS/CPU paths — it works,

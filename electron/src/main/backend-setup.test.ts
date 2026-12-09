@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
-import { chmodSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const mocks = vi.hoisted(() => ({
@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   ready: vi.fn(async () => false),
   compatible: vi.fn(async () => false),
   interrupted: vi.fn(async () => false),
+  previouslyInstalled: vi.fn(async (_project?: string) => false),
   install: vi.fn(),
   promoteCaches: vi.fn(),
   rm: vi.fn(),
@@ -27,7 +28,9 @@ const mocks = vi.hoisted(() => ({
   spawn: vi.fn(),
   inFlight: vi.fn(async (_cache: string) => 0),
   hosts: vi.fn(async () => new Map<string, string>()),
+  pinCpu: vi.fn(async (_dataDir: string) => {}),
 }));
+vi.mock('./compute-device-pref', () => ({ pinComputeDeviceToCpu: mocks.pinCpu }));
 vi.mock('electron', () => ({ app: { isPackaged: true, getPath: () => '/private/voicestudio' } }));
 // The setup screen's hardware line follows the torch choice in the environment.
 // Probes stay pending until a test settles them, so a race can be ordered.
@@ -88,8 +91,10 @@ vi.mock('node:fs', async (importOriginal) => {
 vi.mock('node:fs/promises', () => ({ rm: mocks.rm }));
 vi.mock('./runtime-project', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./runtime-project')>()),
+  primeTorchVariantProbe: async () => {},
   MISSING_SYSTEM_LIBRARY_CODE: 'MISSING_SYSTEM_LIBRARY',
   OUTDATED_SYSTEM_LIBRARY_CODE: 'OUTDATED_SYSTEM_LIBRARY',
+  TORCH_DLL_INIT_FAILED_CODE: 'TORCH_DLL_INIT_FAILED',
   RUNTIME_FILES_LOCKED_CODE: 'RUNTIME_FILES_LOCKED',
   runtimeDependenciesReady: mocks.dependencies,
   runtimeReady: mocks.ready,
@@ -107,6 +112,10 @@ vi.mock('./runtime-project', async (importOriginal) => ({
   },
   cpuTorchApplies: () => true,
 }));
+vi.mock('./runtime-repair', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./runtime-repair')>()),
+  runtimeWasInstalled: mocks.previouslyInstalled,
+}));
 vi.mock('./torch-choice', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./torch-choice')>()),
   rememberTorchVariant: vi.fn(),
@@ -118,6 +127,7 @@ vi.mock('./setup-downloads', async (importOriginal) => ({
 }));
 import {
   BackendSupervisor,
+  bundledGgufBinPath,
   bundledUvPath,
   bundledWebUiPath,
   isExpectedPipeClose,
@@ -168,6 +178,7 @@ afterEach(() => {
   mocks.ready.mockResolvedValue(false);
   mocks.compatible.mockResolvedValue(false);
   mocks.interrupted.mockResolvedValue(false);
+  mocks.previouslyInstalled.mockResolvedValue(false);
   mocks.promoteCaches.mockResolvedValue(undefined);
 });
 
@@ -187,15 +198,25 @@ it('reports a resumable runtime when startup finds an interrupted install marker
   );
   vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
   vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
-  mocks.interrupted.mockResolvedValueOnce(true);
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.interrupted.mockResolvedValue(true);
+  mocks.install.mockRejectedValue(new Error('offline'));
   const supervisor = new BackendSupervisor();
 
-  await supervisor.start();
+  try {
+    await supervisor.start();
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.runtimeInterrupted).toBe(true);
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(mocks.install).not.toHaveBeenCalled();
 
-  expect(supervisor.status.stage).toBe('setup_required');
-  expect(supervisor.status.runtimeInterrupted).toBe(true);
-  expect(mocks.install).not.toHaveBeenCalled();
-  await supervisor.shutdown();
+    await supervisor.setupRuntime();
+    expect(mocks.install).toHaveBeenCalledOnce();
+    expect(supervisor.status.runtimeInterrupted).toBe(true);
+    expect(supervisor.status.runtimeRepairFailed).toBeUndefined();
+  } finally {
+    await supervisor.shutdown();
+  }
 });
 
 it('keeps setup status readable for Windows ARM64 with an unsupported ROCm override', async () => {
@@ -451,6 +472,201 @@ it('startup and retry await explicit setup without staging, spawning or installi
   expect(mocks.install).not.toHaveBeenCalled();
   await supervisor.shutdown();
 });
+// BROKEN_VENV telemetry: Cancel on the automatic repair's progress screen
+// restarted that install, and a second Cancel reported "automatic repair did
+// not finish" as a broken environment. A cancel is the user's choice.
+it('leaves a cancelled automatic repair to Resume without reinstalling or reporting it', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.install.mockImplementation(
+    (_bundle: string, _project: string, _uv: string | null, _run: unknown, signal: AbortSignal) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      ),
+  );
+  const setupLog = vi.spyOn(SetupLog.prototype, 'append');
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledOnce());
+    expect(supervisor.status.stage).toBe('installing');
+    // The reason the repair runs survives the repair's log reset and reaches
+    // the exported setup log, which pushLog only feeds while installing.
+    const note = 'is not usable: its Python interpreter is missing.';
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(true);
+    expect(setupLog).toHaveBeenCalledWith(expect.stringContaining(note));
+
+    mocks.interrupted.mockResolvedValue(true);
+    await supervisor.restart(); // Cancel
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.runtimeInterrupted).toBe(true);
+    expect(supervisor.status.message).toBeUndefined();
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(supervisor.status.runtimeRepairFailed).toBeUndefined();
+
+    await supervisor.restart(); // a later Retry still leaves the choice to the user
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(mocks.install).toHaveBeenCalledOnce();
+
+    // Resume is the user's explicit choice and runs the same repair again.
+    mocks.install.mockResolvedValue(undefined);
+    await supervisor.setupRuntime();
+    expect(mocks.install).toHaveBeenCalledTimes(2);
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
+it('drops the unusable-runtime reason when setup runs for another location', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.install.mockImplementation(
+    (_bundle: string, _project: string, _uv: string | null, _run: unknown, signal: AbortSignal) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      ),
+  );
+  const supervisor = new BackendSupervisor();
+  const note = 'is not usable: its Python interpreter is missing.';
+  try {
+    await supervisor.start();
+    await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledOnce());
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(true);
+    mocks.interrupted.mockResolvedValue(true);
+    await supervisor.restart(); // Cancel
+    expect(supervisor.status.stage).toBe('setup_required');
+
+    // The user moves the runtime elsewhere: the old diagnosis does not describe it.
+    (supervisor as unknown as { runtimeProject: string }).runtimeProject = join(
+      tmpdir(),
+      'voicestudio-other-runtime',
+      'project',
+    );
+    void supervisor.setupRuntime();
+    await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledTimes(2));
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(false);
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
+it('a start that a shutdown overtook while it read the runtime state writes nothing', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  let settleInstalled!: (value: boolean) => void;
+  mocks.previouslyInstalled.mockImplementationOnce(
+    () => new Promise<boolean>((resolve) => (settleInstalled = resolve)),
+  );
+  mocks.install.mockResolvedValue(undefined);
+  const supervisor = new BackendSupervisor();
+  const starting = supervisor.start();
+  await vi.waitFor(() => expect(settleInstalled).toBeTypeOf('function'));
+  await supervisor.shutdown();
+  const stopped = supervisor.status.stage;
+  settleInstalled(true);
+  await starting;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  // The older start would have shown setup and started a repair after shutdown.
+  expect(supervisor.status.stage).toBe(stopped);
+  expect(mocks.install).not.toHaveBeenCalled();
+  expect(supervisor.status.logTail.some((line) => line.startsWith('Repairing'))).toBe(false);
+});
+
+it('lets a Cancel during the failure handler keep its Resume screen', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  let settleInterrupted!: (value: boolean) => void;
+  mocks.install.mockImplementation(async () => {
+    // The failure handler's own marker read stays pending until the Cancel ran.
+    mocks.interrupted.mockImplementationOnce(
+      () => new Promise<boolean>((resolve) => (settleInterrupted = resolve)),
+    );
+    throw new Error('Runtime setup exited with code 2');
+  });
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    await vi.waitFor(() => expect(settleInterrupted).toBeTypeOf('function'));
+    mocks.interrupted.mockResolvedValue(true);
+    await supervisor.restart(); // Cancel
+    settleInterrupted(true);
+    await vi.waitFor(() => expect(mocks.interrupted).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.message).toBeUndefined();
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(supervisor.status.runtimeRepairFailed).toBeUndefined();
+    expect(mocks.install).toHaveBeenCalledOnce();
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
+it('logs why an installed runtime is unusable and keeps BROKEN_VENV for a repair that did not help', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.ready.mockResolvedValue(true);
+  mocks.dependencies.mockImplementation(
+    async (_project?: string, onFailure?: (detail: string) => void) => {
+      onFailure?.("ModuleNotFoundError: No module named 'sentencepiece'");
+      return false;
+    },
+  );
+  mocks.install.mockResolvedValue(undefined);
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    // The automatic repair ran, yet the runtime still fails its import check.
+    await vi.waitFor(() => expect(supervisor.status.runtimeRepairFailed).toBe(true));
+    expect(mocks.install).toHaveBeenCalledOnce();
+    expect(supervisor.status.failure?.code).toBe('BROKEN_VENV');
+    expect(
+      supervisor.status.logTail.some((line) =>
+        line.includes(
+          "is not usable: its packages do not import: ModuleNotFoundError: No module named 'sentencepiece'",
+        ),
+      ),
+    ).toBe(true);
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
 // #3411: uv prints nothing while a big wheel downloads. Bytes landing in its
 // cache keep the install live; when they stop, the screen names the stalled host.
 it('shows a stalled download with its source host once in-flight bytes stop growing', async () => {
@@ -612,6 +828,11 @@ it('exposes actionable storage failures without requiring log parsing', async ()
   );
   await supervisor.setupRuntime();
   expect(supervisor.status.setupIssue).toBe('outdated_system_library');
+  mocks.install.mockRejectedValue(
+    Object.assign(new Error('unknown cause'), { code: 'TORCH_DLL_INIT_FAILED' }),
+  );
+  await supervisor.setupRuntime();
+  expect(supervisor.status.setupIssue).toBe('torch_dll_init_failed');
   await supervisor.shutdown();
 });
 
@@ -1042,6 +1263,24 @@ it('keeps a web UI directory the user pinned themselves', () => {
   expect(managedBackendSpawnOptions(3900).env.OMNIVOICE_FRONTEND_DIST).toBe('/custom/web');
 });
 
+it('points the GGUF engine at the runtime packaged with this app version', () => {
+  // #4051: the backend runs from a staged copy of backend/ that has no bin/.
+  vi.stubEnv('OMNIVOICE_GGUF_BIN_DIR', '');
+  stubResourcesPath(join('/opt', 'VoiceStudio', 'resources'));
+
+  const { env } = managedBackendSpawnOptions(3900);
+
+  expect(env.OMNIVOICE_GGUF_BIN_DIR).toBe(join('/opt', 'VoiceStudio', 'resources', 'bin'));
+  expect(bundledGgufBinPath()).toBe(env.OMNIVOICE_GGUF_BIN_DIR);
+});
+
+it('keeps a GGUF runtime directory the user pinned themselves', () => {
+  vi.stubEnv('OMNIVOICE_GGUF_BIN_DIR', '/custom/bin');
+  stubResourcesPath(join('/opt', 'VoiceStudio', 'resources'));
+
+  expect(managedBackendSpawnOptions(3900).env.OMNIVOICE_GGUF_BIN_DIR).toBe('/custom/bin');
+});
+
 it('exposes the current process signal separately from the durable crash journal', async () => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
@@ -1061,6 +1300,139 @@ it('exposes the current process signal separately from the durable crash journal
   expect(supervisor.status.exitSignal).toBe('SIGSEGV');
   await supervisor.shutdown();
   expect(supervisor.status.exitSignal).toBeUndefined();
+  vi.useRealTimers();
+});
+
+it('restarts an engine that crashed after it was serving, then stops at the crash-loop limit', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const supervisor = new BackendSupervisor();
+  const internal = supervisor as unknown as {
+    generation: number;
+    readyGeneration: number;
+    restart: () => Promise<void>;
+    recoverAfterChildExit: (
+      gen: number,
+      code: number | null,
+      signal: NodeJS.Signals | null,
+    ) => Promise<void>;
+  };
+  const restart = vi.fn(async () => {
+    internal.generation++;
+  });
+  internal.restart = restart;
+  const crashAfterServing = async () => {
+    const gen = internal.generation;
+    internal.readyGeneration = gen;
+    const recovery = internal.recoverAfterChildExit(gen, null, 'SIGKILL');
+    await vi.advanceTimersByTimeAsync(10_500);
+    expect(supervisor.status.stage).toBe('crashed');
+    expect(supervisor.status.autoRestartAt).toBeTypeOf('number');
+    await vi.advanceTimersByTimeAsync(31_000);
+    await recovery;
+  };
+  internal.generation = 1;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    await crashAfterServing();
+    expect(restart).toHaveBeenCalledTimes(attempt);
+  }
+  // A sixth crash inside the window is a crash loop: the failure screen stays.
+  const gen = internal.generation;
+  internal.readyGeneration = gen;
+  const recovery = internal.recoverAfterChildExit(gen, null, 'SIGKILL');
+  await vi.advanceTimersByTimeAsync(60_000);
+  await recovery;
+  expect(restart).toHaveBeenCalledTimes(5);
+  expect(supervisor.status.stage).toBe('crashed');
+  expect(supervisor.status.autoRestartAt).toBeUndefined();
+  vi.useRealTimers();
+});
+
+it('leaves an engine that crashed before it ever served on the failure screen', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const supervisor = new BackendSupervisor();
+  const internal = supervisor as unknown as {
+    generation: number;
+    restart: () => Promise<void>;
+    recoverAfterChildExit: (
+      gen: number,
+      code: number | null,
+      signal: NodeJS.Signals | null,
+    ) => Promise<void>;
+  };
+  const restart = vi.fn(async () => {});
+  internal.restart = restart;
+  internal.generation = 1;
+  const recovery = internal.recoverAfterChildExit(1, 1, null);
+  await vi.advanceTimersByTimeAsync(60_000);
+  await recovery;
+  expect(restart).not.toHaveBeenCalled();
+  expect(supervisor.status.autoRestartAt).toBeUndefined();
+  vi.useRealTimers();
+});
+
+it('lets Retry during the wait replace the automatic restart', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const supervisor = new BackendSupervisor();
+  const internal = supervisor as unknown as {
+    generation: number;
+    readyGeneration: number;
+    restart: () => Promise<void>;
+    recoverAfterChildExit: (
+      gen: number,
+      code: number | null,
+      signal: NodeJS.Signals | null,
+    ) => Promise<void>;
+  };
+  const restart = vi.fn(async () => {});
+  internal.restart = restart;
+  internal.generation = 1;
+  internal.readyGeneration = 1;
+  const recovery = internal.recoverAfterChildExit(1, null, 'SIGKILL');
+  await vi.advanceTimersByTimeAsync(10_500);
+  internal.generation++; // the user pressed Retry
+  await vi.advanceTimersByTimeAsync(5_000);
+  await recovery;
+  expect(restart).not.toHaveBeenCalled();
+  vi.useRealTimers();
+});
+
+it('lets Restart on CPU replace the automatic restart while it saves the choice', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const supervisor = new BackendSupervisor();
+  const internal = supervisor as unknown as {
+    generation: number;
+    readyGeneration: number;
+    restart: () => Promise<void>;
+    recoverAfterChildExit: (
+      gen: number,
+      code: number | null,
+      signal: NodeJS.Signals | null,
+    ) => Promise<void>;
+  };
+  const restart = vi.fn(async () => {});
+  internal.restart = restart;
+  internal.generation = 1;
+  internal.readyGeneration = 1;
+  const recovery = internal.recoverAfterChildExit(1, null, 'SIGKILL');
+  await vi.advanceTimersByTimeAsync(10_500);
+  expect(supervisor.status.autoRestartAt).toBeTypeOf('number');
+  // Restart on CPU begins while its preference write is still pending; the
+  // automatic restart must not start the engine on the old device meanwhile.
+  (internal as unknown as { launchLog: unknown }).launchLog = { env: {}, cwd: '/tmp' };
+  let saved!: () => void;
+  mocks.pinCpu.mockImplementationOnce(() => new Promise<void>((resolve) => (saved = resolve)));
+  const cpu = supervisor.restartOnCpu();
+  expect(supervisor.status.autoRestartAt).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(5_000);
+  await recovery;
+  expect(restart).not.toHaveBeenCalled();
+  saved();
+  await cpu;
+  expect(restart).toHaveBeenCalledTimes(1);
   vi.useRealTimers();
 });
 
@@ -1290,9 +1662,7 @@ describe('falling back to the CPU build', () => {
       }),
     );
     let finish = () => {};
-    mocks.install.mockImplementation(
-      () => new Promise<void>((resolve) => (finish = resolve)),
-    );
+    mocks.install.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
     const supervisor = new BackendSupervisor();
     onTestFinished(() => supervisor.shutdown());
     await supervisor.start();
@@ -1450,6 +1820,78 @@ describe('falling back to the CPU build', () => {
   });
 });
 
+it('reports the failed dependency host instead of the earlier large Torch download', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('no backend')));
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.hosts.mockResolvedValue(new Map([['torch', 'download-r2.pytorch.org']]));
+  let supervisor: BackendSupervisor;
+  mocks.install.mockImplementation(async () => {
+    const internal = supervisor as unknown as {
+      pushLog(stream: 'out' | 'err', line: string, fromChild?: boolean): void;
+    };
+    internal.pushLog('err', 'Downloading torch (3.2 GiB)', true);
+    internal.pushLog('err', 'torch 3.0 GiB/3.2 GiB', true);
+    internal.pushLog('err', 'Failed to fetch:', true);
+    internal.pushLog(
+      'err',
+      '  `https://files.pythonhosted.org/packages/hash/antlr4-python3-runtime-4.9.3.tar.gz`',
+      true,
+    );
+    internal.pushLog(
+      'err',
+      'error sending request for url (https://files.pythonhosted.org/packages/hash/antlr4-python3-runtime-4.9.3.tar.gz)',
+      true,
+    );
+    internal.pushLog('err', 'dns error: No such host is known. (os error 11001)', true);
+    throw new Error(
+      'A download server returned a temporary error (Runtime setup exited with code 1).',
+      {
+        cause: Object.assign(new Error('Runtime setup exited with code 1'), {
+          stderr:
+            'error sending request for url (https://files.pythonhosted.org/packages/hash/antlr4-python3-runtime-4.9.3.tar.gz)\ndns error',
+        }),
+      },
+    );
+  });
+  supervisor = new BackendSupervisor();
+  onTestFinished(() => supervisor.shutdown());
+  await supervisor.start();
+  await supervisor.setupRuntime();
+  expect(supervisor.status.failure?.downloadHost).toBe('files.pythonhosted.org');
+  expect(supervisor.status.failure?.downloadedBytes).toBeUndefined();
+});
+
+it('reports a later mirror stall using its current host rather than an earlier failure', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('no backend')));
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.hosts.mockResolvedValue(new Map([['scipy', 'mirrors.aliyun.com']]));
+  let supervisor: BackendSupervisor;
+  mocks.install.mockImplementation(async () => {
+    const internal = supervisor as unknown as {
+      pushLog(stream: 'out' | 'err', line: string, fromChild?: boolean): void;
+    };
+    internal.pushLog(
+      'err',
+      'error sending request for url (https://files.pythonhosted.org/packages/first.whl)',
+      true,
+    );
+    internal.pushLog('err', 'Downloading scipy (10 MiB)', true);
+    internal.pushLog('err', 'scipy 5 MiB/10 MiB', true);
+    throw Object.assign(
+      new Error('Download timed out: no data for 120 s from mirrors.aliyun.com'),
+      { code: 'DOWNLOAD_STALLED' },
+    );
+  });
+  supervisor = new BackendSupervisor();
+  onTestFinished(() => supervisor.shutdown());
+  await supervisor.start();
+  await supervisor.setupRuntime();
+  expect(supervisor.status.failure?.downloadHost).toBe('mirrors.aliyun.com');
+  expect(supervisor.status.failure?.downloadedBytes).toBe(5 * 1024 ** 2);
+});
+
 it('does not take crash context from a backend process that was replaced', async () => {
   const { PassThrough } = await import('node:stream');
   const supervisor = new BackendSupervisor();
@@ -1495,3 +1937,28 @@ it.each(['darwin', 'win32', 'linux'] as const)(
     await supervisor.shutdown();
   },
 );
+
+it('keeps the active download region when its settings cannot be saved', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('no backend')));
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    const dir = mkdtempSync(join(tmpdir(), 'vs-region-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const getPath = vi.spyOn(app, 'getPath').mockReturnValue(dir);
+    const file = join(dir, 'runtime-preferences.json');
+    expect(supervisor.setRuntimeRegion('global')).toBe('global');
+    // A file cannot be used as the preferences directory on any desktop OS.
+    getPath.mockReturnValue(file);
+    expect(() => supervisor.setRuntimeRegion('china')).toThrow();
+    expect(supervisor.status.runtimeRegion).toBe('global');
+    expect(JSON.parse(readFileSync(file, 'utf8')).region).toBe('global');
+    getPath.mockReturnValue(dir);
+    expect(supervisor.setRuntimeRegion('china')).toBe('china');
+    expect(JSON.parse(readFileSync(file, 'utf8')).region).toBe('china');
+  } finally {
+    await supervisor.shutdown();
+  }
+});
