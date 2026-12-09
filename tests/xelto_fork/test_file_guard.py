@@ -192,6 +192,17 @@ def test_encode_routes_name_the_file_upstream_serves(template, audio_id, key):
     assert file_key(template, {"audio_id": audio_id}) == key
 
 
+@pytest.mark.parametrize(("name", "key"), [
+    ("story_9a.wav", "audio/story_9a.wav"),
+    ("../etc/passwd", None),
+])
+def test_audio_peaks_names_the_output_it_outlines(name, key):
+    # v0.6.0: the waveform outline reads a saved output; its owner decides.
+    from xelto.resolvers import file_key
+
+    assert file_key("/audio-peaks/{name}", {"name": name}) == key
+
+
 def test_every_served_file_route_names_a_file():
     """A new upstream /audio, /voice_audio or /preview template must be taught to
     resolvers.file_key, or the gate answers 404 for every file it serves."""
@@ -208,7 +219,7 @@ def test_every_served_file_route_names_a_file():
     for method, path in snapshot_routes():
         if method != "GET" or path_owner(method, path) is not Owner.FILE:
             continue
-        params = {name: "0123abcd" for name in ("audio_id", "filename", "path")}
+        params = {name: "0123abcd" for name in ("audio_id", "filename", "path", "name")}
         if file_key(path, params) is None:
             missing.append(path)
     assert not missing, f"teach xelto.resolvers.file_key these templates: {missing}"

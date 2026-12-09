@@ -66,11 +66,6 @@ def test_batch(probe):
     assert probe["batch_download"] == [200, 404]
 
 
-# v0.5.8's /audio/{id}.mp3 encode route shadows the outputs mount and answers 404
-# for audiobook_<job>.mp3 to everyone, upstream included; fixed upstream after
-# v0.5.8 (#4071). strict: once a stable with the fix is merged this XPASSes —
-# then drop the marker.
-@pytest.mark.xfail(strict=True, reason="upstream v0.5.8 404s audiobook .mp3 downloads (#4071)")
 def test_longform(probe):
     assert probe["audiobook"] == 200
     assert probe["audiobook_events"][-1] == "done"

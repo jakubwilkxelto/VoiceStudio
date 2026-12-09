@@ -216,11 +216,24 @@ uruchomionym wcześniej:
   konsument, na pozostałych działa oryginał upstreamu. Zapis głosu z galerii
   jako profil (`/gallery/voices/*/to-profile`, `save-as-profile`) jest od v0.5.8
   ADMIN, jak w upstreamie; `/api/sfx/*` to USER.
+  Wyjątek od v0.6.0 (#4124): część tras treści dostała zwykłe `require_admin`
+  (usuwanie i gwiazdka historii, usuwanie historii dubbingu, import SRT, fork,
+  stemy i porządkowanie segmentów dubbingu, `archetypes/*/use`, narzędzia
+  `direction`, `rate-fit`, `normalize-speech`, `video-context`). Te, które
+  zostają USER, są wymienione w `policy.USER_OVER_UPSTREAM_ADMIN`; tylko dla
+  nich podmieniony `require_admin` przepuszcza usera jako konsumenta, każda
+  inna trasa z `require_admin` działa jak w upstreamie. `community/items/*/use`
+  (pobiera klip na serwer) jest ADMIN. Upstreamowe `require_admin_diagnostics`
+  (logi, ostatnie błędy) nie widzi principala z bramki, więc `install()`
+  wpuszcza na nie zalogowanego admina. Nowe w v0.6.0: `/audio-peaks/*` USER
+  (z kontrolą właściciela pliku), `/api/auth/whoami` USER, `/demo/dubbing/*`
+  ADMIN, API zgodne z ElevenLabs (`/elevenlabs/*`) ADMIN do czasu przeglądu.
 - **Strażnicy merge'y**:
   - `test_policy_completeness.py`: każda nowa trasa upstreamu musi zostać sklasyfikowana;
   - `test_policy_vs_upstream_gates.py`: czyta z AST bramki upstreamu
     (`require_admin`, `require_desktop`…) i pada, gdy polityka byłaby
-    luźniejsza niż upstream, poza przejrzaną listą odczytów dla userów.
+    luźniejsza niż upstream, poza przejrzaną listą odczytów dla userów i
+    `USER_OVER_UPSTREAM_ADMIN`.
 - **Tożsamość** (`identity.py`): `ContextVar`. `None` oznacza brak
   tożsamości (fail-closed), `SYSTEM` to start aplikacji i migracje.
   `asyncio.to_thread` przenosi ją sam; resztę załatwia `propagation.py` (P2).

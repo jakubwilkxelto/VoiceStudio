@@ -33,6 +33,7 @@ def install(app, *, oidc_transport=None) -> None:
     file_guard.configured_mode = settings.files_mode
     _insert_middleware(app, settings, oidc_transport)
     _relax_owner_writes(app)
+    _admit_signed_in_admin_to_diagnostics(app)
     _chain_migrations_after_init_db()
     _build_as_system()
     _scope_data()
@@ -91,9 +92,13 @@ def _relax_owner_writes(app) -> None:
     policy, CSRF and the per-user ownership checks. Every other class keeps
     upstream's own check.
     """
-    from api.dependencies import require_consumer, require_consumer_reads_admin_writes
+    from api.dependencies import (
+        require_admin,
+        require_consumer,
+        require_consumer_reads_admin_writes,
+    )
 
-    from xelto.policy import RouteClass, classify
+    from xelto.policy import USER_OVER_UPSTREAM_ADMIN, RouteClass, classify
 
     async def consumer_reads_user_writes(request: Request) -> None:
         route = request.scope.get("route")
@@ -108,6 +113,46 @@ def _relax_owner_writes(app) -> None:
 
     consumer_reads_user_writes.__xelto_wrapped__ = True
     app.dependency_overrides[require_consumer_reads_admin_writes] = consumer_reads_user_writes
+
+    # v0.6.0 (#4124) moved some content routes to plain ``require_admin``; the
+    # ones this policy keeps USER are listed, reviewed, in USER_OVER_UPSTREAM_ADMIN.
+    async def admin_or_listed_user_route(request: Request) -> None:
+        route = request.scope.get("route")
+        template = getattr(route, "path", None)
+        if template is not None and f"{request.method.upper()} {template}" in USER_OVER_UPSTREAM_ADMIN:
+            require_consumer(request)
+            return
+        await require_admin(request)
+
+    admin_or_listed_user_route.__xelto_wrapped__ = True
+    app.dependency_overrides[require_admin] = admin_or_listed_user_route
+
+
+def _admit_signed_in_admin_to_diagnostics(app) -> None:
+    """Let a signed-in administrator read the runtime logs (v0.6.0).
+
+    Upstream's ``require_admin_diagnostics`` re-validates the request's own API
+    key or admin session and ignores the principal the gate attached, so a
+    Keycloak admin got 403. The gate attaches an admin principal only to an
+    identity with the admin role; every other caller keeps upstream's check.
+    """
+    from api.dependencies import require_admin_diagnostics
+    from core.auth import PrincipalKind, principal_for
+    from core.browser_guard import reject_cross_site_get
+
+    from xelto.config import ADMIN_PEER
+
+    async def signed_in_admin_diagnostics(request: Request) -> None:
+        principal = principal_for(request)
+        host = request.client.host if request.client else None
+        if host == ADMIN_PEER and principal.kind in (PrincipalKind.API_KEY,
+                                                     PrincipalKind.ADMIN_SESSION):
+            reject_cross_site_get(request)
+            return
+        await require_admin_diagnostics(request)
+
+    signed_in_admin_diagnostics.__xelto_wrapped__ = True
+    app.dependency_overrides[require_admin_diagnostics] = signed_in_admin_diagnostics
 
 
 def _chain_migrations_after_init_db() -> None:

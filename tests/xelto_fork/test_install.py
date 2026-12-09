@@ -1,4 +1,5 @@
 """xelto.install: a no-op with the flag off, a gate inside CORS with it on."""
+import asyncio
 import os
 import sqlite3
 
@@ -43,6 +44,36 @@ def test_upstream_admin_write_gate_is_overridden(gated_app):
     from api.dependencies import require_consumer_reads_admin_writes
 
     assert require_consumer_reads_admin_writes in gated_app.dependency_overrides
+
+
+def test_upstream_admin_gates_are_overridden(gated_app):
+    # v0.6.0: require_admin on routes users own; diagnostics for a signed-in admin.
+    from api.dependencies import require_admin, require_admin_diagnostics
+
+    assert require_admin in gated_app.dependency_overrides
+    assert require_admin_diagnostics in gated_app.dependency_overrides
+
+
+def test_require_admin_still_gates_unlisted_routes(gated_app):
+    """Only USER_OVER_UPSTREAM_ADMIN routes let a user through upstream's admin gate."""
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+
+    from api.dependencies import require_admin
+
+    override = gated_app.dependency_overrides[require_admin]
+
+    def request(method, path):
+        return SimpleNamespace(
+            method=method, scope={"route": SimpleNamespace(path=path)},
+            client=SimpleNamespace(host=USER_PEER_NETWORK.split("/")[0]),
+            headers={}, cookies={}, query_params={}, state=SimpleNamespace(),
+        )
+
+    with pytest.raises(HTTPException) as refused:
+        asyncio.run(override(request("POST", "/community/items/{item_id}/use")))
+    assert refused.value.status_code == 403
 
 
 def test_users_get_a_synthetic_trusted_network(gated_app):

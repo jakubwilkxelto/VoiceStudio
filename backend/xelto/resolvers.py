@@ -130,6 +130,9 @@ def file_key(template: str, params: dict) -> str | None:
         if _RENDER_ID.fullmatch(audio_id):
             return resources.file_key("audio", audio_id + ".wav")
         return resources.file_key("audio", f"{audio_id}.{template.rsplit('.', 1)[1]}")
+    if template == "/audio-peaks/{name}":
+        # Upstream reads the outline from the saved output the /audio mount serves.
+        return resources.file_key("audio", _param(params, "name"))
     if template == "/preview/{filename}":
         return resources.file_key("preview", _param(params, "filename"))
     if template in ("/audio/*", "/voice_audio/*"):
