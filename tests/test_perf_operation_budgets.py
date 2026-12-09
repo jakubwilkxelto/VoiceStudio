@@ -32,6 +32,7 @@ clear reason until that branch merges; they were validated against it.
 from __future__ import annotations
 
 import os
+import time
 
 os.environ.setdefault("OMNIVOICE_MODEL", "test")
 os.environ.setdefault("OMNIVOICE_DISABLE_FILE_LOG", "1")
@@ -433,6 +434,7 @@ def _make_fake_batch_engine():
     return _FakeBatchEngine
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_budget_exact_native_batch_calls(monkeypatch, tmp_path):
     """Budget: with native batching and width W, N renderable segments cost
     exactly ceil(N/W) `generate_batch` calls and ZERO per-segment `generate`
@@ -459,7 +461,7 @@ def test_batch_budget_exact_native_batch_calls(monkeypatch, tmp_path):
 
     monkeypatch.setattr(b, "DATA_DIR", str(tmp_path))
 
-    async def _fake_run_transcribe_guarded(pool, fn, what=None):
+    async def _fake_run_transcribe_guarded(pool, fn, what=None, **kwargs):
         return (
             [
                 {"id": f"s{i}", "start": float(i), "end": float(i) + 0.9,

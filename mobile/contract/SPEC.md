@@ -41,15 +41,16 @@ no accounts. M1 (below) is the computer connection; M2 is on-device inference.
   (`VSTokens.text*`) are the base; scale with Dynamic Type / Android font
   scale. Body text on phones uses `editor` (16/28); controls use `ui` (14/20)
   scaled up to the platform minimum touch-readable size.
-- Radii: `radiusLg` for cards, `radiusControl` for buttons/fields. Spacing:
-  `spacingGap` between elements, `spacingInset` for screen padding (cap at 16
-  on compact widths).
+- Cards use the shared 16-point panel radius. Fields and primary actions use
+  the 10-point field radius. Both come from the Electron theme. Space elements
+  with `spacingGap` and use `spacingInset` for screen padding (cap at 16 on
+  compact widths).
 - Respect reduced motion and reduced transparency.
 - Native iOS presentation follows Apple's current HIG: automatic system navigation
   and tab-bar materials, platform button shapes and sheet curvature. Content can
   scroll beneath native chrome while controls remain in safe areas. iOS content
   cards and text fields use generated `iosCardRadius` and `iosFieldRadius`
-  tokens (continuous 24-point and 16-point corners). The Home wordmark uses
+  tokens with continuous corners. The Home wordmark uses
   generated `iosHomeWordmarkSize` (28 points), scaling with Dynamic Type;
   Android retains its generated shapes. These presentation differences preserve
   the same capabilities and consent gates on both platforms.
@@ -291,6 +292,14 @@ All tabs work without pairing once on-device models are installed (see M2); the 
   Retry transient network/408/429/5xx failures with bounded exponential backoff,
   jitter and `Retry-After`; retry 403 from the original pinned URL to refresh
   expiring delivery URLs. Permanent failures require an explicit retry.
+  A transfer that receives no bytes for the transport's idle interval (120 s)
+  during time the app is running, with the connection its policy requires
+  available, is abandoned as a transient failure and retried, and that source is
+  demoted so the other source goes first until it delivers again. Completed
+  ranges are kept; the abandoned range continues only from resume data the
+  system provides, otherwise from its start. iOS cancels the system task (saving
+  any resume data) rather than reattaching it, because background sessions retry
+  timeouts silently and treat tasks started in the background as discretionary.
   iOS uses system background URLSession tasks and durable completion receipts;
   Android uses user-initiated transfer jobs on API 34+ and foreground WorkManager
   jobs on older supported devices; blocked foreground promotion retries without
@@ -302,13 +311,80 @@ All tabs work without pairing once on-device models are installed (see M2); the 
   smoothed transfer speed and ETA (estimating until enough samples exist), with
   separate waiting, retry and verification states. Resumed bytes and duplicate
   retry traffic do not inflate speed; verification must finish before Ready.
+  A transfer parked by the Wi-Fi-only policy says why (metered Wi-Fi vs no
+  Wi-Fi) and always offers "Download on this connection"; flipping the Mobile
+  data setting applies to transfers already waiting.
   Models offers Pause, Resume, Cancel and Delete. Pause/Cancel retain partial
   files; Cancel removes the automatic restore intent; Delete removes partials too.
   Android's ongoing notification displays transfer status and offers Pause.
   Terminal failure reasons persist with paused intents and appear on both Models
   and feature download cards; retry clears the old reason.
-  Local diagnostic records are bounded status/host metadata only: no signed URLs,
-  credentials, user content or automatic diagnostic uploads.
+  Local download diagnostics are bounded status metadata only: no signed URLs,
+  credentials or user content. Separately opted-in automatic failure reports
+  follow the automatic diagnostics contract below.
+
+- **Automatic diagnostics (separate explicit opt-in, off by default):** iOS and
+  Android ask independently of analytics and expose the same Privacy control.
+  Existing analytics consent never enables reporting. Decline preserves all
+  offline/paired functionality. The application owns consent and delivery, not
+  a screen or ViewModel; OS-owned download jobs can report terminal failures.
+  Failures are projected immediately to `config/diagnostics.json`'s closed
+  technical metadata. With valid build/runtime `SUPERMETRY_APP_ID` and
+  `SUPERMETRY_INGEST_KEY` configuration, the native owners map that same closed
+  projection to `/api/public/v1/app-events` (batches of at most 20 events and
+  16 KiB). Generated `supermetry-app.generated.json` is optional; runtime values
+  override individual fields, and an invalid selected credential disables app
+  intake. `SUPERMETRY_APP_HOST` selects its HTTPS base; a missing or invalid host
+  falls back to the analytics host. Otherwise the existing `diagnostic_report`
+  `/api/public/v1/events` request is unchanged. App-intake credentials remain
+  transport configuration and never enter stored reports or event metadata.
+  The mapper emits fixed kinds/levels, normalized platform/architecture,
+  release/build and allowlisted tags in canonical order; it copies no arbitrary
+  properties. A valid 202 response completes accepted and terminal-drop indices,
+  retains rate-limited indices, and never clears unspecified/ambiguous records.
+  400 drops the batch, 401 pauses delivery for the run without deleting its
+  queue, and network/429/5xx retries keep IDs and original times. Fixed local
+  delivery outcomes and tag warnings are not sent back as diagnostics.
+  Optional generated `diagnostics.sessionPings` defaults to false. If explicitly
+  enabled, diagnostic consent permits one session ping per application run;
+  only failures created in that same run/grant may share its session ID.
+  Correlation is bounded in memory, never added to the closed stored schema,
+  and never applied to restored failures. Withdrawal ends that run's session
+  correlation; a later grant in the same process creates neither another ping
+  nor a new link to earlier failures. Product analytics is unchanged.
+  HTTPS is required except
+  literal localhost/127.0.0.1/::1 HTTP test collectors. No audio, text, filenames,
+  URLs, user/account names, credentials, logs, exception messages, raw stacks or
+  manual content-report bodies are included. Only known app source locations
+  may appear. Do not retain Error objects or their payloads for later delivery.
+  The private durable outbox is bounded to 64 records/512 KiB, expires after
+  seven days and reuses the original report ID/time across retries and relaunch.
+  Withdrawal closes the in-memory gate immediately, cancels delivery, removes
+  queued reports and invalidates their epoch; a new grant creates a new identity.
+  Displaying a saved worker error never reports it under a later consent grant;
+  fresh terminal failures are captured by their operation owner. Resumed server
+  tasks require a newer persisted event than the consent-bound observation
+  baseline; archived events alone stay display-only. Grant tokens and sequence/
+  timestamp evidence remain local and never enter report properties.
+  `GET /jobs/{id}/events` keeps its existing ascending `after_seq`/`limit`
+  behavior and adds `event_watermark: {seq, created_at}` for the true retained
+  tail, read atomically with the job/page. A missing, inconsistent or unreadable
+  watermark cannot arm a resumed-task diagnostic baseline; UI progress and new
+  task submissions remain compatible. Current writers retain 500 events, while
+  older/imported histories can be larger; the watermark is an indexed bounded
+  lookup, not a scan of all pages.
+  A failed write remains off in memory and offers Retry for that same choice.
+  Crash recovery accepts only evidence from the current enabled epoch, within
+  its opt-in window and TTL, and retains the diagnosed build's version instead
+  of substituting the currently installed version. OS-provided crash/hang
+  summaries are reduced to fixed categories; raw diagnostic payloads are never
+  persisted or uploaded. Normal cancel, pause, network waiting and backoff are
+  excluded. Observed active-download stalls do not abort the download.
+  OS availability/scheduling and sudden process termination limit reporting;
+  delivery is best effort. Loading a hard-disable environment switch revokes the
+  prior grant and queue, independently of destination or taxonomy availability;
+  removing it requires a fresh Settings opt-in. Result Report sheets remain a
+  separate explicit submission.
 - **Licence acceptance matches the desktop:** a model whose licence category is
   not commercial-OK must be accepted on the phone before it is downloaded or
   loaded. Acceptance is recorded locally per model with the fingerprint of the
@@ -347,7 +423,8 @@ progress visible and resumes from a saved checkpoint after interruption).
 
 On-device tasks send nothing anywhere. The only network requests are the model
 downloads the user starts, content reports the user sends (see Reporting
-generated content) and, when paired, requests to their own computer.
+generated content), automatic failure diagnostics only after a separate explicit
+opt-in (see Automatic diagnostics above), and, when paired, requests to their own computer.
 Settings → Privacy states this.
 
 ### Tests (in addition to M1)
@@ -469,6 +546,8 @@ Workflows on both platforms. These are native screens; no embedded desktop UI.
   provider before regeneration; resumed events validate original source text.
   Host export supports selected/default/original tracks, separated background,
   subtitle burn, dual/karaoke captions and existing audio/subtitle/package formats.
+  Both paired apps also share generated-track transcripts as UTF-8 TXT, without
+  timestamps or subtitle markup added, through the same host text-selection path.
   Acoustic diarization, isolated background separation and subtitle burn remain
   explicit computer tasks.
 - **Editable project handoff** uses a version-1 `.vsproject` stored ZIP with a
@@ -495,7 +574,7 @@ Workflows on both platforms. These are native screens; no embedded desktop UI.
   gain, actual peak normalization with a −50 dBFS silence guard, and a noise gate.
   It preserves source media and synthetic provenance, supports WAV/M4A/MP3,
   and never loads a model or marks natural-only DSP as synthetic.
-- **Gallery** opens the public `debpalash/omnivoice-gallery` community catalogue
+- **Gallery** opens the public `debpalash/voicestudio-gallery` community catalogue
   directly on either phone, without pairing or installed models. Both builds bundle
   the same `community-gallery.json` snapshot (upstream manifest, 2026-10-26, retaining
   per-item author/licence); refresh it from the repository when updating the seed.

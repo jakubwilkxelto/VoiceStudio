@@ -12,6 +12,11 @@ Opening a project asks before replacing the current draft. Active dubbing work a
 
 Segment edits, selected language, source job, and available tracks are restored. Unexposed legacy options and per-segment metadata are retained when saving. Renderer reload preserves the active project identity. This does not recreate missing source media or imply an interrupted backend job is running.
 
+Imported project bundles decode bundled media using local input protocols only.
+A playlist or manifest disguised as a media file cannot make the importer's
+FFmpeg conversion fetch a remote URL. Include the source media itself in the
+bundle; importing a bundle does not authorize network-linked media downloads.
+
 The library combines backend dubbing projects, local IndexedDB Stories and Audiobooks, saved
 voice profiles, transcription history, generated takes, export history and completed longform
 renders. **All projects** lists the work you open and keep editing (Dubbing, Stories and Audiobooks);
@@ -21,6 +26,8 @@ list/grid switch operate without moving the workspace origin. At compact widths 
 sidebar becomes its icon rail, matching the other secondary-sidebar workspaces. The same work
 is also reachable where it is made: Stories and Audiobook show their projects, Dubbing its saved
 dub projects, and Clone, Home and Design the saved voices, each in the workspace's own side pane.
+
+An empty project list links to the workspaces where that kind of item is made. A search with no results offers **Clear search** and keeps the current library filter.
 
 Section tabs support arrow-key navigation (including right-to-left layouts), Home and End.
 Switching tabs keeps unfinished project-name edits. Opening a saved dub asks for confirmation,

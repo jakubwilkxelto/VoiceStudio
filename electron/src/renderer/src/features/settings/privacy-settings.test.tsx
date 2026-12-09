@@ -61,6 +61,20 @@ it('enables Save for takes-to-keep only after the value changes', async () => {
   expect(save).toBeDisabled();
 });
 
+it('explains retention once: the hint in the row, the full text only when lowering the cap', async () => {
+  mock.api.mockImplementation((path: string) =>
+    Promise.resolve(path === '/api/settings/history-retention' ? { cap: 50, default: 50 } : {}),
+  );
+  renderWith(<PrivacySettings showAnalytics={false} />);
+  const input = await screen.findByRole('spinbutton', { name: 'settings.history_retention_cap' });
+  await waitFor(() => expect(input).toHaveValue(50));
+  expect(screen.getByText('settings.history_retention_cap_hint')).toBeVisible();
+  expect(screen.queryByText('settings.history_retention_help')).not.toBeInTheDocument();
+  fireEvent.change(input, { target: { value: '10' } });
+  fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+  expect(await screen.findByText('settings.history_retention_help')).toBeInTheDocument();
+});
+
 it('enables the proxy Save only after the proxy changes', async () => {
   mock.api.mockImplementation((path: string) =>
     Promise.resolve(path === '/system/info' ? { proxy_url: 'http://proxy:8080' } : {}),
@@ -72,4 +86,30 @@ it('enables the proxy Save only after the proxy changes', async () => {
   expect(save).toBeDisabled();
   fireEvent.change(input, { target: { value: 'http://other:8080' } });
   expect(save).toBeEnabled();
+});
+
+it('renders only privacy copy that exists in the English catalog', async () => {
+  const { default: en } = await import('@/i18n/locales/en.json');
+  mock.api.mockImplementation((path: string) =>
+    Promise.resolve(
+      path === '/watermark/status'
+        ? { audioseal_available: true, invisible_enabled: true }
+        : path === '/api/settings/analytics'
+          ? { available: true, opted_in: false }
+          : path === '/api/settings/history-retention'
+            ? { cap: 50, default: 50 }
+            : {},
+    ),
+  );
+  renderWith(<PrivacySettings showAnalytics />);
+  expect(await screen.findByText('privacy.watermark_subtitle')).toBeInTheDocument();
+  expect(await screen.findByText('privacy.analytics_subtitle')).toBeInTheDocument();
+  const privacy = (en as { privacy: Record<string, string> }).privacy;
+  for (const key of [
+    'watermark_title',
+    'watermark_subtitle',
+    'analytics_title',
+    'analytics_subtitle',
+  ])
+    expect(privacy[key], key).toBeTruthy();
 });

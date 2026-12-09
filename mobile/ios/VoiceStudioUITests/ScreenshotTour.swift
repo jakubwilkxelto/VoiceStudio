@@ -24,7 +24,7 @@ final class ScreenshotTour: XCTestCase {
         let address = app.textFields["connect.url"]
         XCTAssertTrue(address.waitForExistence(timeout: uiReadyTimeout))
         shot(app, "03-connect")
-        address.tapReady(); address.typeText("http://127.0.0.1:3900")
+        address.typeReady("http://127.0.0.1:3900")
         shot(app, "03a-connect-keyboard")
         if app.buttons["keyboard.done"].waitForExistence(timeout: 3) { app.buttons["keyboard.done"].tapReady() }
         app.swipeUp()
@@ -35,25 +35,24 @@ final class ScreenshotTour: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: uiReadyTimeout))
         XCTAssertEqual(editor.label, "Type what you want to hear…")
         shot(app, "04-speak")
-        editor.tapReady(); editor.typeText("Hello from the VoiceStudio iPhone app.")
+        editor.typeReady("Hello from the VoiceStudio iPhone app.")
         shot(app, "05-speak-keyboard")
         if app.buttons["keyboard.done"].waitForExistence(timeout: 3) { app.buttons["keyboard.done"].tapReady() }
         let engine = app.buttons["speak.engine"]
         XCTAssertTrue(engine.waitForExistence(timeout: uiReadyTimeout))
-        engine.tap()
+        engine.tapReady()
         shot(app, "06-engine-picker")
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: uiReadyTimeout))
         app.buttons["Close"].tapReady()
         app.swipeUp()
         let generate = app.buttons["speak.generate"]
         XCTAssertTrue(generate.waitForExistence(timeout: uiReadyTimeout))
-        generate.tap()
+        generate.tapReady()
         XCTAssertTrue(app.buttons["audio.play"].waitForExistence(timeout: uiReadyTimeout))
         shot(app, "07-speak-generated")
 
         for (tab, name) in [("Voices", "08-voices"), ("Dub", "09-dub"), ("Dictate", "10-dictate"), ("Settings", "11-settings")] {
-            app.tabBars.buttons[tab].tap()
-            sleep(1)
+            guard app.selectTab(tab) else { return }  // selectTab already records the failure
             if tab == "Dub" {
                 XCTAssertEqual(app.buttons["dub.languages"].value as? String, "Choose")
                 XCTAssertEqual(app.staticTexts["dub.metadata.smoke-dub"].label, "Spanish dub, 2:05 long")

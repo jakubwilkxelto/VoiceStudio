@@ -1,6 +1,5 @@
 import {
   ClipboardCheckIcon,
-  LanguagesIcon,
   MonitorIcon,
   MoonIcon,
   PaletteIcon,
@@ -11,21 +10,15 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { AppLanguageSelect } from '@/components/app-language-select';
 import { useTheme } from '@/hooks/use-theme';
 import { appearanceScales, useAppearance } from '@/hooks/use-appearance';
 import { setReviewMode, useReviewMode } from '@/hooks/use-review-mode';
 import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
-import i18n, { APP_LANGUAGE_ITEMS, APP_LANGUAGES, setAppLanguage, type AppLocale } from '@/i18n';
 import { PalettePicker } from './palette-picker';
 import { useXeltoThemeLocked } from '@/xelto/theme-lock'; // XELTO: one theme in multi-user mode
 import { SettingsRow, SettingsSection } from './settings-layout';
+import { CloseToTraySettings } from './close-to-tray-settings';
 import { TerminalCommandSettings } from './terminal-command-settings';
 
 /** Settings → Appearance. */
@@ -79,6 +72,7 @@ export function AppearanceSettings() {
         </SettingsRow>
         <SettingsRow
           id="sidebar-expanded-label"
+          descriptionOnDemand
           description={t('preferences.sidebar_expanded_hint')}
           title={t('preferences.sidebar_expanded')}
         >
@@ -158,29 +152,17 @@ export function GeneralSettings() {
         <SettingsRow
           id="language-label"
           title={t('settings.language')}
+          descriptionOnDemand
           description={t('settings.language_desc')}
         >
-          <Select
-            items={APP_LANGUAGE_ITEMS}
-            value={i18n.resolvedLanguage || i18n.language}
-            onValueChange={(value) => void setAppLanguage(value as AppLocale)}
-          >
-            <SelectTrigger aria-labelledby="language-label" className="min-w-44">
-              <LanguagesIcon className="size-4 text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              {APP_LANGUAGES.map(({ code, label }) => (
-                <SelectItem key={code} value={code}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="w-44 max-w-full">
+            <AppLanguageSelect />
+          </div>
         </SettingsRow>
         <SettingsRow
           id="review-mode-label"
           title={t('settings.review_mode')}
+          descriptionOnDemand
           description={t('settings.review_mode_desc')}
         >
           <div
@@ -203,6 +185,7 @@ export function GeneralSettings() {
             ))}
           </div>
         </SettingsRow>
+        <CloseToTraySettings />
         <TerminalCommandSettings />
       </>
     </SettingsSection>

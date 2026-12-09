@@ -9,15 +9,18 @@ final class WifiState: @unchecked Sendable {
     private let lock = NSLock()
     private var permitted = false
     private var online = false
+    private var metered = false
     init() {
         monitor.pathUpdateHandler = { [weak self] path in
             guard let self else { return }
-            lock.withLock { online = path.status == .satisfied; permitted = path.status == .satisfied && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet)) && !path.isExpensive }
+            lock.withLock { online = path.status == .satisfied; metered = path.status == .satisfied && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet)) && path.isExpensive; permitted = path.status == .satisfied && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet)) && !path.isExpensive }
         }
         monitor.start(queue: DispatchQueue(label: "com.voicestudio.model-network"))
     }
     var wifi: Bool { lock.withLock { permitted } }
     var connected: Bool { lock.withLock { online } }
+    /// Wi-Fi or Ethernet that iOS marks expensive (personal hotspot, Low Data Mode): say so instead of "no Wi-Fi".
+    var waitingStage: String { lock.withLock { metered ? "waiting_metered" : "waiting" } }
     deinit { monitor.cancel() }
 }
 @MainActor @Observable final class PhoneModels {
@@ -31,9 +34,22 @@ final class WifiState: @unchecked Sendable {
     private(set) var used: Int64 = 0
     private(set) var modelBytes: [String: Int64] = [:]
     var error: ClientError?
-    var allowMobileData: Bool { didSet { UserDefaults.standard.set(allowMobileData, forKey: "models.mobile-data") } }
+    var allowMobileData: Bool { didSet { UserDefaults.standard.set(allowMobileData, forKey: "models.mobile-data"); if oldValue != allowMobileData { applyMobileData(allowMobileData) } } }
+    @ObservationIgnored var diagnosticObservation: (@MainActor () -> (enabled: Bool, revision: Int64, thresholdMs: Int64))?
+    @ObservationIgnored var onDiagnosticStall: (@MainActor (CompanionDiagnosticObservation) -> Void)?
+    @ObservationIgnored private var diagnosticForeground = true
+    @ObservationIgnored private var diagnosticActivityRevision: Int64 = 0
+    func diagnosticsActivityChanged(active: Bool) { diagnosticForeground = active; diagnosticActivityRevision += 1 }
+    @ObservationIgnored var diagnosticFailureObservation: (@MainActor () -> CompanionDiagnosticObservation?)?
+    @ObservationIgnored var onFailure: (@MainActor (String, any Error, CompanionDiagnosticObservation?) -> Void)?
     @ObservationIgnored private var downloads: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var downloadTokens: [String: UUID] = [:]
+    /// Bumped only when a replacement transfer takes over a model. A task clears its own
+    /// entries on exit (also after pause) but never a replacement's.
+    @ObservationIgnored private var downloadGenerations: [String: Int] = [:]
+    @ObservationIgnored private let suppliedDownloadTransport: (any HTTPTransport)?
+    @ObservationIgnored private let downloadMonitorSample: (@MainActor () -> (nowMs: Int64, connected: Bool, wifi: Bool))?
+    @ObservationIgnored private let downloadMonitorSleep: (@MainActor () async throws -> Void)?
     @ObservationIgnored private let wifi = WifiState()
     private(set) var store: ModelStore?
     private(set) var dubs: [PhoneDubRecord] = []
@@ -71,11 +87,16 @@ final class WifiState: @unchecked Sendable {
             self.error = ClientError("mobile.simple.checkpoint_failed"); return false
         }
     }
-    init(bundle: Bundle = .main) {
+    init(bundle: Bundle = .main, modelStore suppliedStore: (root: URL, store: ModelStore)? = nil, downloadTransport: (any HTTPTransport)? = nil,
+         downloadMonitorSample: (@MainActor () -> (nowMs: Int64, connected: Bool, wifi: Bool))? = nil,
+         downloadMonitorSleep: (@MainActor () async throws -> Void)? = nil) {
+        suppliedDownloadTransport = downloadTransport
+        self.downloadMonitorSample = downloadMonitorSample; self.downloadMonitorSleep = downloadMonitorSleep
         allowMobileData = UserDefaults.standard.bool(forKey: "models.mobile-data")
         pendingDubs = (UserDefaults.standard.stringArray(forKey: "dub.queue") ?? []).compactMap(UUID.init(uuidString:))
         do {
             let root: URL = try {
+                if let suppliedStore { return suppliedStore.root }
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ui-smoke") {
                     return FileManager.default.temporaryDirectory.appendingPathComponent("PhoneModels-smoke-" + UUID().uuidString, isDirectory: true)
@@ -84,7 +105,7 @@ final class WifiState: @unchecked Sendable {
                 return try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("PhoneModels", isDirectory: true)
             }()
             queueURL = root.appendingPathComponent(".download-queue.json")
-            let store = try ModelStore(root: root)
+            let store = try suppliedStore?.store ?? ModelStore(root: root)
             self.store = store; engine = NativeLocalEngine(store: store)
             guard let url = bundle.url(forResource: "models", withExtension: "json", subdirectory: "Catalogs") else { throw ClientError("mobile.local.catalogue_failed") }
             models = try ModelCatalogue.decode(Data(contentsOf: url)).models
@@ -119,7 +140,7 @@ final class WifiState: @unchecked Sendable {
                     if await store?.installed(model) == true {
                         intents.removeAll { $0.id == item.id }; saveIntents()
                         await ModelDownloadSessions.remove(modelID: model.id)
-                    } else { startDownload(model,mobile: item.mobile) }
+                    } else { startDownload(model,mobile: item.mobile,observation: nil) }
                 }
             }
         }
@@ -160,6 +181,7 @@ final class WifiState: @unchecked Sendable {
     }
     func download(_ model: PhoneModel) {
         guard downloads[model.id] == nil else { return }
+        let observation = diagnosticFailureObservation?()
         guard let pin = try? phoneModelPin(model) else { error = ClientError("mobile.local.catalogue_failed"); return }
         intents.removeAll { $0.id == model.id }
         intents.append(DownloadIntent(id: model.id,pin: pin,mobile: allowMobileData,paused: false))
@@ -171,51 +193,109 @@ final class WifiState: @unchecked Sendable {
         paused.remove(model.id)
         if error == downloadFailures[model.id] { error = nil }
         downloadFailures.removeValue(forKey: model.id)
-        startDownload(model,mobile: allowMobileData)
+        startDownload(model,mobile: allowMobileData,observation: observation)
     }
-    private func startDownload(_ model: PhoneModel,mobile: Bool) {
+    /// Explicit per-download choice from the waiting state: proceed on whatever connection is active.
+    func downloadNow(_ model: PhoneModel) { restartDownload(model,mobile: true) }
+    /// The Mobile data setting also applies to transfers already parked on the network policy.
+    private func applyMobileData(_ allowed: Bool) {
+        for model in models where downloads[model.id] != nil && !paused.contains(model.id) {
+            guard let stage = downloadDetails[model.id]?.stage,stage.hasPrefix("waiting") else { continue }
+            restartDownload(model,mobile: allowed)
+        }
+    }
+    /// Persist the new intent first; only then replace the running task.
+    private func restartDownload(_ model: PhoneModel,mobile: Bool) {
+        let observation = diagnosticFailureObservation?()
+        guard let pin = try? phoneModelPin(model) else { error = ClientError("mobile.local.catalogue_failed"); return }
+        let previous = intents
+        intents.removeAll { $0.id == model.id }
+        intents.append(DownloadIntent(id: model.id,pin: pin,mobile: mobile,paused: false))
+        guard saveIntents() else {
+            intents = previous
+            for index in intents.indices where intents[index].id == model.id { intents[index].paused = true }
+            paused.insert(model.id)
+            downloadFailures[model.id] = error ?? ClientError("mobile.simple.checkpoint_failed")
+            downloadTokens.removeValue(forKey: model.id); downloads[model.id]?.cancel()
+            return
+        }
+        downloadGenerations[model.id, default: 0] += 1
+        downloadTokens.removeValue(forKey: model.id); downloads[model.id]?.cancel(); downloads[model.id] = nil
+        paused.remove(model.id); downloadFailures.removeValue(forKey: model.id)
+        startDownload(model,mobile: mobile,observation: observation)
+    }
+    private func startDownload(_ model: PhoneModel,mobile: Bool,observation: CompanionDiagnosticObservation?) {
         // The restored-intent loop can race an explicit pause between its snapshot and this call.
         guard downloads[model.id] == nil,let store,!paused.contains(model.id) else { return }
         progress[model.id] = 0
         let token = UUID(); downloadTokens[model.id] = token
+        let generation = downloadGenerations[model.id, default: 0]
         let policy = DownloadPolicy(allowMobileData: mobile); let wifi = wifi
         downloads[model.id] = Task {
             let monitor = Task {
+                var stall = AppDiagnosticDownloadStall()
+                var consentRevision: Int64 = -1
+                var activityRevision: Int64 = -1
                 while !Task.isCancelled {
-                    if !wifi.connected || (!mobile && !wifi.wifi),var value = downloadDetails[model.id] {
-                        value.stage = mobile ? "waiting_network" : "waiting"; value.bytesPerSecond = 0; value.etaSeconds = nil
+                    let sample = downloadMonitorSample?() ?? (nowMs: Int64(ProcessInfo.processInfo.systemUptime * 1000), connected: wifi.connected, wifi: wifi.wifi)
+                    if !sample.connected || (!mobile && !sample.wifi),var value = downloadDetails[model.id] {
+                        value.stage = mobile ? "waiting_network" : wifi.waitingStage; value.bytesPerSecond = 0; value.etaSeconds = nil
                         downloadDetails[model.id] = value
                     }
-                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                    let current = diagnosticObservation?() ?? (enabled: false, revision: 0, thresholdMs: 600_000)
+                    if current.revision != consentRevision || diagnosticActivityRevision != activityRevision {
+                        stall.reset(); consentRevision = current.revision; activityRevision = diagnosticActivityRevision
+                    }
+                    if let value = downloadDetails[model.id] {
+                        let ownsPermission = observation != nil && observation == diagnosticFailureObservation?()
+                        let active = ownsPermission && current.enabled && diagnosticForeground && downloadTokens[model.id] == token && !paused.contains(model.id) && value.total > 0 && value.received < value.total
+                        if stall.observe(received: value.received, stage: value.stage, active: active, waiting: !sample.connected || (!mobile && !sample.wifi) || value.retrySeconds > 0, nowMs: sample.nowMs, thresholdMs: current.thresholdMs),let observation { onDiagnosticStall?(observation) }
+                    } else { stall.reset() }
+                    do {
+                        if let downloadMonitorSleep { try await downloadMonitorSleep() }
+                        else { try await Task.sleep(for: .seconds(1)) }
+                    } catch { return }
                 }
             }
             defer { monitor.cancel() }
-            defer { downloads[model.id] = nil; progress[model.id] = nil; downloadDetails[model.id] = nil; downloadTokens.removeValue(forKey: model.id) }
+            defer {
+                // A replacement owns these entries; only clear our own (still true after a pause).
+                if downloadGenerations[model.id, default: 0] == generation {
+                    downloads[model.id] = nil; progress[model.id] = nil; downloadDetails[model.id] = nil; downloadTokens.removeValue(forKey: model.id)
+                }
+            }
             do {
-                let transport = try ModelDownloadSessions.transport(allowMobile: mobile)
+                let transport: any HTTPTransport
+                if let suppliedDownloadTransport { transport = suppliedDownloadTransport }
+                else { transport = try ModelDownloadSessions.transport(allowMobile: mobile) }
                 while true {
                     try Task.checkCancellation()
                     if !mobile && !wifi.wifi {
                         var waiting = downloadDetails[model.id] ?? ModelDownloadProgress(received: 0,total: model.total_bytes)
-                        waiting.stage = "waiting"; waiting.bytesPerSecond = 0; waiting.etaSeconds = nil
+                        waiting.stage = wifi.waitingStage; waiting.bytesPerSecond = 0; waiting.etaSeconds = nil
                         downloadDetails[model.id] = waiting
                         try await Task.sleep(for: .seconds(2)); continue
                     }
                     do {
-                        try await store.download(model,policy: policy,wifi: { wifi.wifi },transport: transport,details: { details in
+                        try await store.download(model,policy: policy,wifi: { wifi.wifi },connected: { wifi.connected },transport: transport,details: { details in
                             await MainActor.run {
                                 guard self.downloadTokens[model.id] == token else { return }
                                 self.downloadDetails[model.id] = details; self.progress[model.id] = details.fraction
                             }
                         })
+                        // A replacement may have taken over during the final progress callback.
+                        guard downloadGenerations[model.id, default: 0] == generation else { return }
                         intents.removeAll { $0.id == model.id }; saveIntents(); paused.remove(model.id)
                         await ModelDownloadSessions.remove(modelID: model.id)
                         break
                     } catch let error as ClientError where error.key == "mobile.local.wifi_required" { continue }
                 }
             } catch is CancellationError {} catch {
-                if !Task.isCancelled {
-                    let failure = error as? ClientError ?? ClientError("mobile.local.download_failed")
+                if !Task.isCancelled && downloadGenerations[model.id, default: 0] == generation {
+                    let historical = error as? HistoricalModelDownloadFailure
+                    let failure = historical?.failure ?? (error as? ClientError) ?? ClientError("mobile.local.download_failed")
+                    if let historical { onFailure?("download", historical.failure, nil) }
+                    else { onFailure?("download", error, observation) }
                     self.error = failure; downloadFailures[model.id] = failure
                     for index in intents.indices where intents[index].id == model.id {
                         intents[index].paused = true; intents[index].failure = failure.key

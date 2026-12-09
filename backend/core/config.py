@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import sys
@@ -25,6 +26,17 @@ def _configured_hf_token_path():
 # Snapshot recognized locations before automatic model-cache redirection.
 # Explicit cache/token overrides restrict clearing to their selected location.
 HF_CLI_TOKEN_PATHS = (_configured_hf_token_path(),)
+
+
+def _hub_can_read_token(path: str) -> bool:
+    """True when huggingface_hub can read *path* or will treat it as missing."""
+    try:
+        with open(path, "rb"):
+            return True
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
 
 
 def _ensure_short_hf_cache_on_windows():
@@ -56,7 +68,15 @@ def _ensure_short_hf_cache_on_windows():
         legacy = os.path.join(short_cache, "token")
         HF_CLI_TOKEN_PATHS = tuple(dict.fromkeys((canonical, legacy)))
         # Keep existing app-written logins usable without copying credentials.
-        selected = canonical if os.path.exists(canonical) or not os.path.exists(legacy) else legacy
+        # os.path.exists() reports an unreadable path as missing, so check that
+        # the Hub can read the canonical file: it only tolerates a missing one,
+        # and any other read error fails every model download (#4560).
+        canonical_ok = _hub_can_read_token(canonical)
+        selected = canonical if canonical_ok and (os.path.exists(canonical) or not os.path.exists(legacy)) else legacy
+        if not canonical_ok:
+            logging.getLogger(__name__).warning(
+                "The default Hugging Face token file is not readable; using the VoiceStudio cache token file"
+            )
         os.environ.setdefault("HF_TOKEN_PATH", selected)
     os.environ["HF_HOME"] = short_cache
     os.environ["HF_HUB_CACHE"] = short_cache
@@ -100,7 +120,10 @@ def dub_seg_path(job_id, seg_id):
     safe_seg = re.sub(r"[^A-Za-z0-9._-]", "_", str(seg_id))
     base = os.path.realpath(DUB_DIR)
     full = os.path.realpath(os.path.join(base, safe_job, f"seg_{safe_seg}.wav"))
-    if full != base and not full.startswith(base + os.sep):
+    # The name always ends in a "seg_*.wav" file, so it can never equal the
+    # root itself: a single prefix check is the whole containment proof, in
+    # the realpath + startswith form static analysis recognizes.
+    if not full.startswith(base + os.sep):
         raise ValueError(f"dub segment path escapes DUB_DIR: {job_id!r}/{seg_id!r}")
     return full
 PREVIEW_DIR = os.path.join(DATA_DIR, "preview")

@@ -29,9 +29,9 @@ private struct StudioButton: ViewModifier {
     let kind: VSButtonKind
     @ViewBuilder func body(content: Content) -> some View {
         if kind == .primary {
-            content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
+            content.buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: VSTokens.iosFieldRadius)).controlSize(.large)
         } else if kind == .secondary {
-            content.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+            content.buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: VSTokens.iosFieldRadius)).controlSize(.large)
         } else {
             content.buttonStyle(StudioPlainButtonStyle())
         }
@@ -113,6 +113,12 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: VSTokens.spacingGap) { content }
             .frame(maxWidth: .infinity, alignment: .leading).padding(Theme.compactInset)
             .background(theme.color("surface"), in: RoundedRectangle(cornerRadius: VSTokens.iosCardRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: VSTokens.iosCardRadius, style: .continuous)
+                    .strokeBorder(theme.color("border"))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 struct RootView: View {
@@ -132,22 +138,28 @@ struct RootView: View {
         }
         .id(model.hostState.scopeID)
         .modifier(StudioTabBehavior())
-        .sheet(isPresented: Binding(get: { !model.consentAnswered }, set: { presented in
-            if !presented && !model.consentAnswered { model.chooseConsent(false) }
+        .sheet(isPresented: Binding(get: { !model.consentAnswered || model.diagnostics.needsChoice }, set: { presented in
+            if !presented {
+                if !model.consentAnswered { model.chooseConsent(false) }
+                else if model.diagnostics.needsChoice { Task { await model.diagnostics.setConsent(false) } }
+            }
         }), onDismiss: {
             if !model.consentAnswered { model.chooseConsent(false) }
         }) {
-            ConsentView()
+            Group {
+                if !model.consentAnswered { ConsentView() }
+                else { DiagnosticConsentView() }
+            }
                 .presentationBackground(theme.color("surfaceOverlay"))
                 .presentationDragIndicator(.visible)
         }
         .task { await model.phone.refresh(); inbox.collect() }
         .onOpenURL { url in do { try inbox.receive(url) } catch { model.error = error as? ClientError ?? ClientError("mobile.errors.file") } }
         .onChange(of: inbox.route,initial: true) { _,value in if let value { shortcut = value; inbox.route = nil } }
-        .sheet(item: Binding(get: { model.consentAnswered ? inbox.incoming : nil },set: { inbox.incoming = $0 })) { incoming in
+        .sheet(item: Binding(get: { model.privacyChoicesAnswered ? inbox.incoming : nil },set: { inbox.incoming = $0 })) { incoming in
             NavigationStack { IncomingView(incoming: incoming).toolbar { Button(model.t("common.close")) { inbox.incoming = nil } } }.environment(model).environment(\.vsTheme,theme)
         }
-        .sheet(isPresented: Binding(get: { shortcut != nil && model.consentAnswered },set: { if !$0 { shortcut = nil } })) {
+        .sheet(isPresented: Binding(get: { shortcut != nil && model.privacyChoicesAnswered },set: { if !$0 { shortcut = nil } })) {
             NavigationStack {
                 Group {
                     if shortcut == "dictate" { DictateView() }

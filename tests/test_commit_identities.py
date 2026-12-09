@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
 import re
 import secrets
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "check_commit_identities.py"
 HASH_FILE = ROOT / "scripts" / "blocked_identity_hashes.txt"
 WORKFLOW = ROOT / ".github" / "workflows" / "commit-identity.yml"
+IDENTITY_CHECK = ROOT / ".github" / "scripts" / "identity_check.py"
 CLEAN = ("Clean Dev", "12345+clean@users.noreply.github.com")
 
 
@@ -149,20 +151,17 @@ def test_shipped_hash_list_is_digests_only():
     assert all(re.fullmatch(r"[0-9a-f]{64}", e) for e in entries)
 
 
-def test_workflow_uses_trusted_target_orchestration_and_privileged_status():
-    """Pin identity policy execution to the pull request's trusted base commit."""
+def test_workflow_runs_main_policy_on_schedule_or_owner_request_with_privileged_status():
+    """A timer or an owner starts it; the policy always comes from main."""
     wf = yaml.load(WORKFLOW.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
-    assert set(wf["on"]) == {"pull_request_target"}
-    assert "edited" in wf["on"]["pull_request_target"]["types"]
+    assert set(wf["on"]) == {"workflow_dispatch", "schedule"}
+    assert set(wf["on"]["workflow_dispatch"]["inputs"]) == {"pr"}
     assert wf["permissions"] == {"contents": "read", "pull-requests": "read", "statuses": "write"}
     (job,) = wf["jobs"].values()
     checkout, run = job["steps"]
     assert re.fullmatch(r"actions/checkout@[0-9a-f]{40}", checkout["uses"])
-    assert checkout["with"] == {
-        "ref": "${{ github.event.pull_request.base.sha }}",
-        "fetch-depth": "0",
-        "persist-credentials": "false",
-    }
+    assert checkout["with"] == {"fetch-depth": "0", "persist-credentials": "false"}
+    assert job["if"] == "github.ref == 'refs/heads/main'"
     assert run["run"] == "python3 .github/scripts/identity_check.py"
     assert run["env"] == {"GITHUB_TOKEN": "${{ secrets.GITHUB_TOKEN }}"}
     assert 'tar -c' not in run["run"]  # no bootstrap path through PR-owned policy
@@ -372,3 +371,105 @@ def test_bot_suffixed_first_names_remain_blocked(repo, name, identity):
     result = check(*_only(sha))
     assert result.returncode == 1
     assert "AI agent identity" in result.stdout
+
+
+def test_failed_evaluation_resolves_the_required_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`Commit identity policy` must never be left `pending` by a failed evaluation.
+
+    `identity_check.run` writes `pending` before it evaluates, and GitHub does not
+    retry a failed job. An exception on a recoverable race (the pull request base
+    or head moved while the checkout was taken) would therefore leave a required
+    status pending forever: the merge stays blocked and the only hint is a log.
+    """
+    spec = importlib.util.spec_from_file_location("identity_check", IDENTITY_CHECK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    recorded: list[tuple] = []
+    monkeypatch.setattr(
+        module, "set_status",
+        lambda gh, sha, state, description, **kwargs: recorded.append((sha, state, description)),
+    )
+
+    def boom(gh: object, event: dict, root: Path | None = None) -> None:
+        raise RuntimeError("PR base changed since this policy checkout; run a fresh target workflow")
+
+    monkeypatch.setattr(module, "run", boom)
+    head = "b" * 40
+
+    class FakeGitHub:
+        repo = "owner/repo"
+
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        def get(self, path: str) -> dict:
+            assert path == "/repos/owner/repo/pulls/7"
+            return {"number": 7, "head": {"sha": head}}
+
+    monkeypatch.setattr(module, "GitHub", FakeGitHub)
+    event_file = tmp_path / "event.json"
+    event_file.write_text(json.dumps({"inputs": {"pr": "7"}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_file))
+    monkeypatch.setenv("GITHUB_TOKEN", "token")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+
+    with pytest.raises(RuntimeError):
+        module.main()
+
+    assert recorded, "the failed evaluation wrote no status at all"
+    sha, state, description = recorded[-1]
+    assert sha == head
+    assert state == "error", f"a failed evaluation must not leave a pending required status: {recorded}"
+    # Each owner run reads the pull request afresh, so running it again is the fix.
+    assert "run the commit identity workflow again" in description.lower(), description
+
+
+def test_identity_policy_refuses_to_run_on_a_pull_request_event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spec = importlib.util.spec_from_file_location("identity_check", IDENTITY_CHECK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    event_file = tmp_path / "event.json"
+    event_file.write_text(json.dumps({"pull_request": {"number": 7}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request_target")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_file))
+    with pytest.raises(RuntimeError, match="runs only from main"):
+        module.main()
+
+
+def test_the_scheduled_sweep_checks_only_changed_pull_requests_and_survives_a_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spec = importlib.util.spec_from_file_location("identity_check", IDENTITY_CHECK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    fresh = {"state": "success", "context": module.STATUS_CONTEXT, "created_at": "2026-12-06T12:00:00Z"}
+    pulls = [{"number": n, "head": {"sha": f"{n}" * 40}, "updated_at": "2026-12-06T11:00:00Z"} for n in (1, 2, 3)]
+    pulls[1]["updated_at"] = "2026-12-06T13:00:00Z"  # edited after its result
+
+    class FakeGitHub:
+        repo = "o/r"
+
+        def paginate(self, path: str, limit: int | None = None) -> list:
+            return pulls
+
+        def get(self, path: str) -> list:
+            return [] if path.startswith("/repos/o/r/commits/3") else [fresh]
+
+    checked: list[int] = []
+
+    def check(gh: object, event: dict) -> bool:
+        checked.append(event["pull_request"]["number"])
+        if event["pull_request"]["number"] == 2:
+            raise RuntimeError("fetch failed")
+        return True
+
+    resolved: list[int] = []
+    monkeypatch.setattr(module, "resolve_failed_evaluation", lambda gh, event: resolved.append(event["pull_request"]["number"]))
+    assert module.sweep(FakeGitHub(), check) == [2]
+    assert checked == [2, 3] and resolved == [2]

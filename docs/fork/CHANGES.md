@@ -5,6 +5,24 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Upstream v0.6.0 w `dev` (sync ręczny, Actions w forku zablokowane).
+  Dostosowanie trybu multiuser:
+  - v0.6.0 (#4124) daje tylko adminowi m.in. usuwanie i gwiazdkę historii,
+    usuwanie historii dubbingu, import SRT / fork / stemy w dubbingu, użycie
+    archetypu i narzędzia `direction` / `rate-fit` / `normalize-speech`.
+    U nas każdy ma własne dane, więc user nadal może to robić na swoich
+    elementach (przejrzana lista `USER_OVER_UPSTREAM_ADMIN` w `policy.py`);
+  - użycie głosu ze społeczności (`/community/items/*/use`, pobiera klip):
+    tylko admin, jak upstream;
+  - admin z Keycloak dostawał 403 na logach (`/system/logs`, nowa bramka
+    `require_admin_diagnostics`); poprawione;
+  - nowe trasy: `/audio-peaks/*` (fala na osi czasu Stories) i
+    `/api/auth/whoami` dla userów, `/demo/dubbing/*` i API zgodne
+    z ElevenLabs (`/elevenlabs/*`) tylko admin;
+  - upstream usunął `theme-toggle.tsx` (motyw zmienia się w ustawieniach
+    i palecie poleceń, oba nadal blokowane w trybie multiuser); filtr palety
+    przeniesiony do `command-palette-dialog.tsx`;
+  - pobieranie audiobooka w MP3 działa (upstream #4071).
 - Upstream v0.5.8 w `dev` (pierwszy sync przez `xelto-upstream-sync`). Dostosowanie
   trybu multiuser:
   - v0.5.8 robi zapisy w routerach treści (profile, projekty, glosariusz,

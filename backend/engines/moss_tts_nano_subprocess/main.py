@@ -171,13 +171,21 @@ def _configure_tokenizer_cache(model):
     return model
 
 
-def _accept_list_ignore_patterns():
-    """Let transformers 5 load remote code that lists its ignore patterns.
+_IGNORE_PATTERN_ATTRS = ("_keys_to_ignore_on_load_unexpected", "_keys_to_ignore_on_load_missing")
 
-    transformers 5 unions ``_keys_to_ignore_on_load_unexpected`` with a set of
-    its own patterns, so the list MOSS-TTS-Nano's model declares (accepted by
-    transformers 4) fails every load with a ``TypeError`` (#3851). The
-    patterns are only ever matched, so a set is equivalent.
+
+def _accept_list_ignore_patterns():
+    """Make transformers' load-ignore patterns work whichever container it combines.
+
+    The pattern attributes MOSS-TTS-Nano's model declares are lists. transformers
+    5.9.0 unions them with a set of its own (``list | set`` -> ``TypeError``,
+    #3851), while transformers 4 and earlier 5.x concatenate lists with ``+``,
+    where a set on the left fails with ``set + list`` instead (#4063, #4484).
+    Which side a given release is on is not reliably knowable from its version
+    number, so do not guess: call the original with the model's own lists and,
+    only if it raises ``TypeError``, retry with sets (the patterns are only ever
+    matched, so a set is equivalent). A load that fails either way re-raises the
+    original error with the lists restored.
     """
     try:
         from transformers.modeling_utils import PreTrainedModel  # noqa: PLC0415
@@ -188,11 +196,24 @@ def _accept_list_ignore_patterns():
         return
 
     def adjust_missing_and_unexpected_keys(self, *args, **kwargs):
-        for name in ("_keys_to_ignore_on_load_unexpected", "_keys_to_ignore_on_load_missing"):
-            patterns = getattr(self, name, None)
-            if isinstance(patterns, (list, tuple)):
+        try:
+            return original(self, *args, **kwargs)
+        except TypeError:
+            declared = {
+                name: getattr(self, name, None)
+                for name in _IGNORE_PATTERN_ATTRS
+                if isinstance(getattr(self, name, None), (list, tuple))
+            }
+            if not declared:
+                raise
+            for name, patterns in declared.items():
                 setattr(self, name, set(patterns))
-        return original(self, *args, **kwargs)
+            try:
+                return original(self, *args, **kwargs)
+            except TypeError:
+                for name, patterns in declared.items():
+                    setattr(self, name, patterns)
+                raise
 
     adjust_missing_and_unexpected_keys._voicestudio_accepts_lists = True
     adjust_missing_and_unexpected_keys.__wrapped__ = original

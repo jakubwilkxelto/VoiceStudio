@@ -13,7 +13,7 @@ sys.path.insert(0, str(_REPO / "scripts" / "xelto"))
 from dump_unclassified_routes import snapshot_routes  # noqa: E402
 from route_gates import PRIVILEGED, route_gates  # noqa: E402
 
-from xelto.policy import RouteClass, classify  # noqa: E402
+from xelto.policy import USER_OVER_UPSTREAM_ADMIN, RouteClass, classify  # noqa: E402
 
 # Reviewed relaxations: read-only status the ordinary UI shows every user.
 # Upstream admits these reads anyway on a server without an API key, which is
@@ -54,7 +54,7 @@ def _looser_than_upstream() -> list[str]:
             continue
         if cls is RouteClass.USER_READ_ADMIN_WRITE and method != "GET":
             continue
-        if route in USER_READS | UPSTREAM_STILL_GATES:
+        if route in USER_READS | UPSTREAM_STILL_GATES | USER_OVER_UPSTREAM_ADMIN:
             continue
         found.append(f"{route} -> {cls.value} (upstream: {','.join(sorted(gates[route]))})")
     return found
@@ -73,7 +73,7 @@ def test_policy_is_not_looser_than_upstream():
 def test_allow_lists_are_current():
     gates = route_gates()
     snapshot = {f"{m} {p}" for m, p in snapshot_routes()}
-    for route in USER_READS | UPSTREAM_STILL_GATES:
+    for route in USER_READS | UPSTREAM_STILL_GATES | USER_OVER_UPSTREAM_ADMIN:
         assert route in snapshot, f"{route} no longer exists; drop it from the allow-list"
         assert gates[route] & PRIVILEGED, f"{route} is no longer gated upstream; drop it"
         assert classify(*route.split(" ", 1))[0] in {RouteClass.USER,

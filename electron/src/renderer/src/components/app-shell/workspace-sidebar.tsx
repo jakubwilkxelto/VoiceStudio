@@ -1,7 +1,8 @@
+import { useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PanelLeftIcon, PanelLeftOpenIcon, SettingsIcon } from 'lucide-react';
-import { brandIcon, brandArtwork } from '@/lib/brand';
+import { brandIcon } from '@/lib/brand';
 import { appVersion, isMac } from '@/components/bridge';
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -28,6 +29,19 @@ export function WorkspaceSidebar() {
   const { libraryOpen } = useWorkspace();
   const { compact, compactViewport, forceExpanded, secondaryWorkspace, setOpen } =
     useWorkspaceSidebarState();
+  const railPointer = useRef('mouse');
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const restoreToggleFocus = useRef(false);
+  const toggleSidebar = (event: MouseEvent<HTMLButtonElement>) => {
+    restoreToggleFocus.current = event.detail === 0;
+    setOpen(compact);
+  };
+  useLayoutEffect(() => {
+    if (restoreToggleFocus.current) {
+      toggleRef.current?.focus();
+      restoreToggleFocus.current = false;
+    }
+  }, [compact]);
   const sidebarResize = usePaneResize({
     storageKey: 'voicestudio.nav-width',
     side: 'left',
@@ -41,22 +55,19 @@ export function WorkspaceSidebar() {
     <>
       {compact && (
         <aside
-          aria-label={t('clone.saved_profiles')}
+          aria-label={t('app.name')}
           data-slot="compact-main-sidebar"
-          onDoubleClick={() => setOpen(true)}
+          onPointerDownCapture={(event) => {
+            railPointer.current = event.pointerType;
+          }}
+          onDoubleClick={() => {
+            if (railPointer.current === 'mouse') setOpen(true);
+          }}
           className={cn(
-            'brand-sidebar relative isolate grid h-full min-h-0 shrink-0 grid-rows-[auto_minmax(0,1fr)_auto_auto] overflow-hidden bg-sidebar',
-            mac ? 'w-16' : 'w-12 border-r border-border/50',
+            'brand-sidebar relative isolate grid h-full min-h-0 shrink-0 grid-rows-[auto_minmax(0,1fr)_auto_auto] overflow-hidden',
+            mac ? 'w-16' : 'w-12',
           )}
         >
-          {mac && (
-            <span
-              aria-hidden="true"
-              data-slot="compact-sidebar-divider"
-              style={{ top: 48 + (trafficLights ? MAC_TRAFFIC_LIGHTS_BAND : 0) }}
-              className="pointer-events-none absolute right-0 bottom-0 w-px bg-border/50"
-            />
-          )}
           <div
             data-slot="titlebar-row"
             style={trafficLights ? { paddingTop: MAC_TRAFFIC_LIGHTS_BAND } : undefined}
@@ -69,7 +80,8 @@ export function WorkspaceSidebar() {
               aria-label={t('clone.toggle_sidebar')}
               title={t('clone.toggle_sidebar')}
               aria-expanded={false}
-              onClick={() => setOpen(true)}
+              ref={toggleRef}
+              onClick={toggleSidebar}
               className="group/rail relative"
             >
               <img
@@ -116,14 +128,8 @@ export function WorkspaceSidebar() {
           ref={sidebarResize.host}
           style={{ width: sidebarResize.width }}
           aria-label={t('app.name')}
-          className="brand-sidebar relative isolate grid h-full min-h-0 min-w-0 shrink-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-r border-border/50 bg-sidebar"
+          className="brand-sidebar relative isolate grid h-full min-h-0 min-w-0 shrink-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden"
         >
-          <img
-            src={brandArtwork}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 w-full object-cover object-right opacity-25 [mask-image:linear-gradient(black,transparent)] dark:opacity-40"
-          />
           <header
             data-slot="titlebar-row"
             // The traffic lights own a strip above the brand (one shared constant
@@ -133,14 +139,13 @@ export function WorkspaceSidebar() {
           >
             <Link
               to="/"
-              aria-label={`${t('app.name')} ${versionLabel}`}
               className="flex min-w-0 flex-1 items-center gap-2 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <img src={brandIcon} alt="" className="size-6 shrink-0" />
               <span className="flex min-w-0 flex-col leading-tight">
                 <span className="truncate text-[15px] font-semibold tracking-tight">
                   {t('app.name')}
-                </span>
+                </span>{' '}
                 <span className="mt-0.5 truncate text-[11px] leading-none text-muted-foreground tabular-nums">
                   {versionLabel}
                 </span>
@@ -152,7 +157,8 @@ export function WorkspaceSidebar() {
               size="icon-sm"
               aria-label={t('common.close')}
               title={t('common.close')}
-              onClick={() => setOpen(false)}
+              ref={toggleRef}
+              onClick={toggleSidebar}
             >
               <PanelLeftIcon aria-hidden="true" />
             </Button>
@@ -160,7 +166,7 @@ export function WorkspaceSidebar() {
           <div
             {...sidebarResize.separatorProps}
             aria-label={t('app.name')}
-            className="absolute inset-y-0 right-0 z-20 w-2 cursor-col-resize touch-none outline-none hover:bg-primary/15 focus-visible:bg-primary/30"
+            className="workspace-resize-handle absolute inset-y-0 right-0 z-20 w-3 cursor-col-resize touch-none outline-none [--resize-line-offset:0px]"
           />
           <div className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden">
             <WorkspaceNavigation />

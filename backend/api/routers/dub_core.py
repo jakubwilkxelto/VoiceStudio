@@ -1,4 +1,5 @@
 import os
+import posixpath
 import re
 import errno
 import functools
@@ -8,23 +9,28 @@ import logging
 import shutil
 import subprocess
 import tempfile
+import time
 from urllib.parse import urlsplit
 import soundfile as sf
 import torch
 from typing import Optional
-from fastapi import Request, Depends
+from fastapi import Request, Depends, Query
 from fastapi import APIRouter, File, Form, UploadFile, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
 
+from api.dependencies import consumer_generation, require_admin, require_consumer_credential, require_consumer_reads_admin_writes
 from core.db import db_conn
 from core.config import PREVIEW_DIR
 from core.tasks import task_manager
 from core.logging_utils import log_safe
 from core.media_types import AUDIO_EXTS, MEDIA_EXTS, media_extension, media_upload_suffix, unsupported_media_detail
-from core.url_safety import UnsafeURLError, check_public_url, is_manifest_head, is_manifest_file
+from core.url_safety import UnsafeURLError, check_public_url, is_manifest_file, is_manifest_head
 from core.failure import InvalidMediaFileError
 from core import event_bus
-from schemas.requests import CleanupSegmentsRequest, DubIngestUrlRequest, ParseSubtitleTextRequest, TranscriptSyncRequest
+from schemas.requests import (
+    CleanupSegmentsRequest, DubAttachStemsRequest, DubForkRequest, DubForkResponse, DubIngestUrlRequest, ParseSubtitleTextRequest,
+    TranscriptSyncRequest,
+)
 from services.srt_parser import CUE_SOURCE_FIELDS, CUE_SOURCE_ID, vouch_cue_source
 from services.dub_language import (
     DUB_SOURCE_LANG_CODES as _DUB_SOURCE_LANG_CODES,
@@ -33,13 +39,15 @@ from services.dub_language import (
 )
 from services.model_manager import get_model, _gpu_pool, _cpu_pool, get_diarization_pipeline, offload_tts_for_asr, restore_tts_after_asr, should_preload_tts_asr, release_device_cache
 from services.asr_backend import (
-    ASR_TRANSCRIBE_TIMEOUT_S,
+    transcribe_budget_s,
+    probe_transcribe_deadline,
     ASRTimeoutError,
     reset_pool_after_wedge,
     run_transcribe_guarded,
     transcribe_request_kwargs,
 )
 from services.audio_io import _safe_soundfile_write
+from services.asr_timing import remaining_s
 from services.diarization_runtime import ensure_selected_accepted as _ensure_diarisation_accepted
 from services.ffmpeg_utils import find_ffmpeg, local_inputs_only
 from services.model_acceptance import ModelLicenceNotAccepted
@@ -56,11 +64,53 @@ from services.segmentation import (
 from services.onset_align import snap_segment_starts, trim_segment_ends
 from services import dub_pipeline
 from core.browser_guard import reject_cross_site_get
+from core.scrub import scrub_text
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_consumer_credential)])
 logger = logging.getLogger("omnivoice.api")
 
 _MAX_COOKIE_EXPORT_BYTES = 1024 * 1024
+# Preview uploads are copied to disk in bounded chunks: the spooled upload file is
+# already on disk, so the only question is how much of it lands in RAM at once.
+_UPLOAD_COPY_CHUNK = 1024 * 1024
+# Enough to tell a playlist or concat manifest from real media (core/url_safety.py).
+_MANIFEST_HEAD_BYTES = 512
+
+# The transcription pass that currently owns each job. A new pass replaces the
+# entry, so an earlier pass still winding down stops at its next check.
+_TRANSCRIBE_RUNS: dict[str, object] = {}
+# When /dub/abort last stopped each job (monotonic). A request clears only a
+# stop older than itself; one that lands while it starts up still applies.
+_ABORT_TIMES: dict[str, float] = {}
+
+
+def _clear_stale_abort(job_id: str, job: dict, started: float) -> None:
+    """Drop the `aborted` a cancelled earlier pass left, not a newer Stop.
+
+    A stop with no recorded time predates this process (a saved job), so it is
+    stale too.
+    """
+    if _ABORT_TIMES.get(job_id, float("-inf")) < started:
+        job.pop("aborted", None)
+        _ABORT_TIMES.pop(job_id, None)
+
+
+def _claim_transcription(job_id: str, job: dict, token: object, started: float):
+    """Make this pass the job's transcription; return its stop check.
+
+    Cancelling leaves `aborted` on the job. A new pass replaces the cancelled
+    one, so it clears that stop; without this, every retry of a cancelled
+    transcription stopped before its first chunk. An earlier pass still winding
+    down sees it no longer owns the job and stops at its next check.
+    """
+    _TRANSCRIBE_RUNS[job_id] = token
+    _clear_stale_abort(job_id, job, started)
+    return lambda: bool(job.get("aborted")) or _TRANSCRIBE_RUNS.get(job_id) is not token
+
+
+def _release_transcription(job_id: str, token: object) -> None:
+    if _TRANSCRIBE_RUNS.get(job_id) is token:
+        del _TRANSCRIBE_RUNS[job_id]
 
 
 def _cookie_transport_allowed(
@@ -166,6 +216,10 @@ def _safe_lang_or_400(lang: str | None) -> str | None:
 # and still cheap to regex — past that we refuse rather than let a stray
 # paste (or a mis-aimed binary) burn CPU in the parser.
 _MAX_SUBTITLE_PASTE_CHARS = 2_000_000
+# A subtitle-only job takes its whole timeline from the cues, and the dub mix
+# is sized from that duration: one cue at "100:00:00,000" would allocate a mix
+# file tens of gigabytes long. 24 hours covers any real subtitle file.
+_MAX_SUBTITLE_TIMELINE_S = 24 * 3600
 
 # The imported cue syntax belongs to the new cue. A prior segment's would
 # restore stale markup on an unchanged export; dropping the new one loses it.
@@ -291,7 +345,167 @@ def dub_parse_subtitle_text(req: ParseSubtitleTextRequest):
     }
 
 
-@router.post("/dub/import-srt/{job_id}")
+async def _read_subtitle_upload(file: UploadFile, *, paired: bool = False):
+    from services.text_upload import decode_text_upload
+    from services.srt_parser import PairedSubtitleError, parse_srt
+
+    raw = await file.read(_MAX_SUBTITLE_PASTE_CHARS + 1)
+    if len(raw) > _MAX_SUBTITLE_PASTE_CHARS:
+        raise HTTPException(status_code=413, detail="Subtitle file exceeds 2 MB.")
+    content = decode_text_upload(raw)
+    try:
+        result = parse_srt(content, paired=paired)
+    except PairedSubtitleError as exc:
+        raise HTTPException(422, {"code": "dub_paired_timing", "message": str(exc)}) from exc
+    if not result.segments:
+        raise HTTPException(status_code=400, detail="No valid subtitle cues found.")
+    if max(seg["end"] for seg in result.segments) > _MAX_SUBTITLE_TIMELINE_S:
+        raise HTTPException(
+            status_code=400,
+            detail="A subtitle cue ends after 24 hours. Check the file's timestamps.",
+        )
+    return result
+
+
+async def _paired_subtitle_rows(source, translated):
+    target = await _read_subtitle_upload(translated, paired=True)
+    if (source.skipped_cues or target.skipped_cues or source.dropped_overlaps or target.dropped_overlaps or
+            len(source.segments) != len(target.segments)):
+        raise HTTPException(422, "Both subtitle files need one valid cue per line.")
+    rows = []
+    for original, translation in zip(source.segments, target.segments):
+        if min(original["end"], translation["end"]) <= max(original["start"], translation["start"]):
+            raise HTTPException(422, "Each translated cue must overlap its corresponding source cue.")
+        rows.append({**translation, "start": original["start"], "end": original["end"],
+                     "text_original": original["text"]})
+    return rows
+
+
+@router.post("/dub/import-paired-srt/{job_id}", dependencies=[Depends(require_admin)])
+async def dub_import_paired_srt(job_id: str, file: UploadFile = File(...),
+                                translated: UploadFile = File(...), target: str = Form(...)):
+    """Import corresponding source and translated cues against prepared media."""
+    from services.speaker_clone import (
+        MAX_REF_DURATION_S, MIN_SEGMENT_REF_DURATION_S, auto_profile_id, build_cast_sources,
+    )
+
+    _safe_lang_or_400(target)
+    job = _get_job(job_id)
+    directory = _safe_job_dir(job_id)
+    if not job or not directory or not os.path.isdir(directory):
+        raise HTTPException(404, "Prepared media not found.")
+    revision = segments_revision(job)
+    rows = await _paired_subtitle_rows(await _read_subtitle_upload(file, paired=True), translated)
+    audio = next((p for p in (job.get("vocals_path"), job.get("audio_path"))
+                  if p and os.path.isfile(p)), None)
+    if not audio:
+        raise HTTPException(409, "The original audio is unavailable.")
+
+    def prepare():
+        # Seek directly to each cue so long recordings need only one clip in memory.
+        run_dir = dub_pipeline.new_reference_run_dir(directory)
+        refs = {}
+        try:
+            with sf.SoundFile(audio) as source:
+                for row in rows:
+                    start = round(row["start"] * source.samplerate)
+                    end = round(row["end"] * source.samplerate)
+                    if end > len(source) + round(source.samplerate / 1000):
+                        raise HTTPException(422, "A subtitle cue extends beyond the original audio.")
+                    row["translations"] = {target: row["text"]}
+                    duration = round(row["end"] - row["start"], 3)  # Subtitle timestamps use milliseconds.
+                    if not MIN_SEGMENT_REF_DURATION_S <= duration <= MAX_REF_DURATION_S:
+                        continue
+                    source.seek(start)
+                    samples = source.read(end - start, dtype="float32", always_2d=True)
+                    key = str(row["id"])
+                    path = os.path.join(run_dir, f"seg_ref_{key}.wav")
+                    _safe_soundfile_write(path, samples.mean(axis=1), source.samplerate)
+                    refs[key] = {"ref_audio": path, "ref_text": row["text_original"], "duration": duration}
+                    row["profile_id"] = auto_profile_id(row["speaker_id"])
+            with dub_pipeline._dub_jobs_lock:
+                if _dub_jobs.get(job_id) is not job or segments_revision(job) != revision:
+                    raise HTTPException(409, "The source changed during subtitle import.")
+                candidate = dict(job)
+                replace_source_segments(candidate, rows)
+                candidate.update(segment_clones=refs, speaker_clones={},
+                                 cast_sources=build_cast_sources(rows, None, refs))
+                previous_run = candidate.pop("ref_run", None)
+                if refs:
+                    candidate["ref_run"] = os.path.basename(run_dir)
+                _save_job(job_id, candidate, strict=True)
+                job.update(candidate)
+                if not refs:
+                    job.pop("ref_run", None)
+            if previous_run:
+                previous_dir = os.path.join(os.path.dirname(run_dir), os.path.basename(previous_run))
+                dub_pipeline.discard_reference_run(previous_dir, job)
+        finally:
+            dub_pipeline.discard_reference_run(run_dir, job)
+
+    await asyncio.to_thread(prepare)
+    return {"segments": rows, "stats": {"imported": len(rows)}}
+
+
+@router.post("/dub/validate-srt", dependencies=[Depends(require_admin)])
+async def dub_validate_srt(file: UploadFile = File(...), translated: Optional[UploadFile] = None):
+    """Validate a selected subtitle file without starting or changing a job."""
+    try:
+        result = await _read_subtitle_upload(file, paired=translated is not None)
+        if translated is not None:
+            await _paired_subtitle_rows(result, translated)
+        return {"imported": len(result.segments)}
+    finally:
+        await file.close()
+
+
+@router.post("/dub/from-srt", dependencies=[Depends(require_admin)])
+async def dub_from_srt(file: UploadFile = File(...), source_lang: Optional[str] = Form(None)):
+    """Create a speech-only project, with no media preparation or ASR."""
+    source = _source_lang_override(source_lang)
+    if not source:
+        raise HTTPException(status_code=400, detail="Choose the subtitle source language.")
+    try:
+        result = await _read_subtitle_upload(file)
+    finally:
+        await file.close()
+    segments = [{**seg, "id": str(i), "text_original": seg["text"]}
+                for i, seg in enumerate(result.segments)]
+    job_id = str(uuid.uuid4())
+    job = {
+        # Either separator, with POSIX semantics on every OS: os.path.basename
+        # keeps a Windows client path whole on POSIX and splits on ':' on
+        # Windows, and a home path must never be persisted.
+        "filename": posixpath.basename((file.filename or "").replace("\\", "/")) or "subtitles.srt",
+        "duration": max(seg["end"] for seg in segments),
+        "input_type": "audio", "subtitle_only": True,
+        "source_lang": source, "source_lang_override": source,
+        "segments": [], "dubbed_tracks": {},
+    }
+    replace_source_segments(job, segments)
+    # Exports, the per-segment speech cache and history deletion all expect a
+    # job directory; a subtitle-only job has no media to create it.
+    job_dir = _safe_job_dir(job_id)
+    if not job_dir:
+        raise HTTPException(status_code=400, detail="Invalid job id")
+    os.makedirs(job_dir, exist_ok=True)
+    try:
+        with dub_pipeline._dub_jobs_lock:
+            _save_job(job_id, job, strict=True)
+            _dub_jobs[job_id] = job
+    except BaseException:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise
+    return {
+        "job_id": job_id, "filename": job["filename"],
+        "duration": job["duration"], "source_lang": source,
+        "segments": segments,
+        "stats": {"imported": len(segments), "skipped_malformed": result.skipped_cues,
+                  "dropped_overlap": result.dropped_overlaps, "clamped_to_duration": 0},
+    }
+
+
+@router.post("/dub/import-srt/{job_id}", dependencies=[Depends(require_admin)])
 async def dub_import_srt(job_id: str, file: UploadFile = File(...)):
     """Replace `job["segments"]` with timestamps + text parsed from an SRT
     file. Used as a fallback when Whisper mis-transcribes — the user can
@@ -307,7 +521,7 @@ async def dub_import_srt(job_id: str, file: UploadFile = File(...)):
     try:
         raw_bytes = await file.read()
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Could not read uploaded file: {e}") from e
+        raise HTTPException(status_code=400, detail=f"Could not read uploaded file: {scrub_text(str(e))}") from e
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded SRT file is empty.")
     # Most SRT files are UTF-8, but Windows subtitle tools also save UTF-16
@@ -402,23 +616,36 @@ def _select_downloaded_caption_track(
     if not available:
         return None
     preferred_tag = (preferred or "").strip().lower().replace("_", "-")
-    preferred_base = preferred_tag.split("-", 1)[0]
 
-    def rank(key: str) -> tuple[int, int, int, str]:
-        tag = key.strip().lower().replace("_", "-")
-        base = tag.split("-", 1)[0]
-        if preferred_tag:
-            language_rank = 0 if tag == preferred_tag else 1 if base == preferred_base else 2
-        else:
-            language_rank = 0
-        return (
-            language_rank,
-            0 if tag.endswith("-orig") else 1,
-            0 if "-" not in tag else 1,
-            tag,
-        )
+    def tag(key: str) -> str:
+        return key.strip().lower().replace("_", "-")
 
-    return min(available, key=rank)
+    def detected_base(key: str) -> str | None:
+        language = _detected_source_lang(key)
+        if language == "zh":
+            script = re.match(r"zh-(hans|hant)(?:-|$)", tag(key))
+            if script:
+                return "cmn-" + script.group(1)
+        return language
+
+    def base(key: str) -> str:
+        return detected_base(key) or tag(key)
+
+    preferred_base = detected_base(preferred_tag)
+    if preferred_base:
+        compatible = {"zh", "cmn-hans", "cmn-hant"} if preferred_base == "zh" else {preferred_base}
+        available = [key for key in available if base(key) in compatible]
+    else:
+        originals = [key for key in available if tag(key).endswith("-orig")]
+        available = originals or available
+        # Multiple authored languages do not identify the language actually spoken.
+        # Let the renderer take its ordinary transcription path in that case.
+        if len({base(key) for key in available}) > 1:
+            return None
+
+    return min(available, key=lambda key: (
+        tag(key) != preferred_tag, not tag(key).endswith("-orig"), "-" in tag(key), tag(key),
+    ), default=None)
 
 
 def _prepare_downloaded_caption_segments(cues: list[dict], duration: float) -> list[dict]:
@@ -499,7 +726,7 @@ def _prepare_downloaded_caption_segments(cues: list[dict], duration: float) -> l
     ]
 
 
-@router.post("/dub/use-downloaded-captions/{job_id}")
+@router.post("/dub/use-downloaded-captions/{job_id}", dependencies=[Depends(require_admin)])
 def dub_use_downloaded_captions(job_id: str):
     """Seed a prepared Dub job from its downloaded caption track."""
     job = _get_job(job_id)
@@ -510,10 +737,10 @@ def dub_use_downloaded_captions(job_id: str):
         raise HTTPException(status_code=404, detail="No downloaded captions are available")
     caption_lang = _select_downloaded_caption_track(
         tracks,
-        job.get("source_lang_override") or job.get("source_lang"),
+        job.get("source_lang_override") or job.get("source_lang") or job.get("media_language"),
     )
     if caption_lang is None:
-        raise HTTPException(status_code=404, detail="No downloaded captions are available")
+        raise HTTPException(status_code=404, detail="No downloaded caption track identifies the spoken language")
     segments = _prepare_downloaded_caption_segments(
         tracks[caption_lang],
         float(job.get("duration") or 0.0),
@@ -546,7 +773,7 @@ def dub_use_downloaded_captions(job_id: str):
     }
 
 
-@router.post("/dub/cleanup-segments/{job_id}")
+@router.post("/dub/cleanup-segments/{job_id}", dependencies=[Depends(require_admin)])
 def dub_cleanup_segments(job_id: str, req: Optional[CleanupSegmentsRequest] = None):
     """Merge fragments and stitch split sentences in a job's segments.
 
@@ -568,7 +795,7 @@ def dub_cleanup_segments(job_id: str, req: Optional[CleanupSegmentsRequest] = No
     return {"segments": cleaned, "before": len(stored), "after": len(cleaned)}
 
 
-@router.post("/dub/sync-transcript/{job_id}")
+@router.post("/dub/sync-transcript/{job_id}", dependencies=[Depends(require_admin)])
 def dub_sync_transcript(job_id: str, req: TranscriptSyncRequest):
     """Store the editor's transcript while the job has no dub yet (#3393).
 
@@ -610,7 +837,9 @@ def dub_sync_transcript(job_id: str, req: TranscriptSyncRequest):
     return {"segments": len(rows)}
 
 
-@router.post("/dub/abort/{job_id}")
+@router.post("/dub/abort/{job_id}", dependencies=[Depends(require_consumer_reads_admin_writes)])
+# Paired phones cancel the dub jobs they start (mobile/contract/SPEC.md), like batch cancel.
+@consumer_generation
 def dub_abort(job_id: str):
     """Cancel in-flight upload/transcribe subprocesses for a job."""
     with _active_procs_lock:
@@ -621,6 +850,9 @@ def dub_abort(job_id: str):
     had_flag = job is not None and "aborted" in job
     prior_flag = job.get("aborted") if job is not None else None
     if job is not None:
+        # Time first: a claim on the event loop that sees the flag must also
+        # see when it was set, or it would clear a Stop newer than itself.
+        _ABORT_TIMES[job_id] = time.monotonic()
         job["aborted"] = True
     try:
         _kill_job_procs(job_id)
@@ -632,6 +864,7 @@ def dub_abort(job_id: str):
                 job["aborted"] = prior_flag
             else:
                 job.pop("aborted", None)
+            _ABORT_TIMES.pop(job_id, None)
         logger.warning("Dub task cancellation failed")
         raise HTTPException(
             status_code=503,
@@ -647,16 +880,31 @@ def dub_abort(job_id: str):
 
 
 @router.get("/dub/history")
-def list_dub_history():
+def list_dub_history(full: bool = Query(False, description="Include each row's full `job_data` blob (large).")):
+    """Recent dub rows. The list omits ``job_data`` (every segment and path of
+    each job, often megabytes) unless ``?full=1``; nothing in the apps reads it
+    from here — a single job loads through its own routes."""
     with db_conn() as conn:
-        rows = conn.execute("SELECT * FROM dub_history ORDER BY created_at DESC LIMIT 30").fetchall()
+        if full:
+            rows = conn.execute("SELECT * FROM dub_history ORDER BY created_at DESC LIMIT 30").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id, filename, duration, segments_count, language, language_code, tracks,"
+                " content_hash, created_at FROM dub_history ORDER BY created_at DESC LIMIT 30"
+            ).fetchall()
     return [dict(r) for r in rows]
 
-@router.delete("/dub/history")
+@router.delete("/dub/history", dependencies=[Depends(require_admin)])
 def clear_dub_history():
     """Delete persisted dub rows and their on-disk dirs (scoped to known IDs)."""
-    with db_conn() as conn:
-        ids = [r["id"] for r in conn.execute("SELECT id FROM dub_history").fetchall()]
+    ids: list[str] = []
+
+    def _select_ids() -> list[str]:
+        # Runs in the same locked step as the delete: a fork that saves between
+        # a read and the purge would lose its row but keep its record and files.
+        with db_conn() as conn:
+            ids[:] = [r["id"] for r in conn.execute("SELECT id FROM dub_history").fetchall()]
+        return ids
 
     def _delete_rows():
         with db_conn() as conn:
@@ -666,15 +914,16 @@ def clear_dub_history():
     # can't re-save a job the user just cleared (#1252 review). This path
     # never evicted from memory at all before, so an in-flight job survived
     # "clear history" outright.
-    dub_pipeline.purge_jobs(ids, delete_rows=_delete_rows, include_inflight=True)
-    for jid in ids:
-        safe = _safe_job_dir(jid)
-        if safe and os.path.isdir(safe):
-            shutil.rmtree(safe, ignore_errors=True)
+    with dub_pipeline.purge_jobs_claiming_dirs(_select_ids, delete_rows=_delete_rows, include_inflight=True) as removable:
+        for jid in ids:
+            safe = _safe_job_dir(jid)
+            # Not a directory a fork is still creating: it removes what it made.
+            if jid in removable and safe and os.path.isdir(safe):
+                shutil.rmtree(safe, ignore_errors=True)
     event_bus.emit("dub_history")
     return {"cleared": True, "count": len(ids)}
 
-@router.delete("/dub/history/{history_id}")
+@router.delete("/dub/history/{history_id}", dependencies=[Depends(require_admin)])
 def delete_single_dub_history(history_id: str):
     def _delete_row():
         with db_conn() as conn:
@@ -687,19 +936,24 @@ def delete_single_dub_history(history_id: str):
     holders = dub_pipeline.job_dir_referenced_by_others(history_id)
 
     # Atomic with the evict — see purge_jobs (#1252 review).
-    dub_pipeline.purge_jobs([history_id], delete_rows=_delete_row)
-    safe = _safe_job_dir(history_id)
-    if holders:
-        # Keep the directory: another saved dub still renders from files in
-        # it. Disk is the cheap thing here; a job that silently loses its
-        # cloned voice on every regen is not. The row is gone, so the entry
-        # disappears from history either way.
-        logger.info(
-            "dub delete %s: history row removed but directory kept — still "
-            "referenced by job(s) %s (#1331)", log_safe(history_id), log_safe(", ".join(holders)),
-        )
-    elif safe and os.path.isdir(safe):
-        shutil.rmtree(safe, ignore_errors=True)
+    with dub_pipeline.purge_jobs_claiming_dirs([history_id], delete_rows=_delete_row) as removable:
+        safe = _safe_job_dir(history_id)
+        if history_id not in removable:
+            pass  # a fork is still creating this directory: withdrawn above, it removes what it made
+        elif holders:
+            # Keep the directory: another saved dub still renders from files in
+            # it. Disk is the cheap thing here; a job that silently loses its
+            # cloned voice on every regen is not. The row is gone, so the entry
+            # disappears from history either way.
+            logger.info(
+                "dub delete %s: history row removed but directory kept — still "
+                "referenced by job(s) %s (#1331)", log_safe(history_id), log_safe(", ".join(holders)),
+            )
+            # The crash-resume copies belong to the deleted job alone.
+            if safe:
+                shutil.rmtree(os.path.join(safe, ".resume"), ignore_errors=True)
+        elif safe and os.path.isdir(safe):
+            shutil.rmtree(safe, ignore_errors=True)
     event_bus.emit("dub_history", {"action": "deleted", "id": history_id})
     return {"deleted": True, "dir_kept_for": holders}
 
@@ -714,14 +968,20 @@ async def preview_upload(video: UploadFile = File(...)):
     safe_name = f"{uuid.uuid4().hex[:12]}"
     vid_path = os.path.join(PREVIEW_DIR, f"{safe_name}{ext}")
     wav_path = os.path.join(PREVIEW_DIR, f"{safe_name}.wav")
-    payload = await video.read()
-    if is_manifest_head(payload[:512]):
-        # A playlist/manifest named like a video: ffmpeg would follow its URLs.
-        raise InvalidMediaFileError()
 
     def _write_and_extract() -> bool:
-        with open(vid_path, "wb") as f:
-            f.write(payload)
+        # Check the head before anything is written: a playlist named like a video
+        # must be refused without creating a destination file at all.
+        video.file.seek(0)
+        if is_manifest_head(video.file.read(_MANIFEST_HEAD_BYTES)):
+            # A playlist/manifest named like a video: ffmpeg would follow its URLs.
+            raise InvalidMediaFileError()
+        # Stream the spooled upload onto disk. `await video.read()` kept the whole
+        # body in RAM, so one long preview could get the backend OOM-killed; a
+        # size cap would break legitimate long videos, so copy in chunks instead.
+        video.file.seek(0)
+        with open(vid_path, "wb") as out:
+            shutil.copyfileobj(video.file, out, _UPLOAD_COPY_CHUNK)
         if ext in {".wav", ".mp3", ".m4a", ".aac"}:
             return False
         try:
@@ -835,8 +1095,13 @@ async def dub_upload(
     job_id: Optional[str] = Form(None),
     input_type: str = Form("video"),
     source_lang: Optional[str] = Form(None),
+    separate_background: bool = Form(True),
+    external_stems: bool = Form(False),
 ):
     """Accept a media upload, write to disk, queue background prep task.
+
+    ``external_stems`` keeps the full-quality audio extract for an external
+    separator and skips Demucs. Attach the result before transcribing.
 
     `input_type` is "video" (default) or "audio". Audio-only jobs (#119) skip
     scene detection, thumbnailing, and the final video mux — the transcribe →
@@ -967,6 +1232,8 @@ async def dub_upload(
             "path": video_path,
             "input_type": input_type,
             "source_lang": source_lang_override,
+            "separate_background": separate_background,
+            "external_stems": external_stems,
         },
         filename,
     )
@@ -974,6 +1241,40 @@ async def dub_upload(
         status_code=202,
         content={"job_id": job_id, "task_id": task_id, "filename": filename},
     )
+
+
+@router.post("/dub/stems/{job_id}", dependencies=[Depends(require_admin)])
+async def dub_attach_stems(job_id: str, req: DubAttachStemsRequest):
+    """Register externally separated WAVs with a prepared dubbing job."""
+    try:
+        has_bg = await asyncio.to_thread(dub_pipeline.attach_external_stems, job_id, req.vocals, req.no_vocals)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Dub job not found") from None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    return {"job_id": job_id, "has_bg": has_bg}
+
+
+@router.post("/dub/fork/{job_id}", dependencies=[Depends(require_admin)], response_model=DubForkResponse)
+async def dub_fork(job_id: str, req: DubForkRequest) -> DubForkResponse:
+    """Create a new dubbing job over a prepared job's media.
+
+    The new job shares the source's video, audio and stems (hard-linked where
+    the volume allows) and starts with no transcript or renders of its own.
+    """
+    try:
+        record = await asyncio.to_thread(dub_pipeline.fork_job, job_id, req.job_id)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Dub job not found") from None
+    except FileExistsError:
+        raise HTTPException(status_code=409, detail="This job ID is already in use.") from None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    except OSError as exc:
+        if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) == 112:
+            raise HTTPException(status_code=507, detail="Not enough disk space to copy this job's media.") from exc
+        raise
+    return DubForkResponse(job_id=req.job_id, forked_from=job_id, duration=record.get("duration"))
 
 
 @router.post("/dub/ingest-url")
@@ -1324,7 +1625,10 @@ def _recover_from_phrase_embeddings(
         return None
 
 
-async def _reanalyze_speakers(job_id: str, job: dict, num_speakers: Optional[int], cancelled):
+async def _reanalyze_speakers(
+    job_id: str, job: dict, num_speakers: Optional[int], cancelled,
+    replaced=lambda: False,
+):
     """Refresh acoustic labels on existing cues; never rerun ASR or rewrite text."""
     import copy
     from services.speaker_clone import (
@@ -1339,7 +1643,8 @@ async def _reanalyze_speakers(job_id: str, job: dict, num_speakers: Optional[int
         revision = segments_revision(job)
 
     def is_cancelled():
-        return cancelled.is_set() or bool(job.get("aborted")) or task_manager.is_cancelled(job_id)
+        return (cancelled.is_set() or bool(job.get("aborted")) or replaced()
+                or task_manager.is_cancelled(job_id))
 
     def analyze():
         reference_run = None
@@ -1549,6 +1854,8 @@ async def dub_transcribe_stream(
     # _gen_body parks the loaded backend here; the normal unload clears it;
     # gen()'s `finally` unloads whatever is still parked, on EVERY exit.
     _loaded_asr: dict = {"backend": None}
+    _asr_load_pending = {"v": False}
+    _load_tasks = []
     _asr_work = _ASRWorkLifetime()
     # Same shape, same reason, for the TTS offload (#1191): offload_tts_for_asr()
     # moves the TTS model to CPU, and only _gen_body's success path moved it
@@ -1559,6 +1866,9 @@ async def dub_transcribe_stream(
     # This pass's voice-reference folder; gen()'s `finally` deletes it unless
     # the pass committed, so discarded and aborted passes leave no clips.
     _ref_run: dict = {"dir": None, "committed": False}
+    _run_token = object()
+    # Before the stream opens: a Stop that lands from here on is not stale.
+    _started = time.monotonic()
 
     def _log_bg_failure(f, what):
         """Retrieve a fire-and-forget future's exception so it isn't swallowed."""
@@ -1615,6 +1925,7 @@ async def dub_transcribe_stream(
         touch_activity("transcribe", "dub")
 
         job = _get_job(job_id)
+
         # Subtitles imported or a dub published while this pass runs win over
         # its result.
         start_rev = segments_revision(job) if job else 0
@@ -1631,7 +1942,17 @@ async def dub_transcribe_stream(
                     "detail":"Transcribe the source before analyzing its speakers."})
                 yield _sse_event("done",{})
             else:
-                async for event in _reanalyze_speakers(job_id,job,num_speakers,_speaker_cancelled):
+                # The analysis claims the job like a transcription, clearing a
+                # stop an earlier cancel left. While another pass still owns it
+                # (one winding down after its Stop), that pass keeps its stop,
+                # so it can never save over this one.
+                replaced = lambda: False  # noqa: E731
+                if job_id not in _TRANSCRIBE_RUNS:
+                    _claim_transcription(job_id, job, _run_token, _started)
+                    replaced = lambda: _TRANSCRIBE_RUNS.get(job_id) is not _run_token  # noqa: E731
+                async for event in _reanalyze_speakers(
+                    job_id, job, num_speakers, _speaker_cancelled, replaced,
+                ):
                     yield event
             return
 
@@ -1652,6 +1973,14 @@ async def dub_transcribe_stream(
             yield _sse_event("done", {})
             return
 
+        # Only a pass that transcribes claims the job: replaying a saved result
+        # or reanalyzing speakers must not stop a transcription in progress.
+        _stopped = (
+            _claim_transcription(job_id, job, _run_token, _started)
+            if job is not None
+            else (lambda: False)
+        )
+
         preflight_error: Optional[str] = None
         # Extra machine-readable fields merged into the preflight `error` SSE event
         # (e.g. the typed asr_model_missing payload → download-CTA in the UI).
@@ -1663,10 +1992,20 @@ async def dub_transcribe_stream(
         # _gen_body (separated_vocals=), so a preflight that bails early would
         # otherwise leave it unbound and raise NameError instead of the real error.
         asr_on_vocals = False
+        asr_deadline = None
 
         if not job:
             preflight_error = "Job not found. It may have been cleaned up or was never created."
         else:
+            asr_audio_target = job.get("vocals_path")
+            if not asr_audio_target or not os.path.exists(asr_audio_target):
+                asr_audio_target = job.get("audio_path")
+            try:
+                asr_deadline = await probe_transcribe_deadline(asr_audio_target or "")
+            except ASRTimeoutError:
+                from core.public_errors import stream_failure
+                preflight_payload = stream_failure("transcription_timeout")
+                preflight_error = preflight_payload["detail"]
             # The TTS core model is loaded here for exactly one reason: to harvest a
             # preloaded `_asr_pipe` off it (passed to get_active_asr_backend below).
             # That attribute is only ever set by VoiceStudio.from_pretrained under
@@ -1677,7 +2016,7 @@ async def dub_transcribe_stream(
             # Every dub paid load → unload → reload for an attribute that was always
             # None. Load it only when there is actually something to harvest.
             _model = None
-            if should_preload_tts_asr():
+            if should_preload_tts_asr() and preflight_error is None:
                 # Guard the model load: if it raises, the SSE stream would otherwise die
                 # before emitting any event, and the UI shows a misleading generic
                 # "stream dropped" message instead of the real cause (issue #255).
@@ -1688,12 +2027,16 @@ async def dub_transcribe_stream(
                     # open comment stops the browser's no-response clock but
                     # does not reset a proxy's idle timer.
                     _model_task = asyncio.ensure_future(get_model())
+                    _load_tasks.append(_model_task)
                     _model_task.add_done_callback(
                         lambda f: f.cancelled() or f.exception()
                     )
                     while True:
+                        remaining = remaining_s(asr_deadline)
+                        if remaining <= 0:
+                            raise ASRTimeoutError("ASR model preload deadline expired")
                         _done, _ = await asyncio.wait(
-                            {_model_task}, timeout=ASR_LOAD_KEEPALIVE_S
+                            {_model_task}, timeout=min(ASR_LOAD_KEEPALIVE_S, remaining)
                         )
                         if _done:
                             break
@@ -1704,6 +2047,10 @@ async def dub_transcribe_stream(
                     # model's licence is asked for when it is actually used.
                     logger.info("transcribe preflight: TTS model licence not accepted; skipping preload")
                     _model = None
+                except ASRTimeoutError:
+                    from core.public_errors import stream_failure
+                    preflight_payload = stream_failure("transcription_timeout")
+                    preflight_error = preflight_payload["detail"]
                 except Exception as e:
                     logger.error(
                         "transcribe preflight: model load failed (job=%s): %s",
@@ -1731,6 +2078,7 @@ async def dub_transcribe_stream(
                         asr_model_missing_detail,
                         asr_model_missing_error,
                         load_active_asr_backend,
+                        run_transcribe_guarded as guard_asr_stage,
                     )
                     # TTS-only install: no ASR model on disk. Bail BEFORE any
                     # backend is constructed/loaded — the whisper backends would
@@ -1746,28 +2094,42 @@ async def dub_transcribe_stream(
                         and active_backend_id() == "pytorch-whisper"
                     )
                     if not _skip_preflight:
-                        _missing = await asyncio.get_running_loop().run_in_executor(
-                            None, asr_model_missing_error
-                        )
+                        try:
+                            preflight = asyncio.ensure_future(guard_asr_stage(
+                                _cpu_pool, asr_model_missing_error,
+                                what="Dub ASR model preflight", deadline=asr_deadline,
+                            ))
+                            _load_tasks.append(preflight)
+                            async for ping in _ping_while(preflight):
+                                yield ping
+                            _missing = preflight.result()
+                        except ASRTimeoutError:
+                            from core.public_errors import stream_failure
+                            preflight_payload = stream_failure("transcription_timeout")
+                            preflight_error = preflight_payload["detail"]
                     if _missing is not None:
                         preflight_error = asr_model_missing_detail(_missing)
                         preflight_payload = _missing
-                    if _missing is None:
+                    if _missing is None and preflight_error is None:
                         try:
                             loop = asyncio.get_running_loop()
-                            try:
-                                await loop.run_in_executor(_cpu_pool, offload_tts_for_asr)
-                                _tts_offloaded["v"] = True
-                            except Exception as exc:
-                                logger.warning("Could not free TTS memory before ASR load: %s", exc)
 
-                            fut = loop.run_in_executor(
-                                _gpu_pool,
-                                functools.partial(
-                                    load_active_asr_backend,
-                                    asr_pipe=getattr(_model, "_asr_pipe", None),
-                                ),
-                            )
+                            def prepare_asr():
+                                try:
+                                    offload_tts_for_asr()
+                                    _tts_offloaded["v"] = True
+                                except Exception as exc:
+                                    logger.warning("Could not free TTS memory before ASR load: %s", exc)
+                                backend = load_active_asr_backend(asr_pipe=getattr(_model, "_asr_pipe", None))
+                                _loaded_asr["backend"] = backend
+                                return backend
+
+                            _asr_load_pending["v"] = True
+                            fut = asyncio.ensure_future(guard_asr_stage(
+                                _gpu_pool, lambda: _asr_work.run(prepare_asr),
+                                what="Dub ASR load", deadline=asr_deadline,
+                            ))
+                            _load_tasks.append(fut)
                             fut.add_done_callback(
                                 lambda completed: completed.cancelled() or completed.exception()
                             )
@@ -1779,7 +2141,11 @@ async def dub_transcribe_stream(
                                     break
                                 yield b": asr-load keepalive\n\n"
                             _asr_backend = fut.result()
-                            _loaded_asr["backend"] = _asr_backend
+                            _asr_load_pending["v"] = False
+                        except ASRTimeoutError:
+                            from core.public_errors import stream_failure
+                            preflight_payload = stream_failure("transcription_timeout")
+                            preflight_error = preflight_payload["detail"]
                         except ASRModelMissingError as exc:
                             preflight_error = asr_model_missing_detail(exc.payload)
                             preflight_payload = exc.payload
@@ -1825,7 +2191,18 @@ async def dub_transcribe_stream(
             return audio_np, sr
 
         try:
-            audio_np, sr = await loop.run_in_executor(_cpu_pool, _load)
+            from services.asr_backend import run_transcribe_guarded as guard_asr_stage
+            audio_work = asyncio.ensure_future(guard_asr_stage(
+                _cpu_pool, _load, what="Dub audio decode", deadline=asr_deadline,
+            ))
+            async for ping in _ping_while(audio_work):
+                yield ping
+            audio_np, sr = audio_work.result()
+        except ASRTimeoutError:
+            from core.public_errors import stream_failure
+            yield _sse_event("error", stream_failure("transcription_timeout"))
+            yield _sse_event("done", {})
+            return
         except Exception:
             # Terminal error → always emit `done` (see preflight note, #578).
             from core.public_errors import stream_failure
@@ -1843,7 +2220,7 @@ async def dub_transcribe_stream(
         else:
             chunk_len = TRANSCRIBE_CHUNK_S
         if whole_file_mode:
-            chunk_timeout = ASR_TRANSCRIBE_TIMEOUT_S
+            chunk_timeout = transcribe_budget_s(total)
             chunk_timeout_env = "OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S"
         else:
             chunk_timeout = TRANSCRIBE_CHUNK_TIMEOUT_S
@@ -1865,7 +2242,7 @@ async def dub_transcribe_stream(
         asr_speaker_turns: list[dict] = []
 
         for i in range(chunks_n):
-            if job.get("aborted"):
+            if _stopped():
                 yield _sse_event("aborted", {})
                 return
             t0 = i * chunk_len
@@ -1944,6 +2321,7 @@ async def dub_transcribe_stream(
                     what=f"Dub chunk {i + 1}/{chunks_n}",
                     timeout=chunk_timeout,
                     timeout_env=chunk_timeout_env,
+                    deadline=asr_deadline if whole_file_mode else None,
                 ))
                 while True:
                     done, _ = await asyncio.wait({task}, timeout=5.0)
@@ -1971,9 +2349,8 @@ async def dub_transcribe_stream(
                         "error": failure["detail"],
                         "error_code": failure["code"],
                     }
-                # Success → keep it. Failure/timeout → retry once on a fresh
-                # worker (the internal _transcribe_chunk except returns an
-                # error-part; the timeout path already reset the pool).
+                # Retry only a completed failure. A timed-out native call keeps
+                # its worker until it exits and cannot safely overlap a retry.
                 if part is not None and not part.get("error"):
                     break
                 if timed_out:
@@ -2034,7 +2411,7 @@ async def dub_transcribe_stream(
                 "error_code": part.get("error_code"),
             })
 
-        if job.get("aborted"):
+        if _stopped():
             yield _sse_event("aborted", {})
             return
 
@@ -2258,10 +2635,10 @@ async def dub_transcribe_stream(
                     # err_sentinel == DIARIZATION_ERR_LOAD (or unexpected None
                     # with a resolved token — historical safety net).
                     detail = (
-                        f"The installed speaker diarization model failed to load. "
-                        f"See Settings > Logs > Backend for "
-                        f"the underlying error. Falling back to a silence-gap "
-                        f"heuristic; rapid speaker turns may be merged."
+                        "The installed speaker diarization model failed to load. "
+                        "See Settings > Logs > Backend for "
+                        "the underlying error. Falling back to a silence-gap "
+                        "heuristic; rapid speaker turns may be merged."
                     )
                     from core.windows_rocm.pipelines import pipeline_error
                     if compatibility := pipeline_error():
@@ -2291,7 +2668,7 @@ async def dub_transcribe_stream(
                 if isinstance(diar_pipe, NativeSortformer):
                     diar = diar_pipe(
                         asr_audio_target, num_speakers=num_speakers, job_id=job_id,
-                        cancel_check=lambda: bool(job.get("aborted")) or task_manager.is_cancelled(job_id),
+                        cancel_check=lambda: _stopped() or task_manager.is_cancelled(job_id),
                     )
                 elif num_speakers:
                     logger.info("Diarizing with num_speakers=%d (user hint)", num_speakers)
@@ -2362,7 +2739,7 @@ async def dub_transcribe_stream(
         async for _ping in _ping_while(fut_diar):
             yield _ping
         final_segs, diar_warning, labels_source = fut_diar.result()
-        if job.get("aborted") or task_manager.is_cancelled(job_id):
+        if _stopped() or task_manager.is_cancelled(job_id):
             yield _sse_event("aborted", {})
             return
         if diar_warning:
@@ -2552,7 +2929,10 @@ async def dub_transcribe_stream(
 
         previous_ref_run = None
         with dub_pipeline._dub_jobs_lock:
-            superseded = segments_revision(job) != start_rev
+            # Checked again under the lock: a pass cancelled or replaced after
+            # its last check above must not publish over the newer pass.
+            stopped = _stopped()
+            superseded = stopped or segments_revision(job) != start_rev
             if not superseded:
                 previous_ref_run = job.get("ref_run")
                 commit["ref_run"] = (
@@ -2568,6 +2948,9 @@ async def dub_transcribe_stream(
                 # Report the subtitles the job now holds, so the editor shows
                 # what a later dub will actually use.
                 final_segs = job.get("segments") or []
+        if stopped:
+            yield _sse_event("aborted", {})
+            return
         if superseded:
             logger.info(
                 "Transcription result for %s discarded: subtitles were replaced while it ran",
@@ -2658,28 +3041,41 @@ async def dub_transcribe_stream(
             yield _sse_event("error", stream_failure(transcription_failure_code(exc)))
             yield _sse_event("done", {})
         finally:
+            _release_transcription(job_id, _run_token)
             _speaker_cancelled.set()
             _asr_work.stop()
+            for load_task in _load_tasks:
+                if not load_task.done():
+                    load_task.cancel()
             if _ref_run["dir"] and not _ref_run["committed"]:
                 dub_pipeline.discard_reference_run(_ref_run["dir"], _get_job(job_id))
             # Last-resort VRAM release (see _loaded_asr above): covers crashes,
             # early terminal-error returns, and client disconnects
             # (GeneratorExit bypasses the except, never this finally).
             _b = _loaded_asr.get("backend")
-            _loaded_asr["backend"] = None
             # Pay the TTS-restore debt on every exit path (#1191). Leaving it
             # unpaid is what stranded the TTS model on CPU after an abort or a
             # disconnect, degrading every later generation by 10-50x.
             _restore_tts = _tts_offloaded["v"]
-            _tts_offloaded["v"] = False
 
             def _submit_tts_restore(_f=None):
                 if _f is not None:
                     _log_bg_failure(_f, "Unloading ASR backend")
-                if _restore_tts:
+                # A loader that finished after its waiter left can have paid
+                # the offload debt since this finalizer started.
+                restore = _restore_tts or _tts_offloaded["v"]
+                _tts_offloaded["v"] = False
+                if restore:
                     _restore_tts_bg()
 
-            if _b is not None:
+            def unload_loaded_asr():
+                # Read after the native load drains, including a late result.
+                backend = _loaded_asr.get("backend")
+                _loaded_asr["backend"] = None
+                if backend is not None:
+                    backend.unload()
+
+            if _b is not None or _asr_load_pending["v"]:
                 # unload() blocks (gc.collect + CUDA cache drop can take
                 # seconds) and this finally also runs under GeneratorExit,
                 # where awaiting is illegal — so hand it to the GPU pool
@@ -2687,7 +3083,7 @@ async def dub_transcribe_stream(
                 # (CodeRabbit review, #1198).
                 try:
                     _fut = asyncio.get_running_loop().run_in_executor(
-                        _gpu_pool, lambda: _asr_work.cleanup(_b.unload)
+                        _gpu_pool, _asr_work.cleanup, unload_loaded_asr
                     )
                     # Restore the TTS model only AFTER the ASR weights are
                     # freed — the same ordering the success path enforces, so
@@ -2696,7 +3092,7 @@ async def dub_transcribe_stream(
                 except RuntimeError:
                     # No running loop (interpreter teardown) — best effort.
                     try:
-                        _asr_work.cleanup(_b.unload)
+                        _asr_work.cleanup(unload_loaded_asr)
                     except Exception as e:
                         logger.warning("Failed to unload ASR backend: %s", e)
                     _submit_tts_restore()
@@ -2722,180 +3118,207 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
     heuristic when pyannote is unavailable. None → auto-detect.
     """
     num_speakers = _clamp_num_speakers(num_speakers)
+    started = time.monotonic()
     job = _get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
+    # A job with no source audio (e.g. a subtitle-only job from /dub/from-srt)
+    # has nothing to transcribe: refuse it plainly, as the SSE route does,
+    # instead of handing None to the ASR backend (a 500),
+    # and before any optional model preload.
+    _audio = [job.get("vocals_path"), job.get("audio_path")]
+    if not any(p and os.path.exists(p) for p in _audio):
+        raise HTTPException(status_code=409, detail="No audio available for transcription.")
     # Subtitles imported or a dub published while this pass runs win over its
     # result.
     start_rev = segments_revision(job)
-    # Committed with the segments. This pass cuts no voice references, and the
-    # previous transcript's are keyed by its segment ids, which the new
-    # segments reuse for other lines.
-    detected: dict = {"segment_clones": {}, "speaker_clones": {}, "cast_sources": {}}
-    # Same as the streaming preflight: the only use of the TTS core here is the
-    # last-resort `_model._asr_pipe` fallback below, which exists solely under
-    # OMNIVOICE_PRELOAD_TTS_ASR — and when it is off, that branch raises "fallback
-    # is not preloaded" anyway. Loading ~3 GB to reach a None attribute (and then
-    # having offload_tts_for_asr free it) was pure cost.
-    _model = None
-    if should_preload_tts_asr():
-        try:
-            _model = await get_model()
-        except ModelLicenceNotAccepted:
-            # Harvest-only preload; skip it rather than fail transcription.
-            logger.info("transcribe: TTS model licence not accepted; skipping preload")
-
-    # TTS-only install: no ASR model on disk → typed 409 with a download CTA,
-    # BEFORE any backend is constructed (the whisper backends auto-download
-    # multi-GB weights from HF on first load). Same gate as the SSE preflight:
-    # a preloaded `_asr_pipe` only substitutes for the *pytorch-whisper*
-    # backend (its sole consumer), so it only skips the preflight there.
-    from services.asr_backend import (
-        active_backend_id,
-        asr_model_missing_detail,
-        asr_model_missing_error,
-    )
-    if not (getattr(_model, "_asr_pipe", None) is not None
-            and active_backend_id() == "pytorch-whisper"):
-        missing = await asyncio.to_thread(asr_model_missing_error)
-        if missing is not None:
-            raise HTTPException(
-                status_code=409,
-                detail={**missing, "message": asr_model_missing_detail(missing)},
-            )
-    # Diarisation runs after ASR; refuse an unaccepted model before any work
-    # (ModelLicenceNotAccepted → typed 403, #2689).
-    await asyncio.to_thread(_ensure_diarisation_accepted)
-
-    def _transcribe():
-
-        asr_audio_target = job.get("vocals_path")
-        if not asr_audio_target or not os.path.exists(asr_audio_target):
-            asr_audio_target = job.get("audio_path")
-        # #963: same source-awareness as the SSE endpoint — vocals_path
-        # falls back to the mixed audio_path when Demucs failed/skipped.
-        asr_on_vocals = bool(asr_audio_target) and asr_audio_target != job.get("audio_path")
-
-        import torch
-
-        detected_lang = None
-
-        # Route through services.asr_backend — picks WhisperX / faster-whisper
-        # / mlx / pytorch based on what's installed + user preference. Works
-        # identically on all platforms; the older mlx-vs-pytorch branching
-        # here duplicated the logic in asr_backend.py and skipped WhisperX.
-        # `load_*`, not `get_*`: the plain selector hands back engines whose
-        # shallow probe passed but whose deep import chain is broken, which
-        # then dies at `.transcribe()`. The loader degrades (#1185).
-        from services.asr_backend import load_active_asr_backend
-        _asr = load_active_asr_backend(asr_pipe=getattr(_model, "_asr_pipe", None))
-        try:
-            logger.info("Transcribing full audio with ASR backend %s", _asr.id)
+    # Claimed before the preflight awaits below, so a cancel that lands while
+    # models load is kept, and released on every exit.
+    run_token = object()
+    stopped = _claim_transcription(job_id, job, run_token, started)
+    try:
+        # Committed with the segments. This pass cuts no voice references, and the
+        # previous transcript's are keyed by its segment ids, which the new
+        # segments reuse for other lines.
+        detected: dict = {"segment_clones": {}, "speaker_clones": {}, "cast_sources": {}}
+        # Same as the streaming preflight: the only use of the TTS core here is the
+        # last-resort `_model._asr_pipe` fallback below, which exists solely under
+        # OMNIVOICE_PRELOAD_TTS_ASR — and when it is off, that branch raises "fallback
+        # is not preloaded" anyway. Loading ~3 GB to reach a None attribute (and then
+        # having offload_tts_for_asr free it) was pure cost.
+        _model = None
+        if should_preload_tts_asr():
             try:
-                result = _asr.transcribe(asr_audio_target, word_timestamps=True)
-                detected_lang = result.get("language")
-            except Exception as exc:
-                logger.exception("ASR backend %s failed during full-audio transcription", _asr.id)
-                fallback_pipe = getattr(_model, "_asr_pipe", None)
-                if fallback_pipe is None:
-                    backend_name = str(getattr(_asr, "id", "selected ASR"))
-                    raise RuntimeError(
-                        f"Transcription with {backend_name} failed ({exc}). "
-                        "The in-memory PyTorch Whisper fallback cannot run because "
-                        "it was not preloaded."
-                    ) from exc
-                audio, sample_rate = sf.read(asr_audio_target, dtype="float32")
-                if audio.ndim > 1:
-                    audio = audio.mean(axis=1)
-                batch_size = 16 if torch.cuda.is_available() else 1
-                result = fallback_pipe(
-                    {"array": audio, "sampling_rate": sample_rate},
-                    return_timestamps=True,
-                    chunk_length_s=15,
-                    batch_size=batch_size,
+                _model = await get_model()
+            except ModelLicenceNotAccepted:
+                # Harvest-only preload; skip it rather than fail transcription.
+                logger.info("transcribe: TTS model licence not accepted; skipping preload")
+
+        # TTS-only install: no ASR model on disk → typed 409 with a download CTA,
+        # BEFORE any backend is constructed (the whisper backends auto-download
+        # multi-GB weights from HF on first load). Same gate as the SSE preflight:
+        # a preloaded `_asr_pipe` only substitutes for the *pytorch-whisper*
+        # backend (its sole consumer), so it only skips the preflight there.
+        from services.asr_backend import (
+            active_backend_id,
+            asr_model_missing_detail,
+            asr_model_missing_error,
+        )
+        if not (getattr(_model, "_asr_pipe", None) is not None
+                and active_backend_id() == "pytorch-whisper"):
+            missing = await asyncio.to_thread(asr_model_missing_error)
+            if missing is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail={**missing, "message": asr_model_missing_detail(missing)},
                 )
-                detected_lang = result.get("language") if isinstance(result, dict) else None
-        finally:
+        # Diarisation runs after ASR; refuse an unaccepted model before any work
+        # (ModelLicenceNotAccepted → typed 403, #2689).
+        await asyncio.to_thread(_ensure_diarisation_accepted)
+
+        def _transcribe():
+
+            asr_audio_target = job.get("vocals_path")
+            if not asr_audio_target or not os.path.exists(asr_audio_target):
+                asr_audio_target = job.get("audio_path")
+            # #963: same source-awareness as the SSE endpoint — vocals_path
+            # falls back to the mixed audio_path when Demucs failed/skipped.
+            asr_on_vocals = bool(asr_audio_target) and asr_audio_target != job.get("audio_path")
+
+            import torch
+
+            detected_lang = None
+
+            # Route through services.asr_backend — picks WhisperX / faster-whisper
+            # / mlx / pytorch based on what's installed + user preference. Works
+            # identically on all platforms; the older mlx-vs-pytorch branching
+            # here duplicated the logic in asr_backend.py and skipped WhisperX.
+            # `load_*`, not `get_*`: the plain selector hands back engines whose
+            # shallow probe passed but whose deep import chain is broken, which
+            # then dies at `.transcribe()`. The loader degrades (#1185).
+            from services.asr_backend import load_active_asr_backend
+            _asr = load_active_asr_backend(asr_pipe=getattr(_model, "_asr_pipe", None))
             try:
-                _asr.unload()
-            except Exception as exc:
-                logger.warning("ASR backend unload failed: %s", exc)
+                logger.info("Transcribing full audio with ASR backend %s", _asr.id)
+                try:
+                    result = _asr.transcribe(asr_audio_target, word_timestamps=True)
+                    detected_lang = result.get("language")
+                except Exception as exc:
+                    logger.exception("ASR backend %s failed during full-audio transcription", _asr.id)
+                    fallback_pipe = getattr(_model, "_asr_pipe", None)
+                    if fallback_pipe is None:
+                        backend_name = str(getattr(_asr, "id", "selected ASR"))
+                        raise RuntimeError(
+                            f"Transcription with {backend_name} failed ({exc}). "
+                            "The in-memory PyTorch Whisper fallback cannot run because "
+                            "it was not preloaded."
+                        ) from exc
+                    audio, sample_rate = sf.read(asr_audio_target, dtype="float32")
+                    if audio.ndim > 1:
+                        audio = audio.mean(axis=1)
+                    batch_size = 16 if torch.cuda.is_available() else 1
+                    result = fallback_pipe(
+                        {"array": audio, "sampling_rate": sample_rate},
+                        return_timestamps=True,
+                        chunk_length_s=15,
+                        batch_size=batch_size,
+                    )
+                    detected_lang = result.get("language") if isinstance(result, dict) else None
+            finally:
+                try:
+                    _asr.unload()
+                except Exception as exc:
+                    logger.warning("ASR backend unload failed: %s", exc)
 
-        detected.update(_source_language_state(job, detected_lang))
+            detected.update(_source_language_state(job, detected_lang))
 
-        scene_cuts = job.get("scene_cuts") or []
-        segments = segment_transcript(result, duration=job.get("duration", 0.0), scene_cuts=scene_cuts)
+            scene_cuts = job.get("scene_cuts") or []
+            segments = segment_transcript(result, duration=job.get("duration", 0.0), scene_cuts=scene_cuts)
 
-        # Onset alignment runs after the speaker re-split below (#3419).
+            # Onset alignment runs after the speaker re-split below (#3419).
 
-        diar_pipe = get_diarization_pipeline()
-        if diar_pipe:
-            try:
-                diar_target = job.get("vocals_path") or job.get("audio_path")
-                # Same hint pass-through as the SSE endpoint (#274): omit the
-                # kwarg entirely when unset so we don't depend on it existing
-                # in every pyannote build.
-                if num_speakers:
-                    logger.info("Diarizing with num_speakers=%d (user hint)", num_speakers)
-                    diarization = diar_pipe(diar_target, num_speakers=num_speakers)
-                else:
-                    diarization = diar_pipe(diar_target)
-                # Same label-then-split as the SSE endpoint (#486, #3419):
-                # labelling alone merged a short reply into the previous
-                # speaker's line for the CLI and phone companion.
-                segments = label_segments_by_diarization(
-                    segments, _words_from_whisper(result), diarization,
-                )
-            except Exception:
-                logger.exception("Pyannote diarization failed during inference. Falling back to heuristic.")
+            diar_pipe = get_diarization_pipeline()
+            if diar_pipe:
+                try:
+                    diar_target = job.get("vocals_path") or job.get("audio_path")
+                    # Same hint pass-through as the SSE endpoint (#274): omit the
+                    # kwarg entirely when unset so we don't depend on it existing
+                    # in every pyannote build.
+                    if num_speakers:
+                        logger.info("Diarizing with num_speakers=%d (user hint)", num_speakers)
+                        diarization = diar_pipe(diar_target, num_speakers=num_speakers)
+                    else:
+                        diarization = diar_pipe(diar_target)
+                    # Same label-then-split as the SSE endpoint (#486, #3419):
+                    # labelling alone merged a short reply into the previous
+                    # speaker's line for the CLI and phone companion.
+                    segments = label_segments_by_diarization(
+                        segments, _words_from_whisper(result), diarization,
+                    )
+                except Exception:
+                    logger.exception("Pyannote diarization failed during inference. Falling back to heuristic.")
+                    segments = assign_speakers_heuristic(segments, num_speakers)
+            else:
                 segments = assign_speakers_heuristic(segments, num_speakers)
-        else:
-            segments = assign_speakers_heuristic(segments, num_speakers)
 
-        # #280/#963/#3419: snap each speaker-specific line to its speech, on
-        # the separated vocals only, after the re-split (see the SSE path).
-        try:
-            audio_for_onset, onset_sr = sf.read(asr_audio_target, dtype="float32")
-        except Exception as e:
-            logger.warning("onset alignment skipped: %s", e)
-        else:
-            _align_to_speech(segments, audio_for_onset, onset_sr, asr_on_vocals)
+            # #280/#963/#3419: snap each speaker-specific line to its speech, on
+            # the separated vocals only, after the re-split (see the SSE path).
+            try:
+                audio_for_onset, onset_sr = sf.read(asr_audio_target, dtype="float32")
+            except Exception as e:
+                logger.warning("onset alignment skipped: %s", e)
+            else:
+                _align_to_speech(segments, audio_for_onset, onset_sr, asr_on_vocals)
 
-        # Previously ran `segment_for_subtitles(segments)` here. Removed 2026-04-21 —
-        # that splitter enforces Netflix's 17 CPS reading-speed ceiling which
-        # trips on normal speech (15–25 CPS) and recurses to word-level.
-        # For dubbing, keep the sentence-level output. Apply subtitle rules at
-        # SRT export time only.
+            # Previously ran `segment_for_subtitles(segments)` here. Removed 2026-04-21 —
+            # that splitter enforces Netflix's 17 CPS reading-speed ceiling which
+            # trips on normal speech (15–25 CPS) and recurses to word-level.
+            # For dubbing, keep the sentence-level output. Apply subtitle rules at
+            # SRT export time only.
 
-        for s in segments:
-            s.setdefault("text_original", s.get("text", ""))
-        detected["full_transcript"] = " ".join(s["text"] for s in segments)
+            for s in segments:
+                s.setdefault("text_original", s.get("text", ""))
+            detected["full_transcript"] = " ".join(s["text"] for s in segments)
 
-        # Transcription is done with the resident TTS model still offloaded;
-        # release the accelerator cache the offload freed, on whichever
-        # backend this host synthesizes with.
-        release_device_cache()
+            # Transcription is done with the resident TTS model still offloaded;
+            # release the accelerator cache the offload freed, on whichever
+            # backend this host synthesizes with.
+            release_device_cache()
 
-        return segments
+            return segments
+
+    except BaseException:
+        _release_transcription(job_id, run_token)
+        raise
 
     try:
         loop = asyncio.get_running_loop()
+        if stopped():
+            # Stopped while models loaded: never start the ASR worker.
+            raise HTTPException(status_code=499, detail="Transcription aborted")
         try:
             # Bound the whole-file transcribe (#730): a wedged whisperx/CTranslate2
             # call would otherwise hold its GPU-pool worker forever and starve
             # every other request into a "can't reach backend". run_transcribe_guarded
             # leaves an unkillable native worker accounted for on timeout so a
             # retry cannot overlap it (#1669).
-            segments_result = await run_transcribe_guarded(_gpu_pool, _transcribe, what="Dub")
+            segments_result = await run_transcribe_guarded(
+                _gpu_pool, _transcribe, what="Dub", audio_path=job.get("audio_path"),
+            )
         except asyncio.CancelledError:
-            job["aborted"] = True
+            # Not once a retry owns the job: that would stop the retry.
+            if _TRANSCRIBE_RUNS.get(job_id) is run_token:
+                job["aborted"] = True
             raise
-        if job.get("aborted"):
+        if stopped():
             raise HTTPException(status_code=499, detail="Transcription aborted")
         from services.segmentation import deduplicate_chunk_segments
         segments_result = deduplicate_chunk_segments(segments_result)
         with dub_pipeline._dub_jobs_lock:
-            if segments_revision(job) == start_rev:
+            # Checked again under the lock: a pass cancelled or replaced since
+            # must not publish over the newer one.
+            was_stopped = stopped()
+            if not was_stopped and segments_revision(job) == start_rev:
                 replace_source_segments(job, segments_result)
                 job.update(detected)
                 _save_job(job_id, job)
@@ -2905,6 +3328,8 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
                     log_safe(job_id),
                 )
                 segments_result = job.get("segments") or []
+        if was_stopped:
+            raise HTTPException(status_code=499, detail="Transcription aborted")
         source_lang = job.get("source_lang")
         return {
             "job_id": job_id,
@@ -2920,3 +3345,5 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        _release_transcription(job_id, run_token)

@@ -644,7 +644,16 @@ _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%+-])(
 # EN-only dollars: $N or $N.CC. "$1,000" and "$5.5" are blocked by the
 # lookahead; a period or comma that ends the sentence or clause is not, the
 # same guard the integer and decimal rules use ("It costs $5." is spoken).
-_CURRENCY_RE = re.compile(r"(?<![\w.,:/$%+-])\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+-])(?![.,]\d)")
+# A following scale word is captured so it is read before the unit
+# ("$5 million" is "five million dollars", not "five dollars million"), with
+# a redundant unit after it ("$5 million dollars") so it is not said twice.
+# A wrapped line may split the amount from the scale word; a hyphenated
+# compound ("$5 million-dollar") is left alone.
+_CURRENCY_RE = re.compile(
+    r"(?<![\w.,:/$%+-])\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+-])(?![.,]\d)"
+    r"(?:[ \u00a0\u202f\n]((?i:thousand|million|billion|trillion))(?![\w-])"
+    r"(?:[ \u00a0\u202f](?i:dollars)(?!\w))?)?"
+)
 
 # Portuguese clock times: 14h30, 14h, 14:30. Rejects durations (14:30:00).
 _PT_TIME_RE = re.compile(
@@ -652,8 +661,11 @@ _PT_TIME_RE = re.compile(
 )
 
 # Brazilian Real: R$ 1.250,00, R$ 50,00, R$ 5. '.' (or space/NBSP) thousands grouping and ',' cents.
+# A following scale word (mil, milhões, ...) is captured like the dollar rule's.
 _BRL_CURRENCY_RE = re.compile(
     r"(?<![\w.,:/$%+-])R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%+-])(?![.,]\d)"
+    r"(?:[ \u00a0\u202f\n]((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))(?![\w-])"
+    r"(?:[ \u00a0\u202f](?i:de[ \u00a0\u202f])?(?i:reais)(?!\w))?)?"
 )
 
 _PERCENT_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,6}(?:\.\d{1,4})?)\s?%(?![\w:/%+-])(?![.,]\d)")
@@ -796,6 +808,11 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
 
         def _currency(m: re.Match) -> str:
             dollars = int(m.group(1))
+            if m.group(3):
+                # "$2.50 million" is "two point five million dollars".
+                cents = int(m.group(2) or 0)
+                amount = float(f"{dollars}.{m.group(2)}") if cents else dollars
+                return f"{num2words(amount, lang='en')} {m.group(3)} dollars"
             unit = "dollar" if dollars == 1 else "dollars"
             spoken = f"{num2words(dollars, lang='en')} {unit}"
             if m.group(2) is None:
@@ -836,6 +853,14 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
             if _leading_zero(raw_whole):
                 return m.group(0)
             reais = int(raw_whole)
+            if m.group(3):
+                cents = int(m.group(2) or 0)
+                amount = float(f"{reais}.{m.group(2)}") if cents else reais
+                if m.group(3).lower() == "mil":
+                    # "R$ 1 mil" is "mil reais", not "um mil reais".
+                    lead = "" if amount == 1 else f"{num2words(amount, lang='pt')} "
+                    return f"{lead}{m.group(3)} reais"
+                return f"{num2words(amount, lang='pt')} {m.group(3)} de reais"
             if reais == 1:
                 unit = "real"
             elif reais >= 1_000_000 and reais % 1_000_000 == 0:
@@ -977,6 +1002,60 @@ def _numbers_to_words_native(text: str, lang: str) -> str:
     return text
 
 
+# ── Vietnamese number reading (#4319) ────────────────────────────────────────
+# OmniVoice drops magnitude words ("nghìn", "trăm", "mươi") for bare digit runs
+# like "3500" and for the spelling "nghìn". Reporter-verified reliable forms:
+# digits with the Vietnamese dot thousands separator ("3.500") and the
+# synonym "ngàn". We deliberately do NOT expand to words (#1139: num2words'
+# vi cardinals are wrong). Language-scoped, not engine-scoped: the normalizer
+# is engine-blind, and both rewrites are standard Vietnamese written forms,
+# so every engine reads them the same way.
+_VI_MASK = "\x00"
+_VI_PLAIN_INT_RE = re.compile(r"(?<![\w.,:/#@+\-])([1-9]\d{3,11})(?![\w:/@\-]|[.,]\d)")
+_VI_NGHIN_RE = re.compile(r"(?<!\w)(nghìn)(?!\w)", re.IGNORECASE)
+# "năm 2008, 2010 và 2025": a year, or a list/range of years opened by "năm".
+# Protected bracket spans are masked (\x00) and may sit between "năm" and the year.
+_VI_YEAR_PREFIX_RE = re.compile(
+    r"(?<!\w)năm[\s\x00]+(?:\d{4}(?:\s*,\s*|\s+(?:và|hoặc|đến|tới)\s+|\s*[-–]\s*))*$",
+    re.IGNORECASE,
+)
+
+
+def _vietnamese_numbers(text: str) -> str:
+    """Runs on the full text so "năm" context survives a protected [bracket]
+    span; bracket contents are masked, never rewritten."""
+    spans = [m.span() for m in _BRACKET_SPAN_RE.finditer(text)]
+    pieces: list[str] = []
+    last = 0
+    for a, b in spans:
+        # NFC first so decomposed (NFD) "nghìn" still matches; vi path only.
+        pieces.append(unicodedata.normalize("NFC", text[last:a]))
+        pieces.append(text[a:b])
+        last = b
+    pieces.append(unicodedata.normalize("NFC", text[last:]))
+    text = "".join(pieces)
+    masked = _BRACKET_SPAN_RE.sub(lambda m: _VI_MASK * len(m.group(0)), text)
+
+    edits: list[tuple[int, int, str]] = []
+    for m in _VI_NGHIN_RE.finditer(masked):
+        w = m.group(1)
+        edits.append((m.start(), m.end(),
+                      "NGÀN" if w.isupper() else "Ngàn" if w[0].isupper() else "ngàn"))
+    for m in _VI_PLAIN_INT_RE.finditer(masked):
+        raw = m.group(1)
+        # "năm 2026": a year, not a quantity — leave it alone.
+        # A number directly followed by "%" is a quantity, never a year-list item.
+        # (Word units like "xe" can't be told from a year list, so stay conservative.)
+        if (len(raw) == 4 and 1000 <= int(raw) <= 2100
+                and not masked[m.end():].lstrip(" ").startswith("%")
+                and _VI_YEAR_PREFIX_RE.search(masked[: m.start()])):
+            continue
+        edits.append((m.start(), m.end(), f"{int(raw):,}".replace(",", ".")))
+    for a, b, rep in sorted(edits, reverse=True):
+        text = text[:a] + rep + text[b:]
+    return text
+
+
 # ── Public API ───────────────────────────────────────────────────────────────
 
 def normalize_text(text: str, language: Optional[str] = None) -> str:
@@ -991,6 +1070,8 @@ def normalize_text(text: str, language: Optional[str] = None) -> str:
     spoken_as = _plain_lang_code(language)
     if spoken_as in _RANGE_JOINERS:
         out = _outside_brackets(out, partial(_speak_number_ranges, lang=spoken_as))
+    if spoken_as == "vi":
+        out = _vietnamese_numbers(out)
     lang = _num2words_lang(language)
     if lang:
         if lang in _ABBREV_COMPILED:

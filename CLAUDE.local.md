@@ -89,17 +89,16 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 
 | Plik | Co dodano | Funkcja forka |
 |---|---|---|
-| `backend/main.py` (po `app.add_middleware(BackendMarkerMiddleware)`) | 2 linie: import i wywołanie `xelto.install(app)` | tryb multiuser (`backend/xelto/`, `docs/fork/multiuser.md`) |
+| `backend/main.py` (po `app.add_middleware(ApiActivityMiddleware)`) | 2 linie: import i wywołanie `xelto.install(app)` | tryb multiuser (`backend/xelto/`, `docs/fork/multiuser.md`) |
 | `pyproject.toml` (`dependencies`, po `cryptography`) | 1 linia: `pyjwt[crypto]` (+ 2 linie w `uv.lock`) | tryb multiuser: walidacja tokenów Keycloak |
 | `electron/src/renderer/src/app.tsx` | import + `<XeltoOidcGate>` wokół `<WebAuthGate>` | tryb multiuser: logowanie (build web) |
 | `electron/src/renderer/src/components/app-shell/account-corner.tsx` | import + `<XeltoUserMenu />` | tryb multiuser: menu użytkownika |
 | `electron/src/renderer/src/features/settings/settings-page.tsx` | import + `useXeltoVisibleSettings(...)` wokół `extras` | tryb multiuser: ukrycie stron admina |
 | `electron/src/renderer/src/features/settings/settings-nav.tsx` | import + `useXeltoPinned(...)` wokół `pinned` | tryb multiuser: ukrycie modeli/narzędzi/logów |
-| `electron/src/renderer/src/components/command-palette.tsx` | import + `useXeltoCommands(...)` wokół `items` | tryb multiuser: ukrycie poleceń admina |
+| `electron/src/renderer/src/components/command-palette-dialog.tsx` | import + `useXeltoCommands(...)` wokół listy poleceń w `matchingCommands` | tryb multiuser: ukrycie poleceń admina |
 | `backend/core/db.py` (`get_db`) | import + `factory=` w `sqlite3.connect` + `on_connect(conn)` | tryb multiuser: rozdzielenie wierszy (`xelto/db_scope.py`) |
 | `backend/core/tasks.py` (`add_task`, `worker`) | import + `capture()` w `add_task` + `enter(t)` w `worker` | tryb multiuser: tożsamość zadań w kolejce |
 | `backend/services/dub_pipeline.py` (`get_job`) | import + `dub_job_visible(job_id)` na początku | tryb multiuser: właściciel jobów dubbingu w pamięci |
-| `electron/src/renderer/src/components/app-shell/theme-toggle.tsx` (`ThemeToggle`) | import + `if (useXeltoThemeLocked()) return null` | tryb multiuser: jeden motyw (`xelto/theme-lock.tsx`) |
 | `electron/src/renderer/src/features/settings/settings-preferences.tsx` (`AppearanceSettings`) | import + `useXeltoThemeLocked()` + `{!themeLocked && …}` wokół wiersza motywu i obu `<PalettePicker>` | tryb multiuser: jeden motyw |
 | `.dockerignore` (po `node_modules/`) | komentarz + `**/node_modules/` | build obrazu z kopii roboczej (`electron/node_modules` hosta psuło `vite`) |
 | `electron/src/renderer/src/components/setup-gate.tsx` (`SetupGate`) | import + `useXeltoSetup()` + warunek w efekcie `needed` + `<XeltoSetupPending />` | tryb multiuser: kreator raz na serwer, przez admina |

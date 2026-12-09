@@ -41,8 +41,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: mobile-${{ github.ref }}
-  cancel-in-progress: true
+  # Each main push/manual verification must finish, including pending runs.
+  # PR refs stay stable so newer commits cancel only that PR's older run.
+  group: mobile-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # A newer push to main must not cancel a mobile verification that is still
+  # running: these builds are the release gate for both native apps, and a
+  # cancelled run leaves the app unverified with no failure to act on. Pull
+  # requests still cancel their own superseded runs.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -84,15 +90,16 @@ jobs:
           job: mobile-android
           content: |
             mobile package.json LICENSE docs/logo.svg docs/logo.png scripts electron/public electron/src/shared electron/src/renderer/src/i18n electron/src/renderer/src/components/brand-icons.tsx electron/src/renderer/src/features/home/contributors
+            config/analytics.json config/diagnostics.json tests/fixtures/diagnostic-app-events.json
 
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: steps.pass.outputs.hit != 'true'
         with:
           distribution: temurin
           java-version: "21"
 
       # Validates the committed wrapper jar and caches Gradle state.
-      - uses: gradle/actions/setup-gradle@ac638b010cf58a27ee6c972d7336334ccaf61c96 # v4.4.1
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         if: steps.pass.outputs.hit != 'true'
 
       - name: SDK location
@@ -112,6 +119,41 @@ jobs:
           path: mobile/native/android/build
           key: android-native-${{ hashFiles('mobile/native/pins.json', 'mobile/native/android/**', '!mobile/native/android/build/**', 'mobile/native/mp3/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Lame/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Mp3Encoder.c', 'mobile/ios/VoiceStudioKit/Sources/VSNative/include/Mp3Encoder.h') }}
 
+      # Robolectric's android-all jars (~100 MB each) come from Maven Central, which
+      # rate-limits (HTTP 429) shared runner IPs. setup-gradle's cache is read-only
+      # off the default branch and only saved after a green job, so a 429 on main
+      # leaves nothing to restore. Cache the resolved jars on their own, keyed on
+      # the two catalog versions, save them as soon as they resolve, and retry the
+      # resolution with backoff.
+      - name: Robolectric SDK cache key
+        id: robolectric
+        if: steps.pass.outputs.hit != 'true'
+        run: echo "key=robolectric-sdk-$(grep 'android-all-instrumented' gradle/libs.versions.toml | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Robolectric SDK jars
+        id: robolectric-cache
+        if: steps.pass.outputs.hit != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: mobile/android/app/build/robolectric-sdk
+          key: ${{ steps.robolectric.outputs.key }}
+
+      # It also resolves every other dependency (Robolectric's native runtime,
+      # kotlin-stdlib, ...) so a 429 retries here, not in the build step below.
+      # Only a rate-limit error is retried; anything else is left to the build.
+      - name: Resolve dependencies (retry on rate limits)
+        if: steps.pass.outputs.hit != 'true'
+        run: bash scripts/resolve-dependencies.sh :app:prepareRobolectricSdk
+
+      # Saved as soon as the jars resolve, not after a green job: a later test
+      # failure must not throw away a download that succeeded.
+      - name: Save Robolectric SDK jars
+        if: steps.pass.outputs.hit != 'true' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: mobile/android/app/build/robolectric-sdk
+          key: ${{ steps.robolectric.outputs.key }}
+
       - name: Build, unit tests, lint
         if: steps.pass.outputs.hit != 'true'
         run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest lint
@@ -125,9 +167,23 @@ jobs:
           grep -qE '^versionName=[0-9]+\.[0-9]+\.[0-9]+-beta\.1 versionCode=[0-9]+$' "$RUNNER_TEMP/version.txt"
           git checkout -- ../../package.json
 
+      # The artifact SDK can fail immediately on transient DNS errors. Each
+      # upload gets one delayed retry; a failed retry keeps the job red.
       - name: Upload reports on failure
+        id: android_reports_upload
+        continue-on-error: true
         if: failure() && steps.pass.outputs.hit != 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports
+          path: mobile/android/**/build/reports/
+          retention-days: 7
+      - name: Wait before retrying android-reports upload
+        if: steps.pass.outputs.hit != 'true' && !cancelled() && steps.android_reports_upload.outcome == 'failure'
+        run: sleep 10
+      - name: Retry android-reports upload
+        if: steps.pass.outputs.hit != 'true' && !cancelled() && steps.android_reports_upload.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-reports
           path: mobile/android/**/build/reports/
@@ -145,9 +201,10 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.runtime != 'false' }}
     # Same SDK as the TestFlight upload, so App Store toolchain breaks show up here first.
     runs-on: macos-26
-    # Cold simulator/device compilation can exhaust an hour after tests pass.
+    # Cold simulator/device compilation can exhaust an hour after tests pass, and a
+    # native-runtime cache miss adds about 21 minutes (main, 2026-11-12: 92 minutes).
     # Keep the full validation run bounded without relaxing UI-test deadlines.
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -160,7 +217,9 @@ jobs:
         with:
           job: mobile-ios
           content: |
-            mobile package.json LICENSE docs/logo.svg docs/logo.png scripts electron/public electron/src/shared electron/src/renderer/src/i18n electron/src/renderer/src/components/brand-icons.tsx electron/src/renderer/src/features/home/contributors
+            mobile :(exclude)mobile/android :(exclude)mobile/native/android
+            package.json LICENSE docs/logo.svg docs/logo.png scripts electron/public electron/src/shared electron/src/renderer/src/i18n electron/src/renderer/src/components/brand-icons.tsx electron/src/renderer/src/features/home/contributors
+            config/analytics.json config/diagnostics.json tests/fixtures/diagnostic-app-events.json
 
       - name: Bundle and validate iOS resources
         if: steps.pass.outputs.hit != 'true'
@@ -235,12 +294,12 @@ jobs:
 
       - name: UI smoke test
         if: steps.pass.outputs.hit != 'true'
-        # The suite takes about 30 minutes. No retry flags: on this runner a retry
+        # The suite takes about 35 minutes (the 60 minute cap leaves headroom for runner variance). No retry flags: on this runner a retry
         # re-ran all 34 tests, so one failure doubled the step and pushed the job to
-        # its 90 minute limit. Each test gets a 10 minute allowance instead (the
+        # its job time limit. Each test gets a 10 minute allowance instead (the
         # slowest takes under 5), so a hang fails that test by name and the run
         # moves on; the step cap bounds anything the allowance cannot.
-        timeout-minutes: 50
+        timeout-minutes: 60
         run: |
           xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
@@ -265,8 +324,21 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shots"
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui.xcresult" --output-path "$RUNNER_TEMP/shots"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - id: ios_screenshots_upload
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.pass.outputs.hit != 'true'
+        with:
+          name: ios-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Wait before retrying ios-screenshots upload
+        if: steps.pass.outputs.hit != 'true' && !cancelled() && steps.ios_screenshots_upload.outcome == 'failure'
+        run: sleep 10
+      - name: Retry ios-screenshots upload
+        if: steps.pass.outputs.hit != 'true' && !cancelled() && steps.ios_screenshots_upload.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-screenshots
           path: ${{ runner.temp }}/shots
@@ -288,8 +360,20 @@ jobs:
           cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/VoiceStudio.app" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/VoiceStudio-unsigned.ipa" Payload)
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - id: ios_unsigned_upload
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.pass.outputs.hit != 'true'
+        with:
+          name: VoiceStudio-ios-unsigned
+          path: ${{ runner.temp }}/VoiceStudio-unsigned.ipa
+          retention-days: 7
+      - name: Wait before retrying VoiceStudio-ios-unsigned upload
+        if: steps.pass.outputs.hit != 'true' && !cancelled() && steps.ios_unsigned_upload.outcome == 'failure'
+        run: sleep 10
+      - name: Retry VoiceStudio-ios-unsigned upload
+        if: steps.pass.outputs.hit != 'true' && !cancelled() && steps.ios_unsigned_upload.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: VoiceStudio-ios-unsigned
           path: ${{ runner.temp }}/VoiceStudio-unsigned.ipa
@@ -325,7 +409,9 @@ jobs:
         with:
           job: mobile-ios-inference
           content: |
-            mobile package.json LICENSE docs/logo.svg docs/logo.png scripts electron/public electron/src/shared electron/src/renderer/src/i18n electron/src/renderer/src/components/brand-icons.tsx electron/src/renderer/src/features/home/contributors
+            mobile :(exclude)mobile/android :(exclude)mobile/native/android
+            package.json LICENSE docs/logo.svg docs/logo.png scripts electron/public electron/src/shared electron/src/renderer/src/i18n electron/src/renderer/src/components/brand-icons.tsx electron/src/renderer/src/features/home/contributors
+            config/analytics.json config/diagnostics.json tests/fixtures/diagnostic-app-events.json
 
       - name: Cache native runtimes and smoke models
         if: steps.pass.outputs.hit != 'true'
@@ -411,14 +497,15 @@ jobs:
           job: mobile-android-inference
           content: |
             mobile package.json LICENSE docs/logo.svg docs/logo.png scripts electron/public electron/src/shared electron/src/renderer/src/i18n electron/src/renderer/src/components/brand-icons.tsx electron/src/renderer/src/features/home/contributors
+            config/analytics.json config/diagnostics.json tests/fixtures/diagnostic-app-events.json
 
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: steps.pass.outputs.hit != 'true'
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@ac638b010cf58a27ee6c972d7336334ccaf61c96 # v4.4.1
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         if: steps.pass.outputs.hit != 'true'
 
       - name: SDK, NDK and CMake
@@ -433,6 +520,12 @@ jobs:
         with:
           path: mobile/native/android/build
           key: android-native-${{ hashFiles('mobile/native/pins.json', 'mobile/native/android/**', '!mobile/native/android/build/**', 'mobile/native/mp3/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Lame/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Mp3Encoder.c', 'mobile/ios/VoiceStudioKit/Sources/VSNative/include/Mp3Encoder.h') }}
+
+      # Maven Central rate-limits (HTTP 429) shared runner IPs; download every
+      # dependency here, with backoff, rather than inside the emulator run.
+      - name: Resolve dependencies (retry on rate limits)
+        if: steps.pass.outputs.hit != 'true'
+        run: bash scripts/resolve-dependencies.sh
 
       - name: Enable KVM
         if: steps.pass.outputs.hit != 'true'
@@ -476,12 +569,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@ac638b010cf58a27ee6c972d7336334ccaf61c96 # v4.4.1
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: SDK, NDK and CMake
         run: |
@@ -493,6 +586,11 @@ jobs:
         with:
           path: mobile/native/android/build
           key: android-native-${{ hashFiles('mobile/native/pins.json', 'mobile/native/android/**', '!mobile/native/android/build/**', 'mobile/native/mp3/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Lame/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Mp3Encoder.c', 'mobile/ios/VoiceStudioKit/Sources/VSNative/include/Mp3Encoder.h') }}
+
+      # Maven Central rate-limits (HTTP 429) shared runner IPs; download every
+      # dependency here, with backoff, rather than inside the emulator run.
+      - name: Resolve dependencies (retry on rate limits)
+        run: bash scripts/resolve-dependencies.sh
 
       - name: Enable KVM
         run: |
@@ -516,8 +614,21 @@ jobs:
           script: |
             ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=com.voicestudio.mobile.PlayScreenshotTour -Pandroid.testInstrumentationRunnerArguments.playScreenshots=true -Pandroid.testInstrumentationRunnerArguments.downloadSmokeModels=true -Pandroid.testInstrumentationRunnerArguments.acceptModelLicencesForSmoke=true; status=$?; adb pull /sdcard/Android/data/sh.voicestudio.mobile/files/play-screenshots "$RUNNER_TEMP"; exit $status
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - id: android_screenshots_upload
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
+        with:
+          name: android-play-screenshots
+          path: ${{ runner.temp }}/play-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 30
+      - name: Wait before retrying android-play-screenshots upload
+        if: ${{ !cancelled() && steps.android_screenshots_upload.outcome == 'failure' }}
+        run: sleep 10
+      - name: Retry android-play-screenshots upload
+        if: ${{ !cancelled() && steps.android_screenshots_upload.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-play-screenshots
           path: ${{ runner.temp }}/play-screenshots/*.png

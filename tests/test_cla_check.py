@@ -1089,10 +1089,22 @@ def test_signing_on_the_signing_issue_rechecks_the_signers_open_pull_requests(mo
     signers = set()
     assert cla.sign_on_issue(gh, _issue_event(["cla"]), signers) == 1 and signers == {1001}
     checked = []
-    monkeypatch.setattr(cla, "run", lambda gh, name, event, url: checked.append(event["pull_request"]["number"]))
+    monkeypatch.setattr(cla, "run", lambda gh, name, event, url, released: checked.append(
+        (event["pull_request"]["number"], released)))
     gh.open_prs = [gh.get("/pulls/7"), {**gh.get("/pulls/7"), "number": 8, "user": {"id": 2002, "type": "User"}},
                    {**gh.get("/pulls/7"), "number": 9, "labels": [{"name": "cla-signed"}]}]
-    assert cla.recheck_open_prs_of(gh, signers, "https://github.com") == [7] and checked == [7]
+    assert cla.recheck_open_prs_of(gh, signers, "https://github.com") == [7] and checked == [(7, {1001})]
+
+
+def test_signing_on_the_issue_restarts_ci_skipped_before_any_hold_was_recorded():
+    """No check runs when a pull request opens, so CI can skip for an unsigned
+    opener with no hold marker. Signing on the signing issue stores the signature
+    before the recheck, so the recheck must still restart that CI; otherwise the
+    pull request passes CLA with its tests never run."""
+    gh = FakeGitHub([], [actor("alice", 1001)], store=RECORDED)
+    gh.runs = [_run(30, "ci.yml")]
+    cla.run(gh, "pull_request_target", PR_EVENT, released={1001})
+    assert gh.reruns == [30]
 
 
 def test_rerunning_the_signing_issue_still_releases_earlier_signers():
@@ -1103,27 +1115,69 @@ def test_rerunning_the_signing_issue_still_releases_earlier_signers():
     assert cla.sign_on_issue(gh, _issue_event(["cla"]), signers) == 0 and signers == {1001}
 
 
-@pytest.mark.parametrize("user,signed,needed,requests", [
-    ({"login": "debpalash", "id": 4178343, "type": "User"}, set(), False, 0),
-    ({"login": "dependabot[bot]", "id": 49699333, "type": "Bot"}, set(), False, 0),
-    ({"login": "alice", "id": 1001, "type": "User"}, {1001}, False, 1),
-    ({"login": "alice", "id": 1001, "type": "User"}, set(), True, 1),
-])
-def test_ready_for_review_only_rechecks_unsigned_openers(monkeypatch, user, signed, needed, requests):
-    gh = FakeGitHub([], [], store={"signatures": [{"id": i} for i in signed]})
-    seen, original = [], gh.request
-    monkeypatch.setattr(gh, "request", lambda *args, **kwargs: (seen.append(args), original(*args, **kwargs))[1])
-    assert cla.needs_hold_check(gh, {"action": "ready_for_review", "pull_request": {"user": user}}) is needed
-    assert len(seen) == requests and not gh.statuses
-
-
-def test_ready_for_review_by_a_signed_opener_leaves_the_status_alone(tmp_path, monkeypatch):
+def test_an_owner_run_checks_the_pull_request_as_it_is_now(tmp_path, monkeypatch):
+    """A dispatch carries only the number; the check sees the live pull request."""
     event = tmp_path / "event.json"
-    event.write_text(json.dumps({"action": "ready_for_review", "pull_request": {
-        "number": 7, "head": {"sha": "abc"}, "user": {"login": "debpalash", "id": 4178343, "type": "User"}}}))
-    for key, value in {"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_EVENT_PATH": str(event),
+    event.write_text(json.dumps({"inputs": {"pr": "7"}, "repository": {"id": 1}}))
+    for key, value in {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_EVENT_PATH": str(event),
                        "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "debpalash/VoiceStudio"}.items():
         monkeypatch.setenv(key, value)
-    monkeypatch.setattr(cla, "run", lambda *args: pytest.fail("a full check ran"))
-    monkeypatch.setattr(cla.GitHub, "request", lambda *args: pytest.fail("an API call was made"))
+    live = {"number": 7, "head": {"sha": "f" * 40}}
+    monkeypatch.setattr(cla.GitHub, "get", lambda self, path: live if path.endswith("/pulls/7") else pytest.fail(path))
+    seen = []
+    monkeypatch.setattr(cla, "run", lambda gh, name, evt, url: seen.append((name, evt)) or cla.Evaluation())
     assert cla.main() == 0
+    assert seen == [("pull_request_target", {"action": "synchronize", "pull_request": live, "repository": {"id": 1}})]
+
+
+
+def test_an_edit_during_the_check_reopens_its_result(monkeypatch):
+    """`Supersedes #N` added after the last read changes who must sign: never keep that success."""
+    gh = FakeGitHub([], [actor("alice", 1001)], store=RECORDED)
+    original = gh.request
+
+    def edited_after_publishing(method, path, body=None):
+        result = original(method, path, body)
+        if "/statuses/" in path and body.get("state") == "success":
+            gh.pr["body"] = "Supersedes #5"
+        return result
+
+    monkeypatch.setattr(gh, "request", edited_after_publishing)
+    cla.run(gh, "pull_request_target", PR_EVENT)
+    assert [status["state"] for status in gh.statuses][-2:] == ["success", "pending"]
+
+
+
+def test_an_override_removed_during_the_check_reopens_its_result(monkeypatch):
+    gh = FakeGitHub([], [actor(email="you@example.com")], store=cla.empty_store(),
+                    pr={"labels": [{"name": cla.OVERRIDE_LABEL}]})
+    original = gh.request
+
+    def unlabelled_after_publishing(method, path, body=None):
+        result = original(method, path, body)
+        if "/statuses/" in path and body.get("state") == "success":
+            gh.pr["labels"] = []
+        return result
+
+    monkeypatch.setattr(gh, "request", unlabelled_after_publishing)
+    cla.run(gh, "pull_request_target", {"pull_request": {"number": 7}})
+    assert [status["state"] for status in gh.statuses][-2:] == ["success", "pending"]
+
+
+def test_a_result_that_cannot_be_confirmed_is_reopened(monkeypatch):
+    """If the final read fails, the success must not stay the newest result."""
+    gh = FakeGitHub([], [actor("alice", 1001)], store=RECORDED)
+    original_get, published = gh.get, []
+    monkeypatch.setattr(gh, "request", (lambda request: lambda method, path, body=None: (
+        published.append(body.get("state")) if "/statuses/" in path and body else None,
+        request(method, path, body))[1])(gh.request))
+
+    def get(path):
+        if "success" in published:
+            raise RuntimeError("502")
+        return original_get(path)
+
+    monkeypatch.setattr(gh, "get", get)
+    with pytest.raises(RuntimeError, match="502"):
+        cla.run(gh, "pull_request_target", PR_EVENT)
+    assert [status["state"] for status in gh.statuses][-2:] == ["success", "pending"]

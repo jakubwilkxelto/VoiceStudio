@@ -136,6 +136,7 @@ _CONSUMER_GENERATION_ROUTES = [
     ("dub_translate.py", "dub_agent_fit"),
     ("dub_generate.py", "dub_generate"),
     ("dub_generate.py", "preview_segment"),
+    ("dub_core.py", "dub_abort"),
     ("batch.py", "enqueue_batch_job"),
     ("batch.py", "cancel_batch_job"),
     ("batch.py", "retry_batch_job"),
@@ -160,6 +161,33 @@ _ADMIN_ONLY_ROUTES = [
     ("personas.py", "import_persona"),
     ("watermark.py", "update_watermark_settings"),
 ]
+
+# `dub_export.py` and `dub_core.py` declare a bare `APIRouter()`, so a tier guard
+# can only live on the route itself. These POSTs carried no dependency at all
+# while every sibling dub mutation was guarded, and the route-policy allowlist
+# recorded them as known gaps.
+_DUB_ANALYSIS_ROUTES = [
+    ("dub_export.py", "dub_prosody_mirror"),
+]
+# QC annotates stored segments (admin); abort cancels live work and is marked
+# consumer_generation so paired phones can still cancel their own dubs.
+_DUB_CONSUMPTION_MUTATIONS = [
+    ("dub_export.py", "dub_qc_pass"),
+    ("dub_core.py", "dub_abort"),
+]
+
+
+@pytest.mark.parametrize("filename,function_name", _DUB_ANALYSIS_ROUTES)
+def test_dub_analysis_route_carries_the_read_guard(filename, function_name):
+    """Read-only delivery analysis stays callable by a PIN-paired consumer."""
+    names = _dependency_names(_route_decorators(_tree(filename), function_name))
+    assert "require_consumer" in names
+
+
+@pytest.mark.parametrize("filename,function_name", _DUB_CONSUMPTION_MUTATIONS)
+def test_dub_consumption_mutations_carry_the_tier_guard(filename, function_name):
+    names = _dependency_names(_route_decorators(_tree(filename), function_name))
+    assert "require_consumer_reads_admin_writes" in names
 
 
 def _is_consumer_generation(filename: str, function_name: str) -> bool:
@@ -222,6 +250,45 @@ def test_consumer_generation_guard_behaviour(monkeypatch):
     assert client.post("/thing/run").status_code == 200
     assert client.put("/thing/x").status_code == 403
     assert client.delete("/thing/x").status_code == 403
+
+
+def test_dub_guard_never_exempts_a_bare_server_caller(monkeypatch):
+    """Server mode must not hand an anonymous caller stored recordings.
+
+    `require_consumer` deliberately exempts a credential-free caller when the
+    process runs in server mode (the Docker image's marker) and no admin
+    credential is configured, so the operator's own browser behind Docker's NAT
+    keeps working. That exemption cannot tell the operator's browser from an
+    anonymous LAN peer, and a bare `docker run` has neither an API key nor a PIN,
+    so the reads that return recorded audio, transcripts and stored job rows use
+    the variant without it. Ordinary metadata reads keep the exemption.
+    """
+    from fastapi import APIRouter, Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    from api import dependencies as deps
+
+    monkeypatch.setenv("OMNIVOICE_SERVER_MODE", "1")
+    monkeypatch.delenv("OMNIVOICE_API_KEY", raising=False)
+
+    app = FastAPI()
+    metadata_router = APIRouter(dependencies=[Depends(deps.require_consumer)])
+    content_router = APIRouter(dependencies=[Depends(deps.require_consumer_credential)])
+
+    @metadata_router.get("/engines")
+    def engines():
+        return {"ok": True}
+
+    @content_router.get("/dub/history")
+    def dub_history():
+        return {"ok": True}
+
+    app.include_router(metadata_router)
+    app.include_router(content_router)
+    client = TestClient(app, client=("10.0.0.7", 50000))
+
+    assert client.get("/engines").status_code == 200
+    assert client.get("/dub/history").status_code == 403
 
 
 def test_openai_compat_router_uses_consumer_gate():
@@ -292,3 +359,104 @@ def test_calls_pairing_exception_does_not_expose_settings():
     assert "require_call_control" in _dependency_names(_router_assignment(tree))
     for function in ("get_settings", "put_settings"):
         assert "require_admin" in _dependency_names(_route_decorators(tree, function))
+
+
+# Destructive/privileged routes a route census found still at tier T-NONE.
+# Editing/deleting stored content and starting host-side work is admin-only;
+# POST /generate stays on the documented consumer surface so a PIN-paired
+# phone keeps synthesizing.
+_REMAINING_MUTATING_ROUTE_TIERS = [
+    ("generation.py", "clear_history", "require_admin"),
+    ("generation.py", "delete_single_history", "require_admin"),
+    ("generation.py", "set_history_starred", "require_admin"),
+    ("generation.py", "generate_speech", "require_consumer"),
+    ("dub_core.py", "clear_dub_history", "require_admin"),
+    ("dub_core.py", "delete_single_dub_history", "require_admin"),
+    ("dub_core.py", "dub_import_srt", "require_admin"),
+    ("dub_core.py", "dub_sync_transcript", "require_admin"),
+    ("dub_core.py", "dub_cleanup_segments", "require_admin"),
+    ("dub_core.py", "dub_use_downloaded_captions", "require_admin"),
+    ("model_licenses.py", "prepare_model_install", "require_consumer"),
+    ("model_licenses.py", "commit_model_install", "require_consumer"),
+    ("model_licenses.py", "verify_model_install", "require_admin"),
+    ("model_licenses.py", "remove_model_receipt", "require_admin"),
+    ("archetypes.py", "set_preview_gallery", "require_admin"),
+    ("archetypes.py", "check_preview_gallery", "require_admin"),
+    ("archetypes.py", "use_archetype", "require_admin"),
+    ("community.py", "community_use", "require_admin"),
+    ("setup/wizard.py", "setup_warmup", "require_consumer"),
+    ("tools.py", "parse_direction", "require_admin"),
+    ("tools.py", "rate_fit", "require_admin"),
+    ("tools.py", "normalize_workflow_speech", "require_admin"),
+    ("tools.py", "analyse_video_context", "require_admin"),
+]
+
+
+@pytest.mark.parametrize("filename,function_name,dependency", _REMAINING_MUTATING_ROUTE_TIERS)
+def test_remaining_mutating_routes_are_tiered(filename, function_name, dependency):
+    dependencies = _dependency_names(_route_decorators(_tree(filename), function_name))
+    assert dependency in dependencies, f"{filename}:{function_name}"
+    assert "require_loopback" not in dependencies, f"{filename}:{function_name}"
+
+
+def test_sonitranslate_install_routes_stay_desktop_only():
+    """SoniTranslate's install/start/stop are managed-sidecar operations: the
+    installer clones mutable upstream source and pip-installs it, and start()
+    spawns that checkout with HF_TOKEN in the child env.  They carry the same
+    admin + desktop gate as /engines/sidecar/{engine_id}/install; the dub route
+    stays a plain native-access consumer route."""
+    tree = _tree("sonitranslate.py")
+    for function_name in (
+        "sonitranslate_install",
+        "sonitranslate_start",
+        "sonitranslate_stop",
+    ):
+        dependencies = _dependency_names(_route_decorators(tree, function_name))
+        assert {"require_admin", "require_desktop"} <= dependencies, function_name
+        assert "require_loopback" not in dependencies, function_name
+    assert "require_native_access" in _dependency_names(
+        _route_decorators(tree, "sonitranslate_dub")
+    )
+
+
+def test_model_lifecycle_routes_are_gated():
+    """Model deletion irreversibly drops cached revisions, so it needs the admin
+    gate; installing and cancelling an install stay consumption so a bare Docker
+    first-run and PIN-paired clients keep working."""
+    tree = _tree(Path("setup") / "download.py")
+    delete = _dependency_names(_route_decorators(tree, "delete_model"))
+    assert "require_admin" in delete, delete
+    assert "require_loopback" not in delete, delete
+    for function in ("install_model", "cancel_install"):
+        dependencies = _dependency_names(_route_decorators(tree, function))
+        assert "require_consumer" in dependencies, (function, dependencies)
+        assert "require_admin" not in dependencies, (function, dependencies)
+
+
+def test_a_paired_phone_can_still_abort_a_dub_but_not_run_qc(monkeypatch):
+    """The tier guard admits consumers to abort (phones cancel their jobs) and
+    keeps the QC pass, which rewrites stored segments, admin-only."""
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+
+    import api.dependencies as deps
+    from api.routers import dub_core, dub_export
+
+    calls = []
+    monkeypatch.setattr(deps, "require_consumer", lambda request: calls.append("consumer"))
+
+    def deny(request):
+        raise HTTPException(status_code=403)
+
+    monkeypatch.setattr(deps, "check_admin", deny)
+
+    def request(endpoint):
+        return SimpleNamespace(method="POST", scope={"route": SimpleNamespace(endpoint=endpoint)})
+
+    import asyncio
+
+    asyncio.run(deps.require_consumer_reads_admin_writes(request(dub_core.dub_abort)))
+    assert calls == ["consumer"]
+    with pytest.raises(HTTPException):
+        asyncio.run(deps.require_consumer_reads_admin_writes(request(dub_export.dub_qc_pass)))

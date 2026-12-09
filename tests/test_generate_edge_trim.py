@@ -88,3 +88,50 @@ def test_openai_speech_trims_edges(openai_tts):
 
 def test_openai_speech_keeps_explicit_duration(openai_tts):
     assert openai_tts({"duration": 2.0}).shape[-1] == 2000
+
+
+def test_trimmed_tail_fades_out_instead_of_cutting():  # #4229
+    """A tail that stops while still audible must end near zero, not on a step."""
+    audio = torch.cat([torch.full((1, 1000), 0.5), torch.full((1, 200), 0.3)], dim=-1)
+    out = dsp.trim_speech_padding(audio, SR * 24)
+    assert abs(float(out[0, -1])) < 0.01
+    assert float(out[0, 0]) == 0.5
+    assert out.shape[-1] == audio.shape[-1]
+
+
+def test_fade_leaves_quiet_tail_and_length_alone():
+    audio = torch.cat([torch.zeros(1, 100), torch.full((1, 500), 0.5), torch.zeros(1, 400)], dim=-1)
+    out = dsp.trim_speech_padding(audio, SR)
+    assert out.shape[-1] == 500 + 2 * MARGIN
+    assert float(out[0, -1]) == 0.0
+
+
+@pytest.mark.parametrize("text, preset, duration, trim", [
+    ("Hello. [pause 500ms]", "broadcast", 2.0, False),  # #4562: duration span keeps its edges
+    ("Hello. [pause 500ms]", "broadcast", None, True),
+    ("Hello. [pause 500ms] Bye.", "broadcast", 2.0, True),  # duration cannot reach either span
+    ("Hello. [pause 500ms]", "raw", None, False),
+])
+def test_span_trim_follows_the_duration_exception(text, preset, duration, trim):
+    segments, use_spans, trim_spans = gen._plan_generate(text, None, preset, duration)
+    assert use_spans
+    assert trim_spans is trim
+    assert (gen._span_duration(segments, duration) is not None) is (duration is not None and not trim)
+
+
+def test_span_duration_only_reaches_one_unsplit_span():
+    one = [("hi", 500, None)]
+    assert gen._span_duration(one, 2.0) == 2.0
+    assert gen._span_duration(one, 2.0, chunk_index=0) is None
+    assert gen._span_duration(one, 2.0, speed_factor=0.8) is None
+    assert gen._span_duration([("hi", 500, 0.8)], 2.0) is None
+    assert gen._span_duration([("a", 0), ("b", 0)], 2.0) is None
+
+
+def test_a_split_duration_span_is_still_trimmed():
+    """The renderer splits a long span and sends no duration to its chunks."""
+    long_span = " ".join(["This sentence is long enough to need its own chunk."] * 8)
+    _, _, trim = gen._plan_generate(f"{long_span} [pause 500ms]", None, "broadcast", 2.0, 120)
+    assert trim is True
+    _, _, trim = gen._plan_generate("Hello. [pause 500ms]", None, "broadcast", 2.0, 120)
+    assert trim is False

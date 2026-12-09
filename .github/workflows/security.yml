@@ -1,5 +1,5 @@
 # Security scanning — runs on PRs, on push to main, and weekly. The secret scan
-# runs on every PR; CodeQL, bandit and the dependency audits are skipped for PRs
+# runs unless paused with GITLEAKS_PAUSED; CodeQL, bandit and the dependency audits are skipped for PRs
 # that only touch docs/, mobile/ or Markdown (see the `changes` job).
 #
 # Complements the CodeRabbit + Greptile app reviews (which fire on PR creation)
@@ -96,6 +96,7 @@ jobs:
   # and the action picks the right mode from the event automatically).
   secrets:
     name: Secret scan (gitleaks)
+    if: vars.GITLEAKS_PAUSED != 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -108,8 +109,7 @@ jobs:
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # GITLEAKS_LICENSE is only required for GitHub *organizations*; this is
-          # a personal public repo, so the action runs free without it.
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
 
   # ── CodeQL SAST (Python + JS/TS) ─────────────────────────────────────────
   codeql:
@@ -130,7 +130,7 @@ jobs:
           persist-credentials: false
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
           # Both targets are interpreted — no compiled build step needed.
@@ -157,7 +157,7 @@ jobs:
               - "**/*.test.tsx"
 
       - name: Analyze
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: "/language:${{ matrix.language }}"
 
@@ -191,12 +191,16 @@ jobs:
       - name: Run bandit
         continue-on-error: true
         run: |
-          pipx run --spec 'bandit[sarif]' bandit -r backend/ -ll -ii -f sarif -o bandit.sarif
+          # Pinned deliberately: `pipx run` resolves the analyser from PyPI at run
+          # time, so an unpinned spec lets a newer (or compromised) bandit release
+          # change the findings silently, or execute in a job that holds
+          # security-events: write. Bump the pin in a reviewed PR.
+          pipx run --spec 'bandit[sarif]==1.9.4' bandit -r backend/ -ll -ii -f sarif -o bandit.sarif
 
       # continue-on-error: this job is reporting-only. If bandit can't write a
       # SARIF for any reason (no findings dir, pipx hiccup), don't fail the job.
       - name: Upload bandit SARIF
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always()
         continue-on-error: true
         with:
@@ -215,7 +219,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3.2.4
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"

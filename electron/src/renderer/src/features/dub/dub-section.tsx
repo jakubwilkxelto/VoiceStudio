@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /** The Dubbing panel's card: same radius, padding and quiet border as the Design panel. */
-export const DUB_CARD = 'rounded-xl border border-border/40 bg-muted/15 p-3';
+export const DUB_CARD = 'studio-panel p-3';
 
 /** A numbered step heading with an optional action at its end. */
 export function DubStepHeading({
@@ -54,14 +54,5 @@ export function DubFieldRow({
       </Tag>
       {children}
     </div>
-  );
-}
-
-/** One line of secondary help; the full text stays readable on hover and to screen readers. */
-export function DubHint({ children, id }: { children: string; id?: string }) {
-  return (
-    <p id={id} title={children} className="line-clamp-1 text-xs text-muted-foreground">
-      {children}
-    </p>
   );
 }

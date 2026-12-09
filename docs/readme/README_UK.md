@@ -120,12 +120,12 @@
       <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section"><img src="../assets/voicestudio-pro.svg" alt="" width="56" height="56" align="middle" /></a>&nbsp;&nbsp;<strong><a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section">VoiceStudio Pro</a></strong><br /><br />
       Для оплачуваної роботи з клієнтами на кількох комп’ютерах.
       <ul>
-        <li>Комерційна ліцензія на роботу з клієнтами, надходить електронною поштою</li>
+        <li>Комерційна ліцензія на код VoiceStudio в роботі з клієнтами, надходить електронною поштою</li>
         <li>Один користувач і до 3 пристроїв одночасно</li>
         <li>Надсилайте завдання на інші свої GPU, а проєкти залишаються локально</li>
         <li>Нові функції та виправлення раніше за всіх</li>
       </ul>
-      <sub>Збірка із закритим кодом, потрібен обліковий запис, повне повернення коштів протягом 7 днів. Застосунок під AGPL-3.0 залишається безкоштовним, зокрема для комерційного використання на її умовах.</sub><br /><br />
+      <sub>Збірка із закритим кодом, потрібен обліковий запис, повне повернення коштів протягом 7 днів. Застосунок під AGPL-3.0 залишається безкоштовним, зокрема для комерційного використання на її умовах. Жодна з ліцензій не поширюється на ваги моделей: ваги OmniVoice за замовчуванням некомерційні (CC-BY-NC), тож перед роботою з клієнтами перевірте ліцензію кожної моделі в менеджері моделей.</sub><br /><br />
       <strong><a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section">Переглянути плани Pro →</a></strong>
     </td>
     <td width="50%" valign="top">
@@ -212,6 +212,8 @@ curl -fsSL https://voicestudio.sh/install | sh
 <blockquote>
 
 **Стабільна · x64**<br />Windows 10/11 x64 · NVIDIA CUDA · AMD ROCm (за бажанням) · ЦП.
+
+<a href="https://apps.microsoft.com/detail/9PDMFM4FG106"><img src="https://img.shields.io/badge/Microsoft%20Store-27272a?style=flat-square&amp;logo=microsoft&amp;logoColor=ffffff" alt="Microsoft Store" height="20" /></a>
 
 ```powershell
 irm https://voicestudio.sh/install.ps1 | iex

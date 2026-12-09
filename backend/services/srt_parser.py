@@ -25,8 +25,8 @@ import secrets
 from dataclasses import dataclass
 
 
-# Captures: HH MM SS sep(`,` or `.`) ms (1-3 digits)
-_TS = r"(?:(\d+):)?([0-5]?\d):([0-5]?\d)[,.](\d{1,3})"
+# Captures: HH MM SS sep(`,` or `.`) ms (validated during conversion)
+_TS = r"(?:(\d+):)?([0-5]?\d):([0-5]?\d)[,.](\d+)"
 # Horizontal whitespace only — NEVER plain `\s`, which matches newlines.
 # A timing line lives on ONE line, so `\s*` bought nothing but catastrophic
 # backtracking: under re.MULTILINE the engine restarts at every line start,
@@ -42,7 +42,33 @@ _TIMING_RE = re.compile(rf"^{_H}{_TS}{_H}-->{_H}{_TS}.*$", re.MULTILINE)
 
 def _ts_to_seconds(h: str, m: str, s: str, ms: str) -> float:
     # The final field is a millisecond count: "5" -> 0.005, "50" -> 0.050.
+    if len(ms) > 3:
+        raise ValueError("Timestamp milliseconds must have at most three digits")
     return int(h or 0) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000.0
+
+
+def parse_webvtt_timing_line(line: str) -> tuple[float, float] | None:
+    """Read a complete subtitle timing line, ignoring trailing cue settings."""
+    match = _TIMING_RE.fullmatch(line)
+    if match is None:
+        return None
+    suffix = line[match.end(8):]
+    if suffix and not suffix[0].isspace():
+        return None
+    h1, m1, s1, frac1, h2, m2, s2, frac2 = match.groups()
+    try:
+        # Downloaded WebVTT uses decimal seconds, even for short fractions.
+        start = _ts_to_seconds(h1, m1, s1, frac1.ljust(3, "0"))
+        end = _ts_to_seconds(h2, m2, s2, frac2.ljust(3, "0"))
+    except (ValueError, OverflowError):
+        return None
+    return (start, end) if end > start else None
+
+
+def _is_valid_timing_line(line: str) -> bool:
+    """A timing line whose millisecond fields fit the three-digit format."""
+    match = _TIMING_RE.match(line)
+    return bool(match) and len(match.group(4)) <= 3 and len(match.group(8)) <= 3
 
 
 def _is_index_line(line: str) -> bool:
@@ -82,7 +108,7 @@ def webvtt_content_blocks(text: str, *, strict_blank: bool = False) -> list[str]
         # WebVTT's block parser gives a timing line in position two
         # precedence over the identifier, so STYLE/REGION can name a real
         # cue (https://www.w3.org/TR/webvtt1/#file-parsing).
-        identifies_cue = len(lines) > 1 and _TIMING_RE.match(lines[1])
+        identifies_cue = len(lines) > 1 and _is_valid_timing_line(lines[1])
         if re.match(r"NOTE(?:[ \t]|$)", first):
             continue
         if first in {"STYLE", "REGION"} and not identifies_cue:
@@ -91,7 +117,62 @@ def webvtt_content_blocks(text: str, *, strict_blank: bool = False) -> list[str]
     return blocks
 
 
-def parse_srt(content: str) -> SrtParseResult:
+def _webvtt_cues(text: str) -> list[tuple[re.Match[str], str]]:
+    # As in the WebVTT parser, any timing line starts a new cue, even without a
+    # blank line before it; lines before a block's first timing line (a cue
+    # identifier) are not dialogue.
+    cues = []
+    for index, block in enumerate(webvtt_content_blocks(text.lstrip())):
+        lines = block.lstrip().split("\n")
+        if index == 0:
+            # Some exports omit the blank line between WEBVTT and the first cue.
+            lines = lines[1:]
+        match, body = None, []
+        for line in lines:
+            timing = _TIMING_RE.match(line)
+            if timing is None:
+                if match is not None:
+                    body.append(line)
+                continue
+            if match is not None:
+                cues.append((match, "\n".join(body)))
+            match, body = timing, []
+        if match is not None:
+            cues.append((match, "\n".join(body)))
+    return cues
+
+
+class PairedSubtitleError(ValueError):
+    """A cue cannot be paired without changing its text or timing."""
+
+
+def _validate_paired_blocks(text: str, is_webvtt: bool) -> None:
+    """A malformed block must never become part of the previous voice reference."""
+    if is_webvtt:
+        blocks = webvtt_content_blocks(text)
+    else:
+        blocks = re.split(r"\n[^\S\n]*\n", text)
+    for index, block in enumerate(blocks):
+        lines = block.strip().splitlines()
+        if is_webvtt and index == 0:
+            # A header block may contain metadata. The regular parser also
+            # accepts a first timing line directly after the header.
+            first_cue = next((i for i, line in enumerate(lines) if "-->" in line), len(lines))
+            lines = lines[first_cue:]
+        if not lines:
+            continue
+        if _is_index_line(lines[0]) or (is_webvtt and not _is_valid_timing_line(lines[0])):
+            lines = lines[1:]
+        if not lines or not _is_valid_timing_line(lines[0]):
+            raise PairedSubtitleError("Each subtitle block needs a valid cue timestamp.")
+        for line in lines:
+            if re.match(r"^[ \t]*\d[\d:,. \t]*-->", line):
+                timing = _TIMING_RE.fullmatch(line)
+                if timing is None or (line[timing.end(8):] and not line[timing.end(8)].isspace()):
+                    raise PairedSubtitleError("Check the timestamp in each subtitle cue.")
+
+
+def parse_srt(content: str, *, paired: bool = False) -> SrtParseResult:
     """Parse SRT text and return cleaned, non-overlapping segments.
 
     - Skips cues with non-positive duration or unparseable timestamps.
@@ -109,10 +190,8 @@ def parse_srt(content: str) -> SrtParseResult:
     text = content.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
 
     is_webvtt = bool(re.match(r"WEBVTT(?:[ \t]|\n|$)", text.lstrip()))
-    if is_webvtt:
-        # Metadata is block-scoped. Filter it BEFORE scanning timings so an
-        # example timestamp inside a NOTE/STYLE/REGION cannot become speech.
-        text = "\n\n".join(webvtt_content_blocks(text))
+    if paired:
+        _validate_paired_blocks(text.strip(), is_webvtt)
     raw: list[dict] = []
     skipped = 0
     # Each cue source gets an id unique to this import. A later generate keeps
@@ -121,21 +200,22 @@ def parse_srt(content: str) -> SrtParseResult:
     # Find every timing line, slice the cue text from there to the next
     # timing line (or end of file). This is robust to missing index
     # numbers and to spec deviations in the blank-line separator.
-    matches = list(_TIMING_RE.finditer(text))
+    matches = [] if is_webvtt else list(_TIMING_RE.finditer(text))
+    if is_webvtt:
+        cues = _webvtt_cues(text)
+    else:
+        cues = (
+            (m, text[m.end():matches[i + 1].start() if i + 1 < len(matches) else len(text)])
+            for i, m in enumerate(matches)
+        )
     # Running cue number, when the file numbers its cues: seeded from the line
     # right before the first timing line.
     head = text[:matches[0].start()].strip() if matches else ""
     first_marker = head.split("\n")[-1].strip() if head else ""
     cue_index = int(first_marker) if _is_index_line(first_marker) and len(first_marker) <= 12 else None
-    for i, m in enumerate(matches):
-        has_next = i + 1 < len(matches)
-        body = text[m.end():matches[i + 1].start() if has_next else len(text)]
+    for i, (m, body) in enumerate(cues):
         next_index = None
-        if is_webvtt:
-            # Whatever follows the first blank separator (identifiers, NOTE and
-            # STYLE blocks) is not dialogue, numeric or not.
-            body = re.split(r"\n[^\S\n]*\n", body, maxsplit=1)[0]
-        elif has_next:
+        if not is_webvtt and i + 1 < len(matches):
             # The last line of this body is the NEXT cue's number when the file
             # numbers its cues. Plain line inspection (no backtracking regex)
             # because the text is user-uploaded.
@@ -147,15 +227,18 @@ def parse_srt(content: str) -> SrtParseResult:
             before = pieces[:-1]
             has_dialogue = any(piece.strip() for piece in before)
             separated = len(pieces) > 2 and not pieces[-2].strip(" \t")
+            # A validated block can introduce or skip an index even if the
+            # previous cue was unnumbered. Numbers inside dialogue stay intact.
+            paired_header = paired and separated
             if (
                 marker
                 and _is_index_line(marker)
-                and marker.lstrip("0") == str(expected)
+                and (marker.lstrip("0") == str(expected) or paired_header)
                 and (has_dialogue or separated)
                 and (cue_index is not None or separated)
             ):
                 body = "\n".join(before)
-                next_index = expected
+                next_index = int(marker) if len(marker) <= 12 else None
         cue_index = next_index
         try:
             start = _ts_to_seconds(m.group(1), m.group(2), m.group(3), m.group(4))
@@ -180,6 +263,8 @@ def parse_srt(content: str) -> SrtParseResult:
         raw.append({"start": start, "end": end, "text": cue_text,
                     source_key: {"id": f"{import_id}:{i}", "text": cue_text, "cue": source_cue}})
 
+    if paired and any(right["start"] < left["end"] for left, right in zip(raw, raw[1:])):
+        raise PairedSubtitleError("Cues in each subtitle file must be in time order and cannot overlap.")
     raw.sort(key=lambda r: r["start"])
 
     # De-overlap pass.
@@ -344,7 +429,7 @@ def vouch_cue_source(row: dict, text: str, cue_source_id: str | None) -> str | N
     for key in CUE_SOURCE_FIELDS:
         source = row.get(key)
         if (isinstance(source, dict) and cue_source_id and source.get("id") == cue_source_id
-                and source.get("text") == text):
+                and str(source.get("text") or "").strip() == (text or "").strip()):
             vouched = cue_source_id
     if vouched:
         row[CUE_SOURCE_ID] = vouched

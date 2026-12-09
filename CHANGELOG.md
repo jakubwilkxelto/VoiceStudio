@@ -8,7 +8,2792 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-09
+
+VoiceStudio is back home at [github.com/debpalash/VoiceStudio](https://github.com/debpalash/VoiceStudio). This release switches future update checks to the restored repository.
+
+**Highlights**
+
+- Updates, downloads, install scripts, bug reports and Docker images come from debpalash/VoiceStudio again
+- Stories can find the characters in ordinary prose and give each their own voice
+- The Dubbing translator menu is shorter, with each accuracy beside its translator
+
+### Changed
+
+- Updates, downloads, install scripts, bug reports and Docker images come from debpalash/VoiceStudio again, and the community gallery from debpalash/voicestudio-gallery (#4689)
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#4689)
+- The example Colab notebook moved to `examples/notebooks/` (#4689)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#4689)
+- Settings → Sharing & Remote Access can start Local network sharing and Tailscale serve when VoiceStudio launches (off by default), and shows a Tailscale share already running (#4678) — thanks @dutch2005!
+
+### Fixed
+
+- Connect setups for a remote VoiceStudio include its API key, or explain when the app cannot send one, and local setups no longer ask for a key (#4689)
+- Connect setup steps are translated, and the remote-access advice warns that a tunnel on the same computer skips the API key (#4689)
+- Stories keeps short quoted lines and dash replies with their own speakers, and character finding no longer stalls on long texts (#4689)
+- MCP clients get a clear error for a folder or pipe given as a file, instead of a failure or a stalled server (#4689)
+- The title bar's Connect button no longer crowds Dubbing's project controls in narrow windows (#4689)
+
+### CI
+
+- The owner can publish the desktop release before the phone builds finish (#4689)
+- The gallery pin check follows a renamed gallery submodule (#4689)
+
+## [0.5.10] — 2026-12-07
+
+**Highlights**
+
+- Turn ordinary prose into a story cast with an installed agent, then give each character a voice.
+- Compare translator accuracy beside each name in the Dubbing menu.
+- Send failure reports to the VoiceStudio diagnostics endpoint when you opt in.
+
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stable Windows releases can be submitted to the existing Microsoft Store listing (#27)
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+### Fixed
+
+- Docker images build the web interface from a clean Electron checkout (#15)
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
+
+### CI
+
+- Maintainers can temporarily pause the Gitleaks job across CI runs (#17)
+- The desktop install test allows the elapsed timer to advance while the window reloads (#16)
+
+## [0.5.10-beta.2] — 2026-12-07
+
+**Highlights**
+
+- Opted-in failure reports use the VoiceStudio diagnostics endpoint.
+- Turn prose into a voiced cast with an installed agent.
+- Compare translator accuracy directly in the Dubbing menu.
+
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+### Fixed
+
+- Docker images build the web interface from a clean Electron checkout (#15)
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
+
+### CI
+
+- Maintainers can temporarily pause the Gitleaks job across CI runs (#17)
+- The desktop install test allows the elapsed timer to advance while the window reloads (#16)
+
+## [0.5.10-beta.1] — 2026-12-07
+
+**Highlights**
+
+- Turn prose into a story cast with an installed agent.
+- Give each character a voice and let the narrator read the remaining text.
+- Compare translator accuracy beside each name in the Dubbing menu.
+
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+### Fixed
+
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
+
+## [0.5.9] — 2026-12-06
+
+VoiceStudio now lives in the VoiceStudio-Labs organization at [github.com/VoiceStudio-Labs/VoiceStudio](https://github.com/VoiceStudio-Labs/VoiceStudio). Apps on 0.5.9-beta.12 or older check the previous repository for updates, so download this release by hand once; 0.5.9 and later update from here automatically.
+
+**Highlights**
+
+- A redesigned interface: a reordered sidebar, a tabbed Dubbing inspector and a quieter, less crowded Dubbing page
+- Agent translation shows real progress and resumes where it stopped after a failure
+- A Connect button opens Claude and the top integrations, and MCP clients get 11 more tools
+- Automatic model choices skip models that still need licence acceptance
+- Optional automatic error reports stay off until separately allowed in Privacy
+
+### Changed
+
+- Updates, downloads, install scripts, bug reports and Docker images now come from VoiceStudio-Labs/VoiceStudio, and the community gallery from VoiceStudio-Labs/voicestudio-gallery (#4689)
+- Retrying a failed agent translation resumes at the first unfinished line instead of starting over (#4674)
+- Translating with an agent now shows real progress: long scripts are sent in batches, so the dock counts the lines done, estimates the time left and marks each line as done, in progress or waiting (#4674)
+- Dubbing panels are divided by a clear band, the cast sits above setup in every layout, and each speaker is a plain row with readable line and speaking totals (#4674)
+- Dubbing is less crowded: rarely changed options fold under Advanced, Paste Translation and Glossary move into the transcript's More actions menu, Review items are one line each, and a one-speaker project no longer names the speaker on every line (#4674)
+- Dubbing moves more smoothly: rearranged panels glide into place, choosing a line scrolls to it and lights it up while the picture marks the jump, and the Review lists fade between filters (#4674)
+- Dubbing's Review panel shows its checked progress beside its name, on one row (#4663)
+- Dubbing's step guide stays at the top of Project setup while the settings scroll under it (#4663)
+- Lines between sections are a little stronger in every theme, and the title bar shows the Pro mark with the word Pro and search as an icon (#4663)
+- Dubbing's translator menu puts quality, refinements and settings on top as icon tiles, lines up with the Translate control and hides its scrollbar until you scroll (#4663)
+- Dubbing's title bar shows the project as a split control: the capped project name opens its own actions (save, copy, Create Story) and the folder switches projects (#4663)
+- Dubbing's translator picker and Translate button float in the transcript's bottom-right corner instead of the footer (#4663)
+- Dubbing no longer shows the Transcripts ready and Translations ready bars, which repeated the footer's Translate and Generate buttons (#4663)
+- The main sidebar is reordered into what you make, Projects, then Tools and an Automate group, and its rail has one status button instead of two and no pin menu (#4663)
+- Dubbing's saved projects open from a dropdown on the project title, so the setup sidebar holds only setup (#4663)
+- Dubbing export options open from the preview's Export button instead of a sidebar pane, and the setup sidebar drops its duplicate translator switch, repeated headings and standing SRT warning (#4663)
+- The VoiceStudio Agent panel is one toolbar row: agent logos, Plan or Autopilot, features, and what it receives in a tooltip, with the welcome text, log dump and hint line removed (#4663)
+- Dubbing stacks the picture over the transcript on tall screens, so a widescreen video no longer sits in a tall black column (#4662).
+- The Dubbing setup sidebar is a tabbed inspector: icon tabs for Source, Text, Cast, Timing, Voice and Export, one flat pane at a time with no accordions, merging into sentences as a single switch row, and export formats as icon tiles (#4661)
+- The Dubbing setup sidebar is mostly visual: one-word step labels, icon buttons and switches, explanations in info tips instead of paragraphs, every timing mode described, and the script step titled "merge subtitles into sentences" (#4658)
+- The Dubbing setup sidebar is more compact: the project guide is one row of step icons, source settings are one line each, and each speaker is one row with its voice picker (#4657)
+- Dubbing is more compact: project actions share the title bar, the language picker joins the transcript title, side pane tabs and doubled banners are gone, and titles clear the macOS traffic lights; shortcuts read Get Pro and show just the star count (#4652)
+- Stories looks like an editing suite: the line inspector stays visible on scaled laptop screens, the timeline docks flush to the bottom with a clearer timecode, and the setup pane uses compact, aligned rows (#4642)
+- Setup and Privacy settings are calmer (no repeated step heading, history retention explained once, dictation shortcut controls on one row), and Home shows Source code, Join Discord and Email as icon buttons (#4629)
+- The Stories paste box is now "Add lines from text": it previews the speakers it finds and how many lines each choice adds, opens or takes dropped text files, and casts with Ctrl+Enter; the Stories, Audiobook and Batch dubbing sidebars show each setting on one line, with a searchable voice picker that includes the Voice Gallery (#4606)
+- Stories reads like a screenplay: speakers in a coloured gutter with estimated start times, override chips only where a line differs, icon controls, and auto-cast no longer invents speakers from notes or pronouns (#4605)
+- Dubbing brings video playback, cue editing and the timeline together, with project switching and export in reach (#4551)
+- Desktop libraries offer a next action when empty, searchable pickers keep keyboard focus in place, and creation controls fit smaller windows (#4531)
+- Desktop setup and settings use more compact layouts, and the studio cat welcomes users to Home and Support with links to sponsors and the open-source project (#4527)
+- VoiceStudio Classic uses muted lavender accents in dark mode on desktop and mobile (#4517)
+- VoiceStudio brings voice selection, upload, and recording onto one screen, with clearer take actions, task recovery, search, and a refreshed Studio palette (#4511)
+- Guide dubbing from staged media and subtitles through script comparison, listening and file saving (#4221) — thanks @davidsiguenza!
+- Reduce memory copying when mixing background audio for long dubs (#4384) — thanks @ShuaixinHuang!
+- Keep progress and ETA updates responsive for long audiobooks (#4380) — thanks @ShuaixinHuang!
+- Speed up subtitle timing for long Smart Fit dub exports (#4372) — thanks @ShuaixinHuang!
+- The Dub demo videos now download on demand (about 10 MB, only when you click Download) instead of shipping inside the app (#4326)
+- Dubbing starts faster: one audio extraction pass, scene detection overlapped with background separation on GPUs, half-precision translation on CUDA, lighter job saves and a leaner history list; opt-in batched Whisper with `OMNIVOICE_ASR_BATCHED=1` (#4323)
+- Windows, macOS and Linux installers drop about 425 MB of unused UI packages from the app archive (#4322)
+- Renderer re-renders less: the render timer no longer redraws every generation view, waveforms load only for visible clips under 10 minutes, long transcripts window their segments, and status polls back off when the backend is busy or events are live (#4321).
+- Faster Electron app launch, UI navigation, and backend engine/database startup across macOS, Windows, and Linux (#4320)
+- The title bar offers "Get Pro app" to Pro accounts, linking to the Pro download in your dashboard, and "Upgrade to Pro" to other signed-in accounts (#4287) — thanks @micronox for the report
+- Opt-in automatic failure reports now name which part of the app failed (main process, GPU or helper process, GPU job timeout or network) instead of reporting an unknown error (#4243)
+- Removed the unused retired desktop release cleanup helper and its ownership entry. (#4172) — thanks @salemalkadadi-debug!
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- A Connect button in the title bar opens Claude or any of the top 10 integrations, and the Integrations page now lists 200 apps with copy-ready setup (#4688)
+- AI clients connected over MCP get 11 more tools (engines, gallery search, projects, history, dub prep, jobs), 4 resources, 3 prompts and read-only hints on every tool (#4687)
+- Dubbing has review tools: keyboard shortcuts to step, play, loop and compare lines at 0.75× to 1.5×, a checked mark per line with a count that jumps to the next unchecked one, a speaking-time estimate while you edit, speaker rename and merge, and the source waveform in Timeline view (#4663)
+- The Dubbing transcript has a Timeline view: lines drawn to scale down the page with their text, pauses, overlaps and speech fit, and edges you drag to retime them; it replaces the separate Segment timeline panel (#4663)
+- Dubbing panels dock anywhere on wide windows: drag Project setup, Preview or Transcript by its header to any side, resize every divider, and reset the layout from the title bar (#4663)
+- Dubbing's title bar Layout button offers every panel arrangement as a thumbnail: match the video, wide or tall picture, script first or picture first (#4663)
+- Dubbing's Cast shows a card per speaker with talk share and a large voice picker, and voice presets use proper icons instead of emoji everywhere (#4663)
+- Docked Dubbing adds a Cast panel for voices and a Review panel listing lines that need attention, translation or a check (#4663)
+- Dubbing's docked panels start in a layout that fits the video: a wide picture above the script, a tall one beside it (#4663)
+- Dubbing's Translate control is a translator picker that opens upward, with typical accuracy for every translator plus the quality and refinement switches, beside a single Translate button (#4663)
+- Dubbing has one Translate button that names the chosen translator, with a menu of every agent and engine (offline, online and LLM), replacing the separate engine and agent buttons (#4663)
+- Dubbing lines have their own regenerate button once the language has a track (#4660)
+- A dubbing timing overflow reports how long the speech is and how much time it had, so an API client can see how far over a line is (#4654) — thanks @swax!
+- Generation and translation progress can be expanded to show the current line, elapsed time and each language, and stays the way you left it (#4652)
+- Stories marks lines whose chapter failed in the last render, lists its timeline keys in the ? cheatsheet, and remembers whether the timeline is open (#4647)
+- Stories can mark lines for review (M), split a line at the cursor or playhead (Ctrl+B), and set in and out points to replay part of a render (I, O) (#4644)
+- Stories steps between lines with Previous/Next line buttons or the arrow keys, and undoes or redoes script edits with buttons or Ctrl+Z (#4643)
+- The Transcriptions workspace accepts video files for transcription, matching the Dub picker (#4635) — thanks @paoloantinori!
+- Stories timeline edits like Final Cut: skim with sound under the pointer (S), fit with Shift+Z, and drag clips to reorder lines (#4624)
+- A crashed local engine restarts on its own, quitting asks first while work is running, and unfinished batch jobs continue after a restart (#4623)
+- Stories and Audiobook offer Save diagnostic bundle when a render stalls or fails (#4618)
+- Stories has a timeline: one track per speaker with the render's waveform in each clip, a playhead that highlights the spoken line, click-to-jump clips, J/K/L and Space playback keys, and markers on lines changed since the last render; every voice picker in Stories searches your voices and the whole Voice Gallery (#4606)
+- Network sharing can rotate its PIN on the running listener without dropping connected guests or moving the port (#4583)
+- The backend reports the calling credential's tier at GET /api/auth/whoami, so a client can ask what it may do instead of provoking a 403 (#4582)
+- Video dubbing can now translate into Central Kurdish (Sorani); "Kurdish" stays Northern Kurdish (#4565, #4571) — thanks @Awat-J-Taha!
+- API Activity shows live speech requests, generation stages, timings, and failures inside the studio (#4561) — thanks @gabelul!
+- Dubbing API clients can fork a prepared job to render the same media again without uploading or separating it twice (#4538) — thanks @swax!
+- Voice cloning opens a paired-SRT dubbing workflow that uses the source recording for per-line voices and exports chosen takes (#4523) — thanks @kingrootkingroot363-code!
+- Dubbing API clients can attach externally separated vocals and background audio (#4499) — thanks @swax!
+- ElevenLabs-compatible API adds text-to-dialogue, character timestamps, instant voice cloning, dubbing, input streaming and history (#4497)
+- Optional compact overlay for press-and-hold dictation shows just a live level meter and timer, turned on in Settings → Dictation (#4493, #4496) — thanks @JoaoGomes8227!
+- Pronunciation dictionaries import and export W3C PLS lexicons, so dictionaries made for ElevenLabs, Azure or Google speech work in VoiceStudio (#4469)
+- ElevenLabs-compatible API: apps and SDKs built for ElevenLabs work with VoiceStudio by setting their base URL to `/elevenlabs` (#4467)
+- Fish Audio Drama 3 (GGUF) is available as an opt-in audio.cpp voice-cloning engine for 24 GB GPUs, behind first-use acceptance of its Fish Audio Community License (#3129, #4361) — thanks @edu-a-p-martins!
+- Validate SRT inputs before preparation and create subtitle-only dubbing jobs (#4219) — thanks @davidsiguenza!
+- Skip background separation when preparing voice-only dubbing media (#4218) — thanks @davidsiguenza!
+- Delete saved dubbing projects directly from the sidebar with confirmation (#4217) — thanks @davidsiguenza!
+- Generate and the MCP generate_speech tool can add silence between paragraphs, trim engine edge silence, and understand [slow], [fast], [emphasis] and [spell] (#4254) — thanks @velixio!
+- Windows and Linux x64 PCs whose NVIDIA cards are all GTX 900/1000-series (compute capability 5.0 to 6.x, driver 525 or newer) now run on the GPU with a CUDA 12.6 PyTorch build, a one-time ~3 GB download on the next launch; voices, projects and models are kept (#4242)
+- Settings → General can keep VoiceStudio and its running jobs alive in the tray when you close the window, instead of quitting (#4174)
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- Removed the expired Black Friday offer from the project README (#4650)
+- Linux build guides list the openSUSE packages for building VoiceStudio and the CosyVoice-GGUF engine (#4633) — thanks @Avinesh!
+- The CosyVoice 3 GGUF guide covers building the native runtime on Linux and for Docker, including when the ONNX Runtime download fails (#4485, #4488)
+- The README says the Pro Commercial License covers VoiceStudio's code, not model weights, and that the default OmniVoice weights are non-commercial (#4282, #4267)
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- OmniVoice no longer adds a second full stop to a Chinese or Japanese reference text that already ends in one, and a curly closing quote stays with its sentence when long text is split (#4685) — thanks @thejesh23!
+- Automatic model choices no longer pick a transcription or dictation model that still needs licence acceptance when an installed usable one exists, and the CosyVoice GGUF startup warning appears only once that engine is installed (#4684)
+- Text normalization reads "$5 million" as "five million dollars" and "R$ 5 milhões" as "cinco milhões de reais" instead of putting the scale word after the currency (#4683) — thanks @thejesh23!
+- Unloading or flushing the transcription model now returns its GPU memory, so TTS engines no longer run out of VRAM afterwards (#4679)
+- Progress bars with no known value sweep instead of sitting empty (#4674)
+- Reopening the app after an interrupted setup now offers Resume instead of a failed automatic repair, and a timed-out wheel download is retried (#4645, #4668)
+- Punctuation cut off by a pause, such as a lone ellipsis, is no longer spoken as babble (#4630, #4667)
+- The audio.cpp runtime now installs on Linux with GLIBC 2.38 or newer, including the Docker image, and no longer stops with an illegal instruction on CPUs without the newest vector instructions (#4607, #4666)
+- Typing a space at the start or end of a dubbing line no longer drops its Audio ready mark (#4617, #4665)
+- Linux repackaged installs such as the AUR package now defer to the system package manager for updates, preventing stray administrator prompts (#4659, #4665)
+- Packaged Linux installs that are not AppImages no longer prompt to run apt-get as root on Arch and other non-Debian systems. (#4664) — thanks @felixpy!
+- Opening a line from the preview, an issue or Review while the transcript shows Timeline view now returns to the list on that line instead of doing nothing (#4663)
+- Page title bars drop the extra sidebar button; the sidebar's own logo and Close button open and close it (#4663)
+- The Dubbing transcript header is one row: the cue-number jump sits beside the title and search opens from an icon or Ctrl+F (#4663)
+- Dubbing fills the screen: tall windows stack every setup pane beside an icon rail with the project list below, a narrow editor shows the picture edge to edge, a full-screen window widens the picture to use its height, and the Text pane and sidebar buttons no longer crowd (#4663)
+- Generated speech no longer loses its first sound to a long fade-in (#4660)
+- Voice Clone no longer shows an empty-script hint that looked like a second text box (#4656)
+- Cancelling a dub during transcription keeps the prepared media and offers Retry, and a reopened project with no transcript can be transcribed from its prepared source (#4653)
+- Stories keeps the review flag when a marked line is merged into the preceding line (#4649) — thanks @isnaenihidayat!
+- Dropdowns no longer cut off long choices such as microphone names, and Windows microphones are no longer listed three times when recording a voice (#4643)
+- Uploads for transcribing, cloning, cleaning, watermark checking and story export are now copied to disk in pieces instead of being loaded whole, which lowers memory use with very large files; later processing can still need a lot (#4640) — thanks @paoloantinori and @leninworld!
+- Deleting a model no longer removes cached repositories the app does not manage (#4639)
+- Dubbed audio, transcript exports and the shared job list now require a credential, including on a server started without an API key or PIN (#4638) — thanks @DeryFerd!
+- Transcribing a very large file no longer loads the whole upload into memory, so it can no longer get the backend killed (#4636) — thanks @leninworld, and @paoloantinori for the report!
+- Batch queue records can no longer be redirected out of the batch folder by a planted link (#4629)
+- When the audio.cpp runtime cannot start on an older Linux, the error now names the missing system library version (#4622)
+- The Voice Clone title no longer disappears in a narrow window (#4621)
+- Setup now explains a Windows application-control or antivirus block when Windows reports it in another language (#4620)
+- Update the bundled semver library past a denial-of-service advisory (#4619)
+- Pages open faster: each page shows at once and long lists, the transcript and the API reference fill in right after, and long dubs no longer slow down Dubbing (#4612)
+- Audio keeps playing in the bottom player when you move to another page, picking up where it was (#4609)
+- Stories stay fast to type in and scroll with long scripts; a right-hand inspector edits the selected line, and the editor uses the full window width (#4606)
+- Windows `bun dev` frees leftover development ports again, and running the web UI beside the app no longer empties its window (#4604)
+- Windows development and renderer scripts work with Bun installed through npm, and a missing Bun now says how to install it (#4603, supersedes #4525) — thanks @oseunabel62-tech!
+- Sortformer reports whether its model, runtime or CLI is missing, and the macOS docs cover its two-step setup (#4599)
+- An interrupted engine weights download no longer counts as installed: every file Hugging Face lists for that version must be on disk at full size, and only when that list can't be fetched does a basic size check decide (#4598) — thanks @DeryFerd!
+- Keep the tray and update preferences readable when a settings save is interrupted (#4597) — thanks @DeryFerd!
+- Stories and Audiobook identify the last completed render when a later attempt times out. (#4595)
+- Model downloads no longer stop when a VPN or proxy app uses fake-IP DNS, a lookup stalls, or one download connection fails: the fast downloader retries or hands over to the standard one (#4592)
+- Cancelling setup no longer restarts it by itself or reports a broken Python environment: the setup screen offers Resume, and a damaged environment logs why it could not be used before VoiceStudio rebuilds it (#4591)
+- Failure reports no longer count a Windows shut down, restart or sign-out, or an installer closing the app (with close to tray off), as a crash on the next launch (#4590)
+- iPhone model downloads no longer stall at 0 B/s (Kitten stopped at 80%); a transfer that receives nothing for two minutes restarts from the other source, keeping completed parts (#4588) — thanks @dh336699 for the report!
+- Releasing speech-to-text now also frees MLX Whisper weights, the MLX buffer cache and the word aligner, so the backend no longer holds gigabytes of GPU memory after transcription (#4585) — thanks @ngominhtrungcmag!
+- Electron, Vite and the setup download proxy are updated, clearing the npm security advisories in the dependency lockfile (#4580) — thanks @ujjwalD16!
+- Pronunciation dictionary imports read UTF-16 lexicons saved with a byte-order mark (#4575) — thanks @Sampsonyu!
+- The desktop app now denies a media permission request it cannot identify as microphone-only, so an unclassified request can never reach the camera (#4570) — thanks @DeryFerd!
+- The LLM provider endpoint stays device-local: settings sync no longer copies a base URL between devices or clears it from a pulled record (#4569) — thanks @DeryFerd!
+- CosyVoice: a voice reference longer than 30 s no longer fails with the speech-tokenizer assertion, and a missing C++ compiler is named even when the build message wraps (#4559, #4564) — thanks @Orneyfish!
+- A Generate request with an explicit duration and a single span before a pause no longer has its speech trimmed shorter than asked (#4562, #4564) — thanks @fernandezbaptiste!
+- Windows: a Hugging Face token file the account cannot read no longer breaks every model download; VoiceStudio uses its own token location instead (#4560, #4564) — thanks @Orneyfish!
+- The CLI no longer keeps a leading UTF-8 BOM when saving an API key from stdin (#4558) — thanks @felixpy!
+- Restore keyboard navigation immediately after closing the dictation shortcut recorder (#4555)
+- Stories import no longer drops a caption cue whose identifier starts with WEBVTT (#4554) — thanks @felixpy!
+- omnivoice-dub with an https --api endpoint now sends the job over TLS instead of plaintext HTTP (#4553)
+- The LAN share PIN cookie is HttpOnly and SameSite=Strict, with Secure behind a TLS proxy (#4552)
+- Check packaged diagnostics file identity accurately on Windows (#4545)
+- The browser picker skips candidate paths with the wrong file type instead of offering unusable browsers (#4542) — thanks @isnaenihidayat!
+- Keep first-run UI scale buttons clear of the account menu and window controls. (#4537)
+- Completed dubbing tracks can be played from the footer when the speech engine is unavailable (#4536)
+- Searchable menus keep their last option visible in short or zoomed desktop windows (#4533)
+- VoxCPM2 uses less memory when loading for the first render on CPU or GPU (#4530) — thanks @dragonvsmm!
+- Voice cloning checks MP3 padding near the reference limit and shows fractional seconds for longer clips (#4529) — thanks @themightyoarfish!
+- MP4 export selects Original when no dub exists, so a subtitled video can be saved immediately (#4522) — thanks @Sampsonyu!
+- Opening TTS no longer waits for unrelated speech-recognition runtime import checks (#4519) — thanks @gabelul!
+- The compact sidebar closes workspace menus on a second tap and keeps keyboard focus on the sidebar toggle when expanding or collapsing (#4518)
+- Fix Linux packaging on systems that reject an executable stack in the bundled CLI’s Python runtime (#4514)
+- The default VoiceStudio Classic theme is a warm dark with a low purple tint instead of a pink wash (#4513)
+- The model download button in the voice and design composers stays on one line instead of spilling its description over the composer (#4512)
+- Settings → Privacy shows the watermark and usage-stats descriptions again instead of a raw text key (#4510)
+- Pages no longer slow down every 30 seconds while no voice engine is loaded: a proven engine check is kept instead of re-importing PyTorch in the background (#4507, #4483) — thanks @diablade for the report!
+- API keys in common formats (OpenAI, Google, AWS, GitHub, Slack, JWT and bearer tokens) that a provider echoes back in its error text no longer reach the log file or the diagnostics attached to a bug report (#4506) — thanks @DeryFerd!
+- Dubbing permission fixes: the quality check, which writes its results into a job's segments, needs administrator access, while prosody analysis and dub abort need a signed-in consumer, so paired phones can still cancel their dubs (#4505) — thanks @DeryFerd!
+- The setup screen names the host a failed download could not reach, so a blocked github.com is not mistaken for a slow connection (#4504, #4502) — thanks @elva2012!
+- Setup in the China, Russia and Restricted regions downloads the GitHub-hosted kittentts and spaCy wheels through the GitHub proxy, so it completes where github.com is blocked (#4504, #4502) — thanks @elva2012!
+- Models load through the automatically selected Hugging Face mirror, so generation works where huggingface.co is blocked (#4504, #4503) — thanks @elva2012!
+- Engine installs on Windows recover from a failed git clone instead of stopping with "has no requirements.txt" (#4504) — thanks @PUM0612 for the report and analysis in #4489!
+- Windows reads model weights with ordinary file reads instead of a memory map that could crash during load (#4142, #4500) — thanks @marouane1206 for the approach in #4464!
+- OmniVoice checks the installed revision before asking for a separate tokenizer licence (#4498) — thanks @swax!
+- Settings → Models and Tools → Sound effects can delete an engine VoiceStudio installed, such as MOSS-SoundEffect, and report a busy engine or locked files instead of a silent partial delete (#4490, #4496) — thanks @nicolas-machugounot!
+- Phone model downloads waiting for Wi-Fi now say when the Wi-Fi is metered and offer Download on this connection; on Android the Mobile data switch also applies to downloads already waiting (#4494) — thanks @arvindbhaidobariya213-jpg!
+- Backend crash and runtime logs redact the api_key, pin and ws_ticket values a request URL or a traceback can carry, so a live credential is no longer stored in plain text (#4492) — thanks @DeryFerd!
+- The dubbing preview upload copies the file to disk in chunks instead of holding a whole long video in memory (#4491) — thanks @DeryFerd!
+- History and the sidebar load faster when takes hold long scripts (#4483, #4488)
+- VoiceStudio writes a startup log, and shows an error dialog when it cannot start, instead of exiting silently (#4477, #4488)
+- The recovery screen shown when the window goes blank is readable on systems with an unusual local font (#4478, #4488)
+- Setup no longer hangs at "0 KB" when a package download never starts; it falls back to a normal download after 60 seconds (#4476, #4488)
+- Windows setup recovers when uv cannot validate its Python version link, instead of stopping with exit code 2 (#4487, #4488)
+- Saving a designed voice keeps its description, and Style text stays exactly as you typed it (#4474, #4488)
+- MOSS-TTS-Nano synthesizes again instead of failing every request with a `set` and `list` error (#4484, #4488)
+- Voice prompts saved as 32-bit float WAV load again on systems without FFmpeg (#4481)
+- Intel Arc integrated GPUs (unified memory) now release the TTS model before transcription, so cloning a voice no longer freezes the machine (#4480) — thanks @gottabstrong!
+- Resuming a dub after the backend crashed or ran out of memory now ends with the interruption message instead of reattaching to a task that no longer exists, so you can start over (#4475) — thanks @samay-hash!
+- Dubbing preserves source media, spoken text, subtitle edits and export settings across imports and project reloads (#4473) — thanks @ShuaixinHuang!
+- Stories and Audiobook handle interrupted renders, cached audio, exports and lyric timing more reliably (#4472) — thanks @ShuaixinHuang!
+- The tray menu's Quit item says Quit in every language instead of "exit code" or "exit door", and Open puts the app name where each language expects it (#4468) — thanks @wilsonwu for the report
+- The built-in browser reports failed attempts to open a selected macOS browser (#4461) — thanks @isnaenihidayat!
+- Every eval harness accepts a bare `--decode-path` filename instead of failing with `FileNotFoundError` (#4437)
+- The uninstallers refuse to remove the home directory, a parent of it, or a drive root when an override variable names it, instead of deleting it (#4436) — thanks @DeryFerd!
+- Plan reusable dubbing audio, keep narration inside its original subtitle windows and add opt-in overflow rescue (#4220) — thanks @davidsiguenza!
+- Dubbing inserts new segments into exact 300 ms gaps without overlapping the following line (#4389) — thanks @ShuaixinHuang!
+- Desktop task streams handle carriage-return line endings without losing progress or completion events (#4388) — thanks @ShuaixinHuang!
+- Stories keeps supplementary Unicode characters intact when splitting imported text (#4387) — thanks @ShuaixinHuang!
+- Stop applying buffered audiobook and story render updates after cancellation (#4386) — thanks @ShuaixinHuang!
+- Keep Windows line endings from breaking piped CLI table rows (#4385) — thanks @ShuaixinHuang!
+- Keep emotion directions out of cloned voice reference transcripts (#4383) — thanks @ShuaixinHuang!
+- Report an import error for PDFs with unreadable page trees (#4382) — thanks @ShuaixinHuang!
+- Keep a second subtitle line available after an oversized word (#4381) — thanks @ShuaixinHuang!
+- The Gallery audio trimmer accepts selections exactly 20 milliseconds long (#4379) — thanks @ShuaixinHuang!
+- Smart Fit ignores invalid cached speech-rate measurements (#4378) — thanks @ShuaixinHuang!
+- Karaoke subtitle export falls back when saved word timing is invalid (#4377) — thanks @ShuaixinHuang!
+- Tab completion suggests global CLI options before a subcommand (#4376) — thanks @ShuaixinHuang!
+- Stories Auto-cast preserves speakers in scripts with carriage-return line endings (#4375) — thanks @ShuaixinHuang!
+- Source Repair explains when a VoiceStudio ZIP needs to be replaced with a Git clone, even inside another repository (#4374) — thanks @ShuaixinHuang!
+- Stories skips malformed WebVTT blocks when importing subtitles for narration (#4373) — thanks @ShuaixinHuang!
+- Translating a dub with an agent CLI now says when its login expired, it hit a rate limit or the model is unsupported, instead of "exit code 1" (#4371, #4356) — thanks @tng7576650-commits!
+- Accurate transcription keeps its speaker labels for M4A and other uploads libsndfile cannot open (#4371, #4337) — thanks @Error404-page!
+- A paid translation API that rejects your key now shows its own reason and what to check, instead of a bare "403 Forbidden" (#4371, #4357) — thanks @tng7576650-commits!
+- Voice selections commit reliably when clicked (#4216) — thanks @davidsiguenza!
+- OmniVoice always loads its reviewed model version, so a new upstream commit can no longer change or break an installed model (#4339, #4360) — thanks @velixio!
+- The stdio MCP shim starts a new session when the server reports an expired one, as the MCP spec requires, and keeps the session id on every request (#4345, #4359) — thanks @Paulo-Brito-Jr!
+- OmniVoice unload now frees the model that cached engine adapters kept alive, so GPU memory is returned (#4355, #4359) — thanks @nklowns!
+- MLX-Audio VoxCPM2 now clones from a saved voice profile, other MLX models refuse a profile up front instead of using a preset voice, and the preset picker lists only the selected model's voices (#4344, #4359) — thanks @yuningceng518-cloud!
+- Dubbing refuses to render a track whose lines were never translated, and a failed translation no longer offers a Retry that cannot succeed (#4347, #4359) — thanks @luanweslley77!
+- A finished dub always exports: without a separated background it falls back to speech only, and a failed separation is no longer reused from cache (#4346, #4359) — thanks @luanweslley77!
+- A self-healed model cache restores through the mirror the app picked, not always huggingface.co (#4349)
+- Setup downloads honour the bare-IPv6 loopback entries the app writes into NO_PROXY (#4348)
+- Rewording a model licence description no longer asks you to accept it again or stops the TTS model preloading at startup (#4336, #4334) — thanks @luanweslley77!
+- ROCm dictation now picks the installed PyTorch Whisper checkpoint that fits the GPU, so 4 GB AMD cards use large-v3 Turbo instead of falling back to the CPU (#4336) — thanks @luanweslley77!
+- OmniVoice generation no longer asks for the unreviewed fallback Higgs tokenizer licence when its bundled tokenizer is installed (#4333) — thanks @Estcool9!
+- Vietnamese numbers like 3500 now read with dot grouping (3.500) and "nghìn" as "ngàn", so OmniVoice stops dropping magnitude words (#4332) — thanks @trankeny545-sudo!
+- PyTorch Whisper word timestamps no longer hold encoder attention maps in memory, so low-VRAM GPUs and the CPU fallback stop running out of RAM (#4331) — thanks @luanweslley77!
+- Setup no longer stops on unusual Windows proxy bypass entries; they are matched against the hosts setup contacts (#4288, #4289, #4328, #4330) — thanks @Redamancy056 and @1250809257-alt!
+- VoxCPM2 installs on Windows no longer try to compile kaldifst from source (#4316, #4330) — thanks @LucasMLara!
+- Dictation on Linux ROCm keeps using the HIP GPU instead of silently transcribing on the CPU (#4327)
+- Clicking a voice card's photo on the clone page now chooses the voice; only the camera badge changes the photo (#4325)
+- Model Catalogue no longer shows a model as installed while one of its files is still downloading or was cut off (#4324)
+- A delegated in-process MCP call no longer inherits the desktop's admin and file access on the strength of its loopback address (#4303) — thanks @DeryFerd!
+- prefs.json and the per-user env file are now written atomically and flushed to disk before they are published, so a crash or power loss is far less likely to lose settings (#4299) — thanks @DeryFerd!
+- Diagnostic text and the engine-install log redact credentials carried inside a URL, and withhold a line if redaction is unavailable (#4298) — thanks @DeryFerd!
+- Offline evaluation checkpoints load with torch's safe unpickler, closing the last two bare torch.load calls (#4293) — thanks @DeryFerd!
+- Links opened from the app now open only web and mail links; a local file path can no longer launch a file (#4292) — thanks @DeryFerd!
+- Searchable pickers with a recents list no longer crash the window when the saved recents value is not a list (#4290) — thanks @DeryFerd!
+- Stories and Audiobook now show the finished result when the render connection drops just before completion on a long render — thanks [laurelbridles on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1571543200575787159)! (#4286)
+- Setup no longer warns "ROCm not configured" on laptops with an AMD iGPU plus an NVIDIA GPU running CUDA (#4285) — thanks @d7p!
+- Cloned voices with a long reference recording no longer start each clip with a clipped sound from that recording (#4272)
+- A failure that repeats can no longer push unrelated evidence out of the diagnostic outbox, so the reports that explain a session survive the one that keeps happening (#4277) — thanks @DeryFerd!
+- Model loading progress no longer briefly jumps back to 0% after reaching 100% (#4270)
+- OmniVoice understands region-tagged languages such as pt-BR and Portuguese (Brazil), and saved design voices generate without a speech-to-text model (#4269) — thanks @kirussantos for the report
+- First-run setup on Windows no longer fails building docopt, antlr4 and dora-search from source (#4268)
+- Downloads no longer fail at setup for users behind a Windows system proxy such as Clash or v2rayN, whose default bypass list was rejected (#4265)
+- Settings no longer shows a permanent "Voice gallery update rejected: HTTP 404" banner while no voice gallery is published (#4260)
+- Subtitle imports skip and count overlong timestamp millisecond fields instead of truncating them (#4259) — thanks @isnaenihidayat!
+- The built-in browser accepts bare hostnames with explicit ports in its address bar (#4258) — thanks @isnaenihidayat!
+- Export filenames repair Windows device names containing superscript digits (#4248) — thanks @isnaenihidayat!
+- Windows no longer occasionally loses track of the local data folder's identity while another VoiceStudio window is writing it (#4246)
+- The backend reports the version its checkout declares instead of a stale installed-metadata cache, so a venv that was not re-synced after a bump can no longer make the app claim the old version (#4240) — thanks @DeryFerd!
+- Export history now records a bounded, control-free destination path and shows it only to loopback callers and administrator credentials, hiding it from trusted-network, PIN and anonymous principals (#4239) — thanks @DeryFerd!
+- A backend-only test run now pins the same two isolation guards as the root suite, so a deferred model preload or the host's GPU inventory can no longer leak into it, and a parity test keeps the two conftests in step (#4238) — thanks @DeryFerd!
+- Electron's IPC trust predicate now lives in one module instead of five copies, and a registry test fails any handler that reimplements it or registers a channel outside the shared gate (#4237) — thanks @DeryFerd!
+- The route-authorization census now walks the telephony gateway's own app as well, so its voice, status and media-stream routes are covered by the guard that no mutating route ships without a written authorization decision (#4236) — thanks @DeryFerd!
+- The functional-CJK allowlist is now a path-to-reason mapping, so every exemption states why it exists, and a test reports entries whose reason is missing or whose file is gone (#4235) — thanks @DeryFerd!
+- Windows ROCm setup asks uv for the interpreter named in the reviewed recipe instead of repeating the version, and a test keeps the desktop constant in step with it (#4232) — thanks @DeryFerd!
+- iOS picks the same plural form as Android for Polish, Russian, Ukrainian, Arabic, Hindi and French counts, instead of always falling back to the one/other form (#4231) — thanks @DeryFerd!
+- omnivoice-gguf refuses to clone from a reference clip without a transcript, with the remedy, instead of failing inside the binary (#4223)
+- Windows setup now explains a torch c10.dll "WinError 1114" load failure, naming an outdated Visual C++ runtime when that is the cause and listing what to try otherwise (#4230)
+- Trimmed speech now ends with a short fade-out instead of a sharp cut-off (#4229)
+- The startup screen only says "first run can take several minutes" while the Python environment is actually being installed, and the OmniVoice engine now reports progress during cold imports, reference transcription and synthesis so slow starts are no longer killed as "sent nothing for 300s" (#4228)
+- Windows ROCm setup prefers the AMD driver's newer HIP runtime, fixing an `amdhip64_7.dll` crash on dGPU + Ryzen iGPU systems, with automatic fallback to the bundled runtime (#4225) — thanks @giuseppefaro!
+- Download buttons for generated audio, batch and audiobook exports now work in the Docker/web build (#4222, #4224) — thanks @msy-jc!
+- Windows startup errors distinguish Smart App Control evaluation mode from an active policy block (#4213) — thanks @isnaenihidayat!
+- Safari extension errors with WebKit top-level stack frames no longer open the repair and bug-report prompt (#4211) — thanks @karlnorling!
+- Dubbing keeps API requests responsive while marking fresh speech on the watermark worker; recovered speech retains its existing mark (#4198) — thanks @swax!
+- Stories and Audiobook keep saved audio with its original connection and offer an explicit availability check for older results (#4196)
+- The changelog reference allowlist no longer outlives the entries it exempts: two dead exemptions were removed and a guard now reports any future ones (#4188) — thanks @DeryFerd!
+- HTTP error messages no longer interpolate raw exception text: filesystem and parsing failures return fixed, actionable text, and the remaining details pass through core.scrub.scrub_text to redact secrets and home paths (#4183) — thanks @DeryFerd!
+- Release preparation no longer aborts when the contributors block cannot be assembled, and a missing previous release only skips that block (#4181) — thanks @DeryFerd!
+- The commit identity check now resolves to a definite status when a pull request moves mid-run, instead of leaving a required check pending forever (#4180) — thanks @DeryFerd!
+- The gallery pin check now validates a pull request with the checker from its base commit, so a PR cannot move the pin and weaken the check in one commit (#4179) — thanks @DeryFerd!
+- Bundled installs that cannot run database migrations now enforce one cloud-sync identity per voice, so a duplicate identity is caught locally instead of surfacing later as a sync conflict (#4176) — thanks @DeryFerd!
+- Phone model catalogues generate on Windows again: the hash-pinned and byte-compared contract artifacts keep LF endings in every checkout (#4175) — thanks @DeryFerd!
+- Restrict native file-opening actions to the primary app window while preserving trusted recorder exports and window-local controls (#4173) — thanks @DeryFerd!
+- Community Gallery limits mounted cards in large catalogues while retaining the current preview, keyboard focus and paging (#4169)
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- The scheduled closed pull request cleanup no longer fails when other scheduled checks start at the same time (#4675)
+- The CLA, commit identity, pull request limit and closed-PR cleanup checks run by themselves again, every 15 minutes, without giving pull request authors a way to trigger privileged jobs (#4673)
+- Owners now run the CLA, commit identity, pull request limit and closed-PR cleanup checks by hand, after GitHub began blocking the trigger they used, so pull requests are checked again (#4671)
+- Python code is now checked with Ruff and ty in CI and with `bun run lint:py`, catching undefined names, dropped background tasks and new type errors before they ship (#4614)
+- Desktop tests check that closing the dictation shortcut recorder releases Tab across platforms (#4535)
+- Desktop picker checks now recognize equivalent macOS paths for media tools and model folders (#4532)
+- Android CI and release builds read Maven Central through Google's mirror and retry rate-limited downloads, and a dictation protocol test no longer flakes on a busy runner (#4495)
+- Outside contributors can keep at most two pull requests open at a time; newer ones are closed automatically with an explanation (#4466)
+- Mobile CI caches the Robolectric SDK jars and retries their download, so Maven Central rate limits no longer fail the Android job (#4367)
+- The install smoke now also runs for runtime setup changes and cancels superseded pull-request runs (#4325)
+- Python tests now run as two parallel shards and the ROCm Docker image reuses its own layer cache, shortening CI (#4322)
+- The iOS UI smoke test no longer waits on taps that are already possible, bringing its runtime back under its time limit (#4283)
+- A new check keeps both phone apps' plain-HTTP exceptions limited to the local and private hosts the contract allows (#4276) — thanks @DeryFerd!
+- Every pinned GitHub Action is resolved against the version its comment names on a weekly run, so a swapped commit SHA surfaces instead of passing the shape checks (#4275) — thanks @DeryFerd!
+- The route guard now fails when a new GET route ships without an authorization decision, so a GET that starts work or reaches the network cannot slip past the mutating-route policy (#4274) — thanks @DeryFerd!
+- Wait for hittability before every iOS UI-test tap (#4249)
+- Every GitHub Action is now pinned to the same commit across all workflows, so a security bump reaches the whole CI instead of the files the last author edited, and a test keeps it that way (#4241) — thanks @DeryFerd!
+- The bundled command's install smoke, which had no caller, now runs on the macOS and Linux legs of the install job with real uv, and skips instead of failing on Windows (#4234) — thanks @DeryFerd!
+- The install smoke now runs for the files its build actually installs, so a change to the package manifests, lockfiles, builder config or runtime setup helpers cannot break the installer unnoticed (#4233) — thanks @DeryFerd!
+- CI actions gain artifact and no-push Docker contract checks, with one bounded mobile artifact-upload retry (#4192)
+- CI pins the version of the security analyser it installs at run time, so a new release cannot silently change the findings (#4187) — thanks @DeryFerd!
+- Documentation and inventory changes run a read-only docs drift check on relevant pull requests, with rolling-issue maintenance kept in nightly/manual jobs (#4185) — thanks @DeryFerd!
+- Container builds grant the registry-write token only to the jobs that publish images, not to every job in the workflow (#4177) — thanks @DeryFerd!
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @tng7576650-commits — translation provider and agent failure messages (#4356, #4357)
+- @Error404-page — speaker labels lost on M4A uploads (#4337)
+- @luanweslley77 — untranslated dubs, missing-background exports, ROCm dictation on 4 GB cards and licence notes edits (#4317, #4318, #4334, #4335, #4346, #4347)
+- @yuningceng518-cloud — MLX VoxCPM2 ignoring the saved voice profile (#4344)
+- @nklowns — OmniVoice keeping GPU memory after unload (#4355)
+- @trankeny545-sudo — Vietnamese numbers losing magnitude words (#4319)
+- @Estcool9 — the fallback tokenizer licence blocking generation (#4329)
+- @Redamancy056 and @1250809257-alt — Windows proxy bypass entries stopping setup (#4288, #4289, #4328)
+- @LucasMLara — VoxCPM2 failing to install on Windows (#4316)
+- @MASHHOOD2019 — the Pro licence and model-weights wording (#4267)
+- @Paulo-Brito-Jr — MCP shim session handling; the original failure is still being confirmed (#4345)
+- @jailbird147 — Windows setup failing to build source-only packages (#4253)
+- @Wahap404 — setup downloads failing behind a system proxy (#4262)
+- @baoyu0 — the voice gallery 404 banner (#4251)
+- @kirussantos — region-tagged OmniVoice languages (#4269)
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.12] — 2026-12-01
+
+**Highlights**
+
+- Dubbing puts video playback, cue editing and the timeline on one screen, with project switching and export in reach (#4551)
+- API Activity shows live speech requests with their generation stages, timings and failures (#4561)
+- Apple Silicon: unloading MLX Whisper now frees its GPU memory instead of holding gigabytes until restart (#4585)
+- Voice cloning opens a paired-SRT dubbing workflow with per-line voices from the source recording (#4523)
+- Electron, Vite and the setup download proxy are updated, clearing the npm security advisories (#4580)
+
+### Changed
+
+- Dubbing brings video playback, cue editing and the timeline together, with project switching and export in reach (#4551)
+- Desktop libraries offer a next action when empty, searchable pickers keep keyboard focus in place, and creation controls fit smaller windows (#4531)
+- Desktop setup and settings use more compact layouts, and the studio cat welcomes users to Home and Support with links to sponsors and the open-source project (#4527)
+- VoiceStudio Classic uses muted lavender accents in dark mode on desktop and mobile (#4517)
+- VoiceStudio brings voice selection, upload, and recording onto one screen, with clearer take actions, task recovery, search, and a refreshed Studio palette (#4511)
+- Guide dubbing from staged media and subtitles through script comparison, listening and file saving (#4221) — thanks @davidsiguenza!
+- Reduce memory copying when mixing background audio for long dubs (#4384) — thanks @ShuaixinHuang!
+- Keep progress and ETA updates responsive for long audiobooks (#4380) — thanks @ShuaixinHuang!
+- Speed up subtitle timing for long Smart Fit dub exports (#4372) — thanks @ShuaixinHuang!
+- The Dub demo videos now download on demand (about 10 MB, only when you click Download) instead of shipping inside the app (#4326)
+- Dubbing starts faster: one audio extraction pass, scene detection overlapped with background separation on GPUs, half-precision translation on CUDA, lighter job saves and a leaner history list; opt-in batched Whisper with `OMNIVOICE_ASR_BATCHED=1` (#4323)
+- Windows, macOS and Linux installers drop about 425 MB of unused UI packages from the app archive (#4322)
+- Renderer re-renders less: the render timer no longer redraws every generation view, waveforms load only for visible clips under 10 minutes, long transcripts window their segments, and status polls back off when the backend is busy or events are live (#4321).
+- Faster Electron app launch, UI navigation, and backend engine/database startup across macOS, Windows, and Linux (#4320)
+- The title bar offers "Get Pro app" to Pro accounts, linking to the Pro download in your dashboard, and "Upgrade to Pro" to other signed-in accounts (#4287) — thanks @micronox for the report
+- Opt-in automatic failure reports now name which part of the app failed (main process, GPU or helper process, GPU job timeout or network) instead of reporting an unknown error (#4243)
+- Removed the unused retired desktop release cleanup helper and its ownership entry. (#4172) — thanks @salemalkadadi-debug!
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Network sharing can rotate its PIN on the running listener without dropping connected guests or moving the port (#4583)
+- The backend reports the calling credential's tier at GET /api/auth/whoami, so a client can ask what it may do instead of provoking a 403 (#4582)
+- Video dubbing can now translate into Central Kurdish (Sorani); "Kurdish" stays Northern Kurdish (#4565, #4571) — thanks @Awat-J-Taha!
+- API Activity shows live speech requests, generation stages, timings, and failures inside the studio (#4561) — thanks @gabelul!
+- Dubbing API clients can fork a prepared job to render the same media again without uploading or separating it twice (#4538) — thanks @swax!
+- Voice cloning opens a paired-SRT dubbing workflow that uses the source recording for per-line voices and exports chosen takes (#4523) — thanks @kingrootkingroot363-code!
+- Dubbing API clients can attach externally separated vocals and background audio (#4499) — thanks @swax!
+- ElevenLabs-compatible API adds text-to-dialogue, character timestamps, instant voice cloning, dubbing, input streaming and history (#4497)
+- Optional compact overlay for press-and-hold dictation shows just a live level meter and timer, turned on in Settings → Dictation (#4493, #4496) — thanks @JoaoGomes8227!
+- Pronunciation dictionaries import and export W3C PLS lexicons, so dictionaries made for ElevenLabs, Azure or Google speech work in VoiceStudio (#4469)
+- ElevenLabs-compatible API: apps and SDKs built for ElevenLabs work with VoiceStudio by setting their base URL to `/elevenlabs` (#4467)
+- Fish Audio Drama 3 (GGUF) is available as an opt-in audio.cpp voice-cloning engine for 24 GB GPUs, behind first-use acceptance of its Fish Audio Community License (#3129, #4361) — thanks @edu-a-p-martins!
+- Validate SRT inputs before preparation and create subtitle-only dubbing jobs (#4219) — thanks @davidsiguenza!
+- Skip background separation when preparing voice-only dubbing media (#4218) — thanks @davidsiguenza!
+- Delete saved dubbing projects directly from the sidebar with confirmation (#4217) — thanks @davidsiguenza!
+- Generate and the MCP generate_speech tool can add silence between paragraphs, trim engine edge silence, and understand [slow], [fast], [emphasis] and [spell] (#4254) — thanks @velixio!
+- Windows and Linux x64 PCs whose NVIDIA cards are all GTX 900/1000-series (compute capability 5.0 to 6.x, driver 525 or newer) now run on the GPU with a CUDA 12.6 PyTorch build, a one-time ~3 GB download on the next launch; voices, projects and models are kept (#4242)
+- Settings → General can keep VoiceStudio and its running jobs alive in the tray when you close the window, instead of quitting (#4174)
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- The CosyVoice 3 GGUF guide covers building the native runtime on Linux and for Docker, including when the ONNX Runtime download fails (#4485, #4488)
+- The README says the Pro Commercial License covers VoiceStudio's code, not model weights, and that the default OmniVoice weights are non-commercial (#4282, #4267)
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- Releasing speech-to-text now also frees MLX Whisper weights, the MLX buffer cache and the word aligner, so the backend no longer holds gigabytes of GPU memory after transcription (#4585) — thanks @ngominhtrungcmag!
+- Electron, Vite and the setup download proxy are updated, clearing the npm security advisories in the dependency lockfile (#4580) — thanks @ujjwalD16!
+- Pronunciation dictionary imports read UTF-16 lexicons saved with a byte-order mark (#4575) — thanks @Sampsonyu!
+- The desktop app now denies a media permission request it cannot identify as microphone-only, so an unclassified request can never reach the camera (#4570) — thanks @DeryFerd!
+- The LLM provider endpoint stays device-local: settings sync no longer copies a base URL between devices or clears it from a pulled record (#4569) — thanks @DeryFerd!
+- CosyVoice: a voice reference longer than 30 s no longer fails with the speech-tokenizer assertion, and a missing C++ compiler is named even when the build message wraps (#4559, #4564) — thanks @Orneyfish!
+- A Generate request with an explicit duration and a single span before a pause no longer has its speech trimmed shorter than asked (#4562, #4564) — thanks @fernandezbaptiste!
+- Windows: a Hugging Face token file the account cannot read no longer breaks every model download; VoiceStudio uses its own token location instead (#4560, #4564) — thanks @Orneyfish!
+- The CLI no longer keeps a leading UTF-8 BOM when saving an API key from stdin (#4558) — thanks @felixpy!
+- Restore keyboard navigation immediately after closing the dictation shortcut recorder (#4555)
+- Stories import no longer drops a caption cue whose identifier starts with WEBVTT (#4554) — thanks @felixpy!
+- omnivoice-dub with an https --api endpoint now sends the job over TLS instead of plaintext HTTP (#4553)
+- The LAN share PIN cookie is HttpOnly and SameSite=Strict, with Secure behind a TLS proxy (#4552)
+- Check packaged diagnostics file identity accurately on Windows (#4545)
+- The browser picker skips candidate paths with the wrong file type instead of offering unusable browsers (#4542) — thanks @isnaenihidayat!
+- Keep first-run UI scale buttons clear of the account menu and window controls. (#4537)
+- Completed dubbing tracks can be played from the footer when the speech engine is unavailable (#4536)
+- Searchable menus keep their last option visible in short or zoomed desktop windows (#4533)
+- VoxCPM2 uses less memory when loading for the first render on CPU or GPU (#4530) — thanks @dragonvsmm!
+- Voice cloning checks MP3 padding near the reference limit and shows fractional seconds for longer clips (#4529) — thanks @themightyoarfish!
+- MP4 export selects Original when no dub exists, so a subtitled video can be saved immediately (#4522) — thanks @Sampsonyu!
+- Opening TTS no longer waits for unrelated speech-recognition runtime import checks (#4519) — thanks @gabelul!
+- The compact sidebar closes workspace menus on a second tap and keeps keyboard focus on the sidebar toggle when expanding or collapsing (#4518)
+- Fix Linux packaging on systems that reject an executable stack in the bundled CLI’s Python runtime (#4514)
+- The default VoiceStudio Classic theme is a warm dark with a low purple tint instead of a pink wash (#4513)
+- The model download button in the voice and design composers stays on one line instead of spilling its description over the composer (#4512)
+- Settings → Privacy shows the watermark and usage-stats descriptions again instead of a raw text key (#4510)
+- Pages no longer slow down every 30 seconds while no voice engine is loaded: a proven engine check is kept instead of re-importing PyTorch in the background (#4507, #4483) — thanks @diablade for the report!
+- API keys in common formats (OpenAI, Google, AWS, GitHub, Slack, JWT and bearer tokens) that a provider echoes back in its error text no longer reach the log file or the diagnostics attached to a bug report (#4506) — thanks @DeryFerd!
+- Dubbing permission fixes: the quality check, which writes its results into a job's segments, needs administrator access, while prosody analysis and dub abort need a signed-in consumer, so paired phones can still cancel their dubs (#4505) — thanks @DeryFerd!
+- The setup screen names the host a failed download could not reach, so a blocked github.com is not mistaken for a slow connection (#4504, #4502) — thanks @elva2012!
+- Setup in the China, Russia and Restricted regions downloads the GitHub-hosted kittentts and spaCy wheels through the GitHub proxy, so it completes where github.com is blocked (#4504, #4502) — thanks @elva2012!
+- Models load through the automatically selected Hugging Face mirror, so generation works where huggingface.co is blocked (#4504, #4503) — thanks @elva2012!
+- Engine installs on Windows recover from a failed git clone instead of stopping with "has no requirements.txt" (#4504) — thanks @PUM0612 for the report and analysis in #4489!
+- Windows reads model weights with ordinary file reads instead of a memory map that could crash during load (#4142, #4500) — thanks @marouane1206 for the approach in #4464!
+- OmniVoice checks the installed revision before asking for a separate tokenizer licence (#4498) — thanks @swax!
+- Settings → Models and Tools → Sound effects can delete an engine VoiceStudio installed, such as MOSS-SoundEffect, and report a busy engine or locked files instead of a silent partial delete (#4490, #4496) — thanks @nicolas-machugounot!
+- Phone model downloads waiting for Wi-Fi now say when the Wi-Fi is metered and offer Download on this connection; on Android the Mobile data switch also applies to downloads already waiting (#4494) — thanks @arvindbhaidobariya213-jpg!
+- Backend crash and runtime logs redact the api_key, pin and ws_ticket values a request URL or a traceback can carry, so a live credential is no longer stored in plain text (#4492) — thanks @DeryFerd!
+- The dubbing preview upload copies the file to disk in chunks instead of holding a whole long video in memory (#4491) — thanks @DeryFerd!
+- History and the sidebar load faster when takes hold long scripts (#4483, #4488)
+- VoiceStudio writes a startup log, and shows an error dialog when it cannot start, instead of exiting silently (#4477, #4488)
+- The recovery screen shown when the window goes blank is readable on systems with an unusual local font (#4478, #4488)
+- Setup no longer hangs at "0 KB" when a package download never starts; it falls back to a normal download after 60 seconds (#4476, #4488)
+- Windows setup recovers when uv cannot validate its Python version link, instead of stopping with exit code 2 (#4487, #4488)
+- Saving a designed voice keeps its description, and Style text stays exactly as you typed it (#4474, #4488)
+- MOSS-TTS-Nano synthesizes again instead of failing every request with a `set` and `list` error (#4484, #4488)
+- Voice prompts saved as 32-bit float WAV load again on systems without FFmpeg (#4481)
+- Intel Arc integrated GPUs (unified memory) now release the TTS model before transcription, so cloning a voice no longer freezes the machine (#4480) — thanks @gottabstrong!
+- Resuming a dub after the backend crashed or ran out of memory now ends with the interruption message instead of reattaching to a task that no longer exists, so you can start over (#4475) — thanks @samay-hash!
+- Dubbing preserves source media, spoken text, subtitle edits and export settings across imports and project reloads (#4473) — thanks @ShuaixinHuang!
+- Stories and Audiobook handle interrupted renders, cached audio, exports and lyric timing more reliably (#4472) — thanks @ShuaixinHuang!
+- The tray menu's Quit item says Quit in every language instead of "exit code" or "exit door", and Open puts the app name where each language expects it (#4468) — thanks @wilsonwu for the report
+- The built-in browser reports failed attempts to open a selected macOS browser (#4461) — thanks @isnaenihidayat!
+- Every eval harness accepts a bare `--decode-path` filename instead of failing with `FileNotFoundError` (#4437)
+- The uninstallers refuse to remove the home directory, a parent of it, or a drive root when an override variable names it, instead of deleting it (#4436) — thanks @DeryFerd!
+- Plan reusable dubbing audio, keep narration inside its original subtitle windows and add opt-in overflow rescue (#4220) — thanks @davidsiguenza!
+- Dubbing inserts new segments into exact 300 ms gaps without overlapping the following line (#4389) — thanks @ShuaixinHuang!
+- Desktop task streams handle carriage-return line endings without losing progress or completion events (#4388) — thanks @ShuaixinHuang!
+- Stories keeps supplementary Unicode characters intact when splitting imported text (#4387) — thanks @ShuaixinHuang!
+- Stop applying buffered audiobook and story render updates after cancellation (#4386) — thanks @ShuaixinHuang!
+- Keep Windows line endings from breaking piped CLI table rows (#4385) — thanks @ShuaixinHuang!
+- Keep emotion directions out of cloned voice reference transcripts (#4383) — thanks @ShuaixinHuang!
+- Report an import error for PDFs with unreadable page trees (#4382) — thanks @ShuaixinHuang!
+- Keep a second subtitle line available after an oversized word (#4381) — thanks @ShuaixinHuang!
+- The Gallery audio trimmer accepts selections exactly 20 milliseconds long (#4379) — thanks @ShuaixinHuang!
+- Smart Fit ignores invalid cached speech-rate measurements (#4378) — thanks @ShuaixinHuang!
+- Karaoke subtitle export falls back when saved word timing is invalid (#4377) — thanks @ShuaixinHuang!
+- Tab completion suggests global CLI options before a subcommand (#4376) — thanks @ShuaixinHuang!
+- Stories Auto-cast preserves speakers in scripts with carriage-return line endings (#4375) — thanks @ShuaixinHuang!
+- Source Repair explains when a VoiceStudio ZIP needs to be replaced with a Git clone, even inside another repository (#4374) — thanks @ShuaixinHuang!
+- Stories skips malformed WebVTT blocks when importing subtitles for narration (#4373) — thanks @ShuaixinHuang!
+- Translating a dub with an agent CLI now says when its login expired, it hit a rate limit or the model is unsupported, instead of "exit code 1" (#4371, #4356) — thanks @tng7576650-commits!
+- Accurate transcription keeps its speaker labels for M4A and other uploads libsndfile cannot open (#4371, #4337) — thanks @Error404-page!
+- A paid translation API that rejects your key now shows its own reason and what to check, instead of a bare "403 Forbidden" (#4371, #4357) — thanks @tng7576650-commits!
+- Voice selections commit reliably when clicked (#4216) — thanks @davidsiguenza!
+- OmniVoice always loads its reviewed model version, so a new upstream commit can no longer change or break an installed model (#4339, #4360) — thanks @velixio!
+- The stdio MCP shim starts a new session when the server reports an expired one, as the MCP spec requires, and keeps the session id on every request (#4345, #4359) — thanks @Paulo-Brito-Jr!
+- OmniVoice unload now frees the model that cached engine adapters kept alive, so GPU memory is returned (#4355, #4359) — thanks @nklowns!
+- MLX-Audio VoxCPM2 now clones from a saved voice profile, other MLX models refuse a profile up front instead of using a preset voice, and the preset picker lists only the selected model's voices (#4344, #4359) — thanks @yuningceng518-cloud!
+- Dubbing refuses to render a track whose lines were never translated, and a failed translation no longer offers a Retry that cannot succeed (#4347, #4359) — thanks @luanweslley77!
+- A finished dub always exports: without a separated background it falls back to speech only, and a failed separation is no longer reused from cache (#4346, #4359) — thanks @luanweslley77!
+- A self-healed model cache restores through the mirror the app picked, not always huggingface.co (#4349)
+- Setup downloads honour the bare-IPv6 loopback entries the app writes into NO_PROXY (#4348)
+- Rewording a model licence description no longer asks you to accept it again or stops the TTS model preloading at startup (#4336, #4334) — thanks @luanweslley77!
+- ROCm dictation now picks the installed PyTorch Whisper checkpoint that fits the GPU, so 4 GB AMD cards use large-v3 Turbo instead of falling back to the CPU (#4336) — thanks @luanweslley77!
+- OmniVoice generation no longer asks for the unreviewed fallback Higgs tokenizer licence when its bundled tokenizer is installed (#4333) — thanks @Estcool9!
+- Vietnamese numbers like 3500 now read with dot grouping (3.500) and "nghìn" as "ngàn", so OmniVoice stops dropping magnitude words (#4332) — thanks @trankeny545-sudo!
+- PyTorch Whisper word timestamps no longer hold encoder attention maps in memory, so low-VRAM GPUs and the CPU fallback stop running out of RAM (#4331) — thanks @luanweslley77!
+- Setup no longer stops on unusual Windows proxy bypass entries; they are matched against the hosts setup contacts (#4288, #4289, #4328, #4330) — thanks @Redamancy056 and @1250809257-alt!
+- VoxCPM2 installs on Windows no longer try to compile kaldifst from source (#4316, #4330) — thanks @LucasMLara!
+- Dictation on Linux ROCm keeps using the HIP GPU instead of silently transcribing on the CPU (#4327)
+- Clicking a voice card's photo on the clone page now chooses the voice; only the camera badge changes the photo (#4325)
+- Model Catalogue no longer shows a model as installed while one of its files is still downloading or was cut off (#4324)
+- A delegated in-process MCP call no longer inherits the desktop's admin and file access on the strength of its loopback address (#4303) — thanks @DeryFerd!
+- prefs.json and the per-user env file are now written atomically and flushed to disk before they are published, so a crash or power loss is far less likely to lose settings (#4299) — thanks @DeryFerd!
+- Diagnostic text and the engine-install log redact credentials carried inside a URL, and withhold a line if redaction is unavailable (#4298) — thanks @DeryFerd!
+- Offline evaluation checkpoints load with torch's safe unpickler, closing the last two bare torch.load calls (#4293) — thanks @DeryFerd!
+- Links opened from the app now open only web and mail links; a local file path can no longer launch a file (#4292) — thanks @DeryFerd!
+- Searchable pickers with a recents list no longer crash the window when the saved recents value is not a list (#4290) — thanks @DeryFerd!
+- Stories and Audiobook now show the finished result when the render connection drops just before completion on a long render — thanks [laurelbridles on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1571543200575787159)! (#4286)
+- Setup no longer warns "ROCm not configured" on laptops with an AMD iGPU plus an NVIDIA GPU running CUDA (#4285) — thanks @d7p!
+- Cloned voices with a long reference recording no longer start each clip with a clipped sound from that recording (#4272)
+- A failure that repeats can no longer push unrelated evidence out of the diagnostic outbox, so the reports that explain a session survive the one that keeps happening (#4277) — thanks @DeryFerd!
+- Model loading progress no longer briefly jumps back to 0% after reaching 100% (#4270)
+- OmniVoice understands region-tagged languages such as pt-BR and Portuguese (Brazil), and saved design voices generate without a speech-to-text model (#4269) — thanks @kirussantos for the report
+- First-run setup on Windows no longer fails building docopt, antlr4 and dora-search from source (#4268)
+- Downloads no longer fail at setup for users behind a Windows system proxy such as Clash or v2rayN, whose default bypass list was rejected (#4265)
+- Settings no longer shows a permanent "Voice gallery update rejected: HTTP 404" banner while no voice gallery is published (#4260)
+- Subtitle imports skip and count overlong timestamp millisecond fields instead of truncating them (#4259) — thanks @isnaenihidayat!
+- The built-in browser accepts bare hostnames with explicit ports in its address bar (#4258) — thanks @isnaenihidayat!
+- Export filenames repair Windows device names containing superscript digits (#4248) — thanks @isnaenihidayat!
+- Windows no longer occasionally loses track of the local data folder's identity while another VoiceStudio window is writing it (#4246)
+- The backend reports the version its checkout declares instead of a stale installed-metadata cache, so a venv that was not re-synced after a bump can no longer make the app claim the old version (#4240) — thanks @DeryFerd!
+- Export history now records a bounded, control-free destination path and shows it only to loopback callers and administrator credentials, hiding it from trusted-network, PIN and anonymous principals (#4239) — thanks @DeryFerd!
+- A backend-only test run now pins the same two isolation guards as the root suite, so a deferred model preload or the host's GPU inventory can no longer leak into it, and a parity test keeps the two conftests in step (#4238) — thanks @DeryFerd!
+- Electron's IPC trust predicate now lives in one module instead of five copies, and a registry test fails any handler that reimplements it or registers a channel outside the shared gate (#4237) — thanks @DeryFerd!
+- The route-authorization census now walks the telephony gateway's own app as well, so its voice, status and media-stream routes are covered by the guard that no mutating route ships without a written authorization decision (#4236) — thanks @DeryFerd!
+- The functional-CJK allowlist is now a path-to-reason mapping, so every exemption states why it exists, and a test reports entries whose reason is missing or whose file is gone (#4235) — thanks @DeryFerd!
+- Windows ROCm setup asks uv for the interpreter named in the reviewed recipe instead of repeating the version, and a test keeps the desktop constant in step with it (#4232) — thanks @DeryFerd!
+- iOS picks the same plural form as Android for Polish, Russian, Ukrainian, Arabic, Hindi and French counts, instead of always falling back to the one/other form (#4231) — thanks @DeryFerd!
+- omnivoice-gguf refuses to clone from a reference clip without a transcript, with the remedy, instead of failing inside the binary (#4223)
+- Windows setup now explains a torch c10.dll "WinError 1114" load failure, naming an outdated Visual C++ runtime when that is the cause and listing what to try otherwise (#4230)
+- Trimmed speech now ends with a short fade-out instead of a sharp cut-off (#4229)
+- The startup screen only says "first run can take several minutes" while the Python environment is actually being installed, and the OmniVoice engine now reports progress during cold imports, reference transcription and synthesis so slow starts are no longer killed as "sent nothing for 300s" (#4228)
+- Windows ROCm setup prefers the AMD driver's newer HIP runtime, fixing an `amdhip64_7.dll` crash on dGPU + Ryzen iGPU systems, with automatic fallback to the bundled runtime (#4225) — thanks @giuseppefaro!
+- Download buttons for generated audio, batch and audiobook exports now work in the Docker/web build (#4222, #4224) — thanks @msy-jc!
+- Windows startup errors distinguish Smart App Control evaluation mode from an active policy block (#4213) — thanks @isnaenihidayat!
+- Safari extension errors with WebKit top-level stack frames no longer open the repair and bug-report prompt (#4211) — thanks @karlnorling!
+- Dubbing keeps API requests responsive while marking fresh speech on the watermark worker; recovered speech retains its existing mark (#4198) — thanks @swax!
+- Stories and Audiobook keep saved audio with its original connection and offer an explicit availability check for older results (#4196)
+- The changelog reference allowlist no longer outlives the entries it exempts: two dead exemptions were removed and a guard now reports any future ones (#4188) — thanks @DeryFerd!
+- HTTP error messages no longer interpolate raw exception text: filesystem and parsing failures return fixed, actionable text, and the remaining details pass through core.scrub.scrub_text to redact secrets and home paths (#4183) — thanks @DeryFerd!
+- Release preparation no longer aborts when the contributors block cannot be assembled, and a missing previous release only skips that block (#4181) — thanks @DeryFerd!
+- The commit identity check now resolves to a definite status when a pull request moves mid-run, instead of leaving a required check pending forever (#4180) — thanks @DeryFerd!
+- The gallery pin check now validates a pull request with the checker from its base commit, so a PR cannot move the pin and weaken the check in one commit (#4179) — thanks @DeryFerd!
+- Bundled installs that cannot run database migrations now enforce one cloud-sync identity per voice, so a duplicate identity is caught locally instead of surfacing later as a sync conflict (#4176) — thanks @DeryFerd!
+- Phone model catalogues generate on Windows again: the hash-pinned and byte-compared contract artifacts keep LF endings in every checkout (#4175) — thanks @DeryFerd!
+- Restrict native file-opening actions to the primary app window while preserving trusted recorder exports and window-local controls (#4173) — thanks @DeryFerd!
+- Community Gallery limits mounted cards in large catalogues while retaining the current preview, keyboard focus and paging (#4169)
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- Desktop tests check that closing the dictation shortcut recorder releases Tab across platforms (#4535)
+- Desktop picker checks now recognize equivalent macOS paths for media tools and model folders (#4532)
+- Android CI and release builds read Maven Central through Google's mirror and retry rate-limited downloads, and a dictation protocol test no longer flakes on a busy runner (#4495)
+- Outside contributors can keep at most two pull requests open at a time; newer ones are closed automatically with an explanation (#4466)
+- Mobile CI caches the Robolectric SDK jars and retries their download, so Maven Central rate limits no longer fail the Android job (#4367)
+- The install smoke now also runs for runtime setup changes and cancels superseded pull-request runs (#4325)
+- Python tests now run as two parallel shards and the ROCm Docker image reuses its own layer cache, shortening CI (#4322)
+- The iOS UI smoke test no longer waits on taps that are already possible, bringing its runtime back under its time limit (#4283)
+- A new check keeps both phone apps' plain-HTTP exceptions limited to the local and private hosts the contract allows (#4276) — thanks @DeryFerd!
+- Every pinned GitHub Action is resolved against the version its comment names on a weekly run, so a swapped commit SHA surfaces instead of passing the shape checks (#4275) — thanks @DeryFerd!
+- The route guard now fails when a new GET route ships without an authorization decision, so a GET that starts work or reaches the network cannot slip past the mutating-route policy (#4274) — thanks @DeryFerd!
+- Wait for hittability before every iOS UI-test tap (#4249)
+- Every GitHub Action is now pinned to the same commit across all workflows, so a security bump reaches the whole CI instead of the files the last author edited, and a test keeps it that way (#4241) — thanks @DeryFerd!
+- The bundled command's install smoke, which had no caller, now runs on the macOS and Linux legs of the install job with real uv, and skips instead of failing on Windows (#4234) — thanks @DeryFerd!
+- The install smoke now runs for the files its build actually installs, so a change to the package manifests, lockfiles, builder config or runtime setup helpers cannot break the installer unnoticed (#4233) — thanks @DeryFerd!
+- CI actions gain artifact and no-push Docker contract checks, with one bounded mobile artifact-upload retry (#4192)
+- CI pins the version of the security analyser it installs at run time, so a new release cannot silently change the findings (#4187) — thanks @DeryFerd!
+- Documentation and inventory changes run a read-only docs drift check on relevant pull requests, with rolling-issue maintenance kept in nightly/manual jobs (#4185) — thanks @DeryFerd!
+- Container builds grant the registry-write token only to the jobs that publish images, not to every job in the workflow (#4177) — thanks @DeryFerd!
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @ngominhtrungcmag — GPU memory kept after MLX Whisper transcription and unload (#4573)
+- @monsterbude123 — the CLI saving a leading BOM with an API key (#4557)
+- @BichengWang — Stories dropping WebVTT cues whose identifier starts with WEBVTT (#4550)
+- @tng7576650-commits — translation provider and agent failure messages (#4356, #4357)
+- @Error404-page — speaker labels lost on M4A uploads (#4337)
+- @luanweslley77 — untranslated dubs, missing-background exports, ROCm dictation on 4 GB cards and licence notes edits (#4317, #4318, #4334, #4335, #4346, #4347)
+- @yuningceng518-cloud — MLX VoxCPM2 ignoring the saved voice profile (#4344)
+- @nklowns — OmniVoice keeping GPU memory after unload (#4355)
+- @trankeny545-sudo — Vietnamese numbers losing magnitude words (#4319)
+- @Estcool9 — the fallback tokenizer licence blocking generation (#4329)
+- @Redamancy056 and @1250809257-alt — Windows proxy bypass entries stopping setup (#4288, #4289, #4328)
+- @LucasMLara — VoxCPM2 failing to install on Windows (#4316)
+- @MASHHOOD2019 — the Pro licence and model-weights wording (#4267)
+- @Paulo-Brito-Jr — MCP shim session handling; the original failure is still being confirmed (#4345)
+- @jailbird147 — Windows setup failing to build source-only packages (#4253)
+- @Wahap404 — setup downloads failing behind a system proxy (#4262)
+- @baoyu0 — the voice gallery 404 banner (#4251)
+- @kirussantos — region-tagged OmniVoice languages (#4269)
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.11] — 2026-11-28
+
+**Highlights**
+
+- Pick, upload or record a voice on one screen, with clearer take actions, task recovery and search (#4511)
+- A warm dark default theme with a low purple tint, replacing the pink wash (#4513)
+- The model download button stays on one readable line (#4512)
+- Settings → Privacy shows its descriptions again (#4510)
+- The packaged Linux CLI starts on newer glibc systems (#4514)
+
+### Changed
+
+- VoiceStudio brings voice selection, upload, and recording onto one screen, with clearer take actions, task recovery, search, and a refreshed Studio palette (#4511)
+- Guide dubbing from staged media and subtitles through script comparison, listening and file saving (#4221) — thanks @davidsiguenza!
+- Reduce memory copying when mixing background audio for long dubs (#4384) — thanks @ShuaixinHuang!
+- Keep progress and ETA updates responsive for long audiobooks (#4380) — thanks @ShuaixinHuang!
+- Speed up subtitle timing for long Smart Fit dub exports (#4372) — thanks @ShuaixinHuang!
+- The Dub demo videos now download on demand (about 10 MB, only when you click Download) instead of shipping inside the app (#4326)
+- Dubbing starts faster: one audio extraction pass, scene detection overlapped with background separation on GPUs, half-precision translation on CUDA, lighter job saves and a leaner history list; opt-in batched Whisper with `OMNIVOICE_ASR_BATCHED=1` (#4323)
+- Windows, macOS and Linux installers drop about 425 MB of unused UI packages from the app archive (#4322)
+- Renderer re-renders less: the render timer no longer redraws every generation view, waveforms load only for visible clips under 10 minutes, long transcripts window their segments, and status polls back off when the backend is busy or events are live (#4321).
+- Faster Electron app launch, UI navigation, and backend engine/database startup across macOS, Windows, and Linux (#4320)
+- The title bar offers "Get Pro app" to Pro accounts, linking to the Pro download in your dashboard, and "Upgrade to Pro" to other signed-in accounts (#4287) — thanks @micronox for the report
+- Opt-in automatic failure reports now name which part of the app failed (main process, GPU or helper process, GPU job timeout or network) instead of reporting an unknown error (#4243)
+- Removed the unused retired desktop release cleanup helper and its ownership entry. (#4172) — thanks @salemalkadadi-debug!
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Dubbing API clients can attach externally separated vocals and background audio (#4499) — thanks @swax!
+- ElevenLabs-compatible API adds text-to-dialogue, character timestamps, instant voice cloning, dubbing, input streaming and history (#4497)
+- Optional compact overlay for press-and-hold dictation shows just a live level meter and timer, turned on in Settings → Dictation (#4493, #4496) — thanks @JoaoGomes8227!
+- Pronunciation dictionaries import and export W3C PLS lexicons, so dictionaries made for ElevenLabs, Azure or Google speech work in VoiceStudio (#4469)
+- ElevenLabs-compatible API: apps and SDKs built for ElevenLabs work with VoiceStudio by setting their base URL to `/elevenlabs` (#4467)
+- Fish Audio Drama 3 (GGUF) is available as an opt-in audio.cpp voice-cloning engine for 24 GB GPUs, behind first-use acceptance of its Fish Audio Community License (#3129, #4361) — thanks @edu-a-p-martins!
+- Validate SRT inputs before preparation and create subtitle-only dubbing jobs (#4219) — thanks @davidsiguenza!
+- Skip background separation when preparing voice-only dubbing media (#4218) — thanks @davidsiguenza!
+- Delete saved dubbing projects directly from the sidebar with confirmation (#4217) — thanks @davidsiguenza!
+- Generate and the MCP generate_speech tool can add silence between paragraphs, trim engine edge silence, and understand [slow], [fast], [emphasis] and [spell] (#4254) — thanks @velixio!
+- Windows and Linux x64 PCs whose NVIDIA cards are all GTX 900/1000-series (compute capability 5.0 to 6.x, driver 525 or newer) now run on the GPU with a CUDA 12.6 PyTorch build, a one-time ~3 GB download on the next launch; voices, projects and models are kept (#4242)
+- Settings → General can keep VoiceStudio and its running jobs alive in the tray when you close the window, instead of quitting (#4174)
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- The CosyVoice 3 GGUF guide covers building the native runtime on Linux and for Docker, including when the ONNX Runtime download fails (#4485, #4488)
+- The README says the Pro Commercial License covers VoiceStudio's code, not model weights, and that the default OmniVoice weights are non-commercial (#4282, #4267)
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- Fix Linux packaging on systems that reject an executable stack in the bundled CLI’s Python runtime (#4514)
+- The default VoiceStudio Classic theme is a warm dark with a low purple tint instead of a pink wash (#4513)
+- The model download button in the voice and design composers stays on one line instead of spilling its description over the composer (#4512)
+- Settings → Privacy shows the watermark and usage-stats descriptions again instead of a raw text key (#4510)
+- Pages no longer slow down every 30 seconds while no voice engine is loaded: a proven engine check is kept instead of re-importing PyTorch in the background (#4507, #4483) — thanks @diablade for the report!
+- API keys in common formats (OpenAI, Google, AWS, GitHub, Slack, JWT and bearer tokens) that a provider echoes back in its error text no longer reach the log file or the diagnostics attached to a bug report (#4506) — thanks @DeryFerd!
+- Dubbing permission fixes: the quality check, which writes its results into a job's segments, needs administrator access, while prosody analysis and dub abort need a signed-in consumer, so paired phones can still cancel their dubs (#4505) — thanks @DeryFerd!
+- The setup screen names the host a failed download could not reach, so a blocked github.com is not mistaken for a slow connection (#4504, #4502) — thanks @elva2012!
+- Setup in the China, Russia and Restricted regions downloads the GitHub-hosted kittentts and spaCy wheels through the GitHub proxy, so it completes where github.com is blocked (#4504, #4502) — thanks @elva2012!
+- Models load through the automatically selected Hugging Face mirror, so generation works where huggingface.co is blocked (#4504, #4503) — thanks @elva2012!
+- Engine installs on Windows recover from a failed git clone instead of stopping with "has no requirements.txt" (#4504) — thanks @PUM0612 for the report and analysis in #4489!
+- Windows reads model weights with ordinary file reads instead of a memory map that could crash during load (#4142, #4500) — thanks @marouane1206 for the approach in #4464!
+- OmniVoice checks the installed revision before asking for a separate tokenizer licence (#4498) — thanks @swax!
+- Settings → Models and Tools → Sound effects can delete an engine VoiceStudio installed, such as MOSS-SoundEffect, and report a busy engine or locked files instead of a silent partial delete (#4490, #4496) — thanks @nicolas-machugounot!
+- Phone model downloads waiting for Wi-Fi now say when the Wi-Fi is metered and offer Download on this connection; on Android the Mobile data switch also applies to downloads already waiting (#4494) — thanks @arvindbhaidobariya213-jpg!
+- Backend crash and runtime logs redact the api_key, pin and ws_ticket values a request URL or a traceback can carry, so a live credential is no longer stored in plain text (#4492) — thanks @DeryFerd!
+- The dubbing preview upload copies the file to disk in chunks instead of holding a whole long video in memory (#4491) — thanks @DeryFerd!
+- History and the sidebar load faster when takes hold long scripts (#4483, #4488)
+- VoiceStudio writes a startup log, and shows an error dialog when it cannot start, instead of exiting silently (#4477, #4488)
+- The recovery screen shown when the window goes blank is readable on systems with an unusual local font (#4478, #4488)
+- Setup no longer hangs at "0 KB" when a package download never starts; it falls back to a normal download after 60 seconds (#4476, #4488)
+- Windows setup recovers when uv cannot validate its Python version link, instead of stopping with exit code 2 (#4487, #4488)
+- Saving a designed voice keeps its description, and Style text stays exactly as you typed it (#4474, #4488)
+- MOSS-TTS-Nano synthesizes again instead of failing every request with a `set` and `list` error (#4484, #4488)
+- Voice prompts saved as 32-bit float WAV load again on systems without FFmpeg (#4481)
+- Intel Arc integrated GPUs (unified memory) now release the TTS model before transcription, so cloning a voice no longer freezes the machine (#4480) — thanks @gottabstrong!
+- Resuming a dub after the backend crashed or ran out of memory now ends with the interruption message instead of reattaching to a task that no longer exists, so you can start over (#4475) — thanks @samay-hash!
+- Dubbing preserves source media, spoken text, subtitle edits and export settings across imports and project reloads (#4473) — thanks @ShuaixinHuang!
+- Stories and Audiobook handle interrupted renders, cached audio, exports and lyric timing more reliably (#4472) — thanks @ShuaixinHuang!
+- The tray menu's Quit item says Quit in every language instead of "exit code" or "exit door", and Open puts the app name where each language expects it (#4468) — thanks @wilsonwu for the report
+- The built-in browser reports failed attempts to open a selected macOS browser (#4461) — thanks @isnaenihidayat!
+- Every eval harness accepts a bare `--decode-path` filename instead of failing with `FileNotFoundError` (#4437)
+- The uninstallers refuse to remove the home directory, a parent of it, or a drive root when an override variable names it, instead of deleting it (#4436) — thanks @DeryFerd!
+- Plan reusable dubbing audio, keep narration inside its original subtitle windows and add opt-in overflow rescue (#4220) — thanks @davidsiguenza!
+- Dubbing inserts new segments into exact 300 ms gaps without overlapping the following line (#4389) — thanks @ShuaixinHuang!
+- Desktop task streams handle carriage-return line endings without losing progress or completion events (#4388) — thanks @ShuaixinHuang!
+- Stories keeps supplementary Unicode characters intact when splitting imported text (#4387) — thanks @ShuaixinHuang!
+- Stop applying buffered audiobook and story render updates after cancellation (#4386) — thanks @ShuaixinHuang!
+- Keep Windows line endings from breaking piped CLI table rows (#4385) — thanks @ShuaixinHuang!
+- Keep emotion directions out of cloned voice reference transcripts (#4383) — thanks @ShuaixinHuang!
+- Report an import error for PDFs with unreadable page trees (#4382) — thanks @ShuaixinHuang!
+- Keep a second subtitle line available after an oversized word (#4381) — thanks @ShuaixinHuang!
+- The Gallery audio trimmer accepts selections exactly 20 milliseconds long (#4379) — thanks @ShuaixinHuang!
+- Smart Fit ignores invalid cached speech-rate measurements (#4378) — thanks @ShuaixinHuang!
+- Karaoke subtitle export falls back when saved word timing is invalid (#4377) — thanks @ShuaixinHuang!
+- Tab completion suggests global CLI options before a subcommand (#4376) — thanks @ShuaixinHuang!
+- Stories Auto-cast preserves speakers in scripts with carriage-return line endings (#4375) — thanks @ShuaixinHuang!
+- Source Repair explains when a VoiceStudio ZIP needs to be replaced with a Git clone, even inside another repository (#4374) — thanks @ShuaixinHuang!
+- Stories skips malformed WebVTT blocks when importing subtitles for narration (#4373) — thanks @ShuaixinHuang!
+- Translating a dub with an agent CLI now says when its login expired, it hit a rate limit or the model is unsupported, instead of "exit code 1" (#4371, #4356) — thanks @tng7576650-commits!
+- Accurate transcription keeps its speaker labels for M4A and other uploads libsndfile cannot open (#4371, #4337) — thanks @Error404-page!
+- A paid translation API that rejects your key now shows its own reason and what to check, instead of a bare "403 Forbidden" (#4371, #4357) — thanks @tng7576650-commits!
+- Voice selections commit reliably when clicked (#4216) — thanks @davidsiguenza!
+- OmniVoice always loads its reviewed model version, so a new upstream commit can no longer change or break an installed model (#4339, #4360) — thanks @velixio!
+- The stdio MCP shim starts a new session when the server reports an expired one, as the MCP spec requires, and keeps the session id on every request (#4345, #4359) — thanks @Paulo-Brito-Jr!
+- OmniVoice unload now frees the model that cached engine adapters kept alive, so GPU memory is returned (#4355, #4359) — thanks @nklowns!
+- MLX-Audio VoxCPM2 now clones from a saved voice profile, other MLX models refuse a profile up front instead of using a preset voice, and the preset picker lists only the selected model's voices (#4344, #4359) — thanks @yuningceng518-cloud!
+- Dubbing refuses to render a track whose lines were never translated, and a failed translation no longer offers a Retry that cannot succeed (#4347, #4359) — thanks @luanweslley77!
+- A finished dub always exports: without a separated background it falls back to speech only, and a failed separation is no longer reused from cache (#4346, #4359) — thanks @luanweslley77!
+- A self-healed model cache restores through the mirror the app picked, not always huggingface.co (#4349)
+- Setup downloads honour the bare-IPv6 loopback entries the app writes into NO_PROXY (#4348)
+- Rewording a model licence description no longer asks you to accept it again or stops the TTS model preloading at startup (#4336, #4334) — thanks @luanweslley77!
+- ROCm dictation now picks the installed PyTorch Whisper checkpoint that fits the GPU, so 4 GB AMD cards use large-v3 Turbo instead of falling back to the CPU (#4336) — thanks @luanweslley77!
+- OmniVoice generation no longer asks for the unreviewed fallback Higgs tokenizer licence when its bundled tokenizer is installed (#4333) — thanks @Estcool9!
+- Vietnamese numbers like 3500 now read with dot grouping (3.500) and "nghìn" as "ngàn", so OmniVoice stops dropping magnitude words (#4332) — thanks @trankeny545-sudo!
+- PyTorch Whisper word timestamps no longer hold encoder attention maps in memory, so low-VRAM GPUs and the CPU fallback stop running out of RAM (#4331) — thanks @luanweslley77!
+- Setup no longer stops on unusual Windows proxy bypass entries; they are matched against the hosts setup contacts (#4288, #4289, #4328, #4330) — thanks @Redamancy056 and @1250809257-alt!
+- VoxCPM2 installs on Windows no longer try to compile kaldifst from source (#4316, #4330) — thanks @LucasMLara!
+- Dictation on Linux ROCm keeps using the HIP GPU instead of silently transcribing on the CPU (#4327)
+- Clicking a voice card's photo on the clone page now chooses the voice; only the camera badge changes the photo (#4325)
+- Model Catalogue no longer shows a model as installed while one of its files is still downloading or was cut off (#4324)
+- A delegated in-process MCP call no longer inherits the desktop's admin and file access on the strength of its loopback address (#4303) — thanks @DeryFerd!
+- prefs.json and the per-user env file are now written atomically and flushed to disk before they are published, so a crash or power loss is far less likely to lose settings (#4299) — thanks @DeryFerd!
+- Diagnostic text and the engine-install log redact credentials carried inside a URL, and withhold a line if redaction is unavailable (#4298) — thanks @DeryFerd!
+- Offline evaluation checkpoints load with torch's safe unpickler, closing the last two bare torch.load calls (#4293) — thanks @DeryFerd!
+- Links opened from the app now open only web and mail links; a local file path can no longer launch a file (#4292) — thanks @DeryFerd!
+- Searchable pickers with a recents list no longer crash the window when the saved recents value is not a list (#4290) — thanks @DeryFerd!
+- Stories and Audiobook now show the finished result when the render connection drops just before completion on a long render — thanks [laurelbridles on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1571543200575787159)! (#4286)
+- Setup no longer warns "ROCm not configured" on laptops with an AMD iGPU plus an NVIDIA GPU running CUDA (#4285) — thanks @d7p!
+- Cloned voices with a long reference recording no longer start each clip with a clipped sound from that recording (#4272)
+- A failure that repeats can no longer push unrelated evidence out of the diagnostic outbox, so the reports that explain a session survive the one that keeps happening (#4277) — thanks @DeryFerd!
+- Model loading progress no longer briefly jumps back to 0% after reaching 100% (#4270)
+- OmniVoice understands region-tagged languages such as pt-BR and Portuguese (Brazil), and saved design voices generate without a speech-to-text model (#4269) — thanks @kirussantos for the report
+- First-run setup on Windows no longer fails building docopt, antlr4 and dora-search from source (#4268)
+- Downloads no longer fail at setup for users behind a Windows system proxy such as Clash or v2rayN, whose default bypass list was rejected (#4265)
+- Settings no longer shows a permanent "Voice gallery update rejected: HTTP 404" banner while no voice gallery is published (#4260)
+- Subtitle imports skip and count overlong timestamp millisecond fields instead of truncating them (#4259) — thanks @isnaenihidayat!
+- The built-in browser accepts bare hostnames with explicit ports in its address bar (#4258) — thanks @isnaenihidayat!
+- Export filenames repair Windows device names containing superscript digits (#4248) — thanks @isnaenihidayat!
+- Windows no longer occasionally loses track of the local data folder's identity while another VoiceStudio window is writing it (#4246)
+- The backend reports the version its checkout declares instead of a stale installed-metadata cache, so a venv that was not re-synced after a bump can no longer make the app claim the old version (#4240) — thanks @DeryFerd!
+- Export history now records a bounded, control-free destination path and shows it only to loopback callers and administrator credentials, hiding it from trusted-network, PIN and anonymous principals (#4239) — thanks @DeryFerd!
+- A backend-only test run now pins the same two isolation guards as the root suite, so a deferred model preload or the host's GPU inventory can no longer leak into it, and a parity test keeps the two conftests in step (#4238) — thanks @DeryFerd!
+- Electron's IPC trust predicate now lives in one module instead of five copies, and a registry test fails any handler that reimplements it or registers a channel outside the shared gate (#4237) — thanks @DeryFerd!
+- The route-authorization census now walks the telephony gateway's own app as well, so its voice, status and media-stream routes are covered by the guard that no mutating route ships without a written authorization decision (#4236) — thanks @DeryFerd!
+- The functional-CJK allowlist is now a path-to-reason mapping, so every exemption states why it exists, and a test reports entries whose reason is missing or whose file is gone (#4235) — thanks @DeryFerd!
+- Windows ROCm setup asks uv for the interpreter named in the reviewed recipe instead of repeating the version, and a test keeps the desktop constant in step with it (#4232) — thanks @DeryFerd!
+- iOS picks the same plural form as Android for Polish, Russian, Ukrainian, Arabic, Hindi and French counts, instead of always falling back to the one/other form (#4231) — thanks @DeryFerd!
+- omnivoice-gguf refuses to clone from a reference clip without a transcript, with the remedy, instead of failing inside the binary (#4223)
+- Windows setup now explains a torch c10.dll "WinError 1114" load failure, naming an outdated Visual C++ runtime when that is the cause and listing what to try otherwise (#4230)
+- Trimmed speech now ends with a short fade-out instead of a sharp cut-off (#4229)
+- The startup screen only says "first run can take several minutes" while the Python environment is actually being installed, and the OmniVoice engine now reports progress during cold imports, reference transcription and synthesis so slow starts are no longer killed as "sent nothing for 300s" (#4228)
+- Windows ROCm setup prefers the AMD driver's newer HIP runtime, fixing an `amdhip64_7.dll` crash on dGPU + Ryzen iGPU systems, with automatic fallback to the bundled runtime (#4225) — thanks @giuseppefaro!
+- Download buttons for generated audio, batch and audiobook exports now work in the Docker/web build (#4222, #4224) — thanks @msy-jc!
+- Windows startup errors distinguish Smart App Control evaluation mode from an active policy block (#4213) — thanks @isnaenihidayat!
+- Safari extension errors with WebKit top-level stack frames no longer open the repair and bug-report prompt (#4211) — thanks @karlnorling!
+- Dubbing keeps API requests responsive while marking fresh speech on the watermark worker; recovered speech retains its existing mark (#4198) — thanks @swax!
+- Stories and Audiobook keep saved audio with its original connection and offer an explicit availability check for older results (#4196)
+- The changelog reference allowlist no longer outlives the entries it exempts: two dead exemptions were removed and a guard now reports any future ones (#4188) — thanks @DeryFerd!
+- HTTP error messages no longer interpolate raw exception text: filesystem and parsing failures return fixed, actionable text, and the remaining details pass through core.scrub.scrub_text to redact secrets and home paths (#4183) — thanks @DeryFerd!
+- Release preparation no longer aborts when the contributors block cannot be assembled, and a missing previous release only skips that block (#4181) — thanks @DeryFerd!
+- The commit identity check now resolves to a definite status when a pull request moves mid-run, instead of leaving a required check pending forever (#4180) — thanks @DeryFerd!
+- The gallery pin check now validates a pull request with the checker from its base commit, so a PR cannot move the pin and weaken the check in one commit (#4179) — thanks @DeryFerd!
+- Bundled installs that cannot run database migrations now enforce one cloud-sync identity per voice, so a duplicate identity is caught locally instead of surfacing later as a sync conflict (#4176) — thanks @DeryFerd!
+- Phone model catalogues generate on Windows again: the hash-pinned and byte-compared contract artifacts keep LF endings in every checkout (#4175) — thanks @DeryFerd!
+- Restrict native file-opening actions to the primary app window while preserving trusted recorder exports and window-local controls (#4173) — thanks @DeryFerd!
+- Community Gallery limits mounted cards in large catalogues while retaining the current preview, keyboard focus and paging (#4169)
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- Android CI and release builds read Maven Central through Google's mirror and retry rate-limited downloads, and a dictation protocol test no longer flakes on a busy runner (#4495)
+- Outside contributors can keep at most two pull requests open at a time; newer ones are closed automatically with an explanation (#4466)
+- Mobile CI caches the Robolectric SDK jars and retries their download, so Maven Central rate limits no longer fail the Android job (#4367)
+- The install smoke now also runs for runtime setup changes and cancels superseded pull-request runs (#4325)
+- Python tests now run as two parallel shards and the ROCm Docker image reuses its own layer cache, shortening CI (#4322)
+- The iOS UI smoke test no longer waits on taps that are already possible, bringing its runtime back under its time limit (#4283)
+- A new check keeps both phone apps' plain-HTTP exceptions limited to the local and private hosts the contract allows (#4276) — thanks @DeryFerd!
+- Every pinned GitHub Action is resolved against the version its comment names on a weekly run, so a swapped commit SHA surfaces instead of passing the shape checks (#4275) — thanks @DeryFerd!
+- The route guard now fails when a new GET route ships without an authorization decision, so a GET that starts work or reaches the network cannot slip past the mutating-route policy (#4274) — thanks @DeryFerd!
+- Wait for hittability before every iOS UI-test tap (#4249)
+- Every GitHub Action is now pinned to the same commit across all workflows, so a security bump reaches the whole CI instead of the files the last author edited, and a test keeps it that way (#4241) — thanks @DeryFerd!
+- The bundled command's install smoke, which had no caller, now runs on the macOS and Linux legs of the install job with real uv, and skips instead of failing on Windows (#4234) — thanks @DeryFerd!
+- The install smoke now runs for the files its build actually installs, so a change to the package manifests, lockfiles, builder config or runtime setup helpers cannot break the installer unnoticed (#4233) — thanks @DeryFerd!
+- CI actions gain artifact and no-push Docker contract checks, with one bounded mobile artifact-upload retry (#4192)
+- CI pins the version of the security analyser it installs at run time, so a new release cannot silently change the findings (#4187) — thanks @DeryFerd!
+- Documentation and inventory changes run a read-only docs drift check on relevant pull requests, with rolling-issue maintenance kept in nightly/manual jobs (#4185) — thanks @DeryFerd!
+- Container builds grant the registry-write token only to the jobs that publish images, not to every job in the workflow (#4177) — thanks @DeryFerd!
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @tng7576650-commits — translation provider and agent failure messages (#4356, #4357)
+- @Error404-page — speaker labels lost on M4A uploads (#4337)
+- @luanweslley77 — untranslated dubs, missing-background exports, ROCm dictation on 4 GB cards and licence notes edits (#4317, #4318, #4334, #4335, #4346, #4347)
+- @yuningceng518-cloud — MLX VoxCPM2 ignoring the saved voice profile (#4344)
+- @nklowns — OmniVoice keeping GPU memory after unload (#4355)
+- @trankeny545-sudo — Vietnamese numbers losing magnitude words (#4319)
+- @Estcool9 — the fallback tokenizer licence blocking generation (#4329)
+- @Redamancy056 and @1250809257-alt — Windows proxy bypass entries stopping setup (#4288, #4289, #4328)
+- @LucasMLara — VoxCPM2 failing to install on Windows (#4316)
+- @MASHHOOD2019 — the Pro licence and model-weights wording (#4267)
+- @Paulo-Brito-Jr — MCP shim session handling; the original failure is still being confirmed (#4345)
+- @jailbird147 — Windows setup failing to build source-only packages (#4253)
+- @Wahap404 — setup downloads failing behind a system proxy (#4262)
+- @baoyu0 — the voice gallery 404 banner (#4251)
+- @kirussantos — region-tagged OmniVoice languages (#4269)
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.10] — 2026-11-27
+
+**Highlights**
+
+- ElevenLabs-compatible API: point apps and SDKs built for ElevenLabs at `/elevenlabs`, now with dialogue, timestamps, voice cloning, dubbing and streaming (#4467, #4497)
+- Subtitle-led dubbing walks you from staged media to listening and export, keeping narration inside its subtitle windows (#4220, #4221)
+- Setup and model loading work where GitHub or Hugging Face is blocked, and a failed download names the host it could not reach (#4504)
+- Pages stay fast with no voice engine loaded, and history opens quickly with long scripts (#4507, #4488)
+- Delete engines VoiceStudio installed from Settings to free their disk space (#4496)
+
+### Changed
+
+- Guide dubbing from staged media and subtitles through script comparison, listening and file saving (#4221) — thanks @davidsiguenza!
+- Reduce memory copying when mixing background audio for long dubs (#4384) — thanks @ShuaixinHuang!
+- Keep progress and ETA updates responsive for long audiobooks (#4380) — thanks @ShuaixinHuang!
+- Speed up subtitle timing for long Smart Fit dub exports (#4372) — thanks @ShuaixinHuang!
+- The Dub demo videos now download on demand (about 10 MB, only when you click Download) instead of shipping inside the app (#4326)
+- Dubbing starts faster: one audio extraction pass, scene detection overlapped with background separation on GPUs, half-precision translation on CUDA, lighter job saves and a leaner history list; opt-in batched Whisper with `OMNIVOICE_ASR_BATCHED=1` (#4323)
+- Windows, macOS and Linux installers drop about 425 MB of unused UI packages from the app archive (#4322)
+- Renderer re-renders less: the render timer no longer redraws every generation view, waveforms load only for visible clips under 10 minutes, long transcripts window their segments, and status polls back off when the backend is busy or events are live (#4321).
+- Faster Electron app launch, UI navigation, and backend engine/database startup across macOS, Windows, and Linux (#4320)
+- The title bar offers "Get Pro app" to Pro accounts, linking to the Pro download in your dashboard, and "Upgrade to Pro" to other signed-in accounts (#4287) — thanks @micronox for the report
+- Opt-in automatic failure reports now name which part of the app failed (main process, GPU or helper process, GPU job timeout or network) instead of reporting an unknown error (#4243)
+- Removed the unused retired desktop release cleanup helper and its ownership entry. (#4172) — thanks @salemalkadadi-debug!
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Dubbing API clients can attach externally separated vocals and background audio (#4499) — thanks @swax!
+- ElevenLabs-compatible API adds text-to-dialogue, character timestamps, instant voice cloning, dubbing, input streaming and history (#4497)
+- Optional compact overlay for press-and-hold dictation shows just a live level meter and timer, turned on in Settings → Dictation (#4493, #4496) — thanks @JoaoGomes8227!
+- Pronunciation dictionaries import and export W3C PLS lexicons, so dictionaries made for ElevenLabs, Azure or Google speech work in VoiceStudio (#4469)
+- ElevenLabs-compatible API: apps and SDKs built for ElevenLabs work with VoiceStudio by setting their base URL to `/elevenlabs` (#4467)
+- Fish Audio Drama 3 (GGUF) is available as an opt-in audio.cpp voice-cloning engine for 24 GB GPUs, behind first-use acceptance of its Fish Audio Community License (#3129, #4361) — thanks @edu-a-p-martins!
+- Validate SRT inputs before preparation and create subtitle-only dubbing jobs (#4219) — thanks @davidsiguenza!
+- Skip background separation when preparing voice-only dubbing media (#4218) — thanks @davidsiguenza!
+- Delete saved dubbing projects directly from the sidebar with confirmation (#4217) — thanks @davidsiguenza!
+- Generate and the MCP generate_speech tool can add silence between paragraphs, trim engine edge silence, and understand [slow], [fast], [emphasis] and [spell] (#4254) — thanks @velixio!
+- Windows and Linux x64 PCs whose NVIDIA cards are all GTX 900/1000-series (compute capability 5.0 to 6.x, driver 525 or newer) now run on the GPU with a CUDA 12.6 PyTorch build, a one-time ~3 GB download on the next launch; voices, projects and models are kept (#4242)
+- Settings → General can keep VoiceStudio and its running jobs alive in the tray when you close the window, instead of quitting (#4174)
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- The CosyVoice 3 GGUF guide covers building the native runtime on Linux and for Docker, including when the ONNX Runtime download fails (#4485, #4488)
+- The README says the Pro Commercial License covers VoiceStudio's code, not model weights, and that the default OmniVoice weights are non-commercial (#4282, #4267)
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- Pages no longer slow down every 30 seconds while no voice engine is loaded: a proven engine check is kept instead of re-importing PyTorch in the background (#4507, #4483) — thanks @diablade for the report!
+- API keys in common formats (OpenAI, Google, AWS, GitHub, Slack, JWT and bearer tokens) that a provider echoes back in its error text no longer reach the log file or the diagnostics attached to a bug report (#4506) — thanks @DeryFerd!
+- Dubbing permission fixes: the quality check, which writes its results into a job's segments, needs administrator access, while prosody analysis and dub abort need a signed-in consumer, so paired phones can still cancel their dubs (#4505) — thanks @DeryFerd!
+- The setup screen names the host a failed download could not reach, so a blocked github.com is not mistaken for a slow connection (#4504, #4502) — thanks @elva2012!
+- Setup in the China, Russia and Restricted regions downloads the GitHub-hosted kittentts and spaCy wheels through the GitHub proxy, so it completes where github.com is blocked (#4504, #4502) — thanks @elva2012!
+- Models load through the automatically selected Hugging Face mirror, so generation works where huggingface.co is blocked (#4504, #4503) — thanks @elva2012!
+- Engine installs on Windows recover from a failed git clone instead of stopping with "has no requirements.txt" (#4504) — thanks @PUM0612 for the report and analysis in #4489!
+- Windows reads model weights with ordinary file reads instead of a memory map that could crash during load (#4142, #4500) — thanks @marouane1206 for the approach in #4464!
+- OmniVoice checks the installed revision before asking for a separate tokenizer licence (#4498) — thanks @swax!
+- Settings → Models and Tools → Sound effects can delete an engine VoiceStudio installed, such as MOSS-SoundEffect, and report a busy engine or locked files instead of a silent partial delete (#4490, #4496) — thanks @nicolas-machugounot!
+- Phone model downloads waiting for Wi-Fi now say when the Wi-Fi is metered and offer Download on this connection; on Android the Mobile data switch also applies to downloads already waiting (#4494) — thanks @arvindbhaidobariya213-jpg!
+- Backend crash and runtime logs redact the api_key, pin and ws_ticket values a request URL or a traceback can carry, so a live credential is no longer stored in plain text (#4492) — thanks @DeryFerd!
+- The dubbing preview upload copies the file to disk in chunks instead of holding a whole long video in memory (#4491) — thanks @DeryFerd!
+- History and the sidebar load faster when takes hold long scripts (#4483, #4488)
+- VoiceStudio writes a startup log, and shows an error dialog when it cannot start, instead of exiting silently (#4477, #4488)
+- The recovery screen shown when the window goes blank is readable on systems with an unusual local font (#4478, #4488)
+- Setup no longer hangs at "0 KB" when a package download never starts; it falls back to a normal download after 60 seconds (#4476, #4488)
+- Windows setup recovers when uv cannot validate its Python version link, instead of stopping with exit code 2 (#4487, #4488)
+- Saving a designed voice keeps its description, and Style text stays exactly as you typed it (#4474, #4488)
+- MOSS-TTS-Nano synthesizes again instead of failing every request with a `set` and `list` error (#4484, #4488)
+- Voice prompts saved as 32-bit float WAV load again on systems without FFmpeg (#4481)
+- Intel Arc integrated GPUs (unified memory) now release the TTS model before transcription, so cloning a voice no longer freezes the machine (#4480) — thanks @gottabstrong!
+- Resuming a dub after the backend crashed or ran out of memory now ends with the interruption message instead of reattaching to a task that no longer exists, so you can start over (#4475) — thanks @samay-hash!
+- Dubbing preserves source media, spoken text, subtitle edits and export settings across imports and project reloads (#4473) — thanks @ShuaixinHuang!
+- Stories and Audiobook handle interrupted renders, cached audio, exports and lyric timing more reliably (#4472) — thanks @ShuaixinHuang!
+- The tray menu's Quit item says Quit in every language instead of "exit code" or "exit door", and Open puts the app name where each language expects it (#4468) — thanks @wilsonwu for the report
+- The built-in browser reports failed attempts to open a selected macOS browser (#4461) — thanks @isnaenihidayat!
+- Every eval harness accepts a bare `--decode-path` filename instead of failing with `FileNotFoundError` (#4437)
+- The uninstallers refuse to remove the home directory, a parent of it, or a drive root when an override variable names it, instead of deleting it (#4436) — thanks @DeryFerd!
+- Plan reusable dubbing audio, keep narration inside its original subtitle windows and add opt-in overflow rescue (#4220) — thanks @davidsiguenza!
+- Dubbing inserts new segments into exact 300 ms gaps without overlapping the following line (#4389) — thanks @ShuaixinHuang!
+- Desktop task streams handle carriage-return line endings without losing progress or completion events (#4388) — thanks @ShuaixinHuang!
+- Stories keeps supplementary Unicode characters intact when splitting imported text (#4387) — thanks @ShuaixinHuang!
+- Stop applying buffered audiobook and story render updates after cancellation (#4386) — thanks @ShuaixinHuang!
+- Keep Windows line endings from breaking piped CLI table rows (#4385) — thanks @ShuaixinHuang!
+- Keep emotion directions out of cloned voice reference transcripts (#4383) — thanks @ShuaixinHuang!
+- Report an import error for PDFs with unreadable page trees (#4382) — thanks @ShuaixinHuang!
+- Keep a second subtitle line available after an oversized word (#4381) — thanks @ShuaixinHuang!
+- The Gallery audio trimmer accepts selections exactly 20 milliseconds long (#4379) — thanks @ShuaixinHuang!
+- Smart Fit ignores invalid cached speech-rate measurements (#4378) — thanks @ShuaixinHuang!
+- Karaoke subtitle export falls back when saved word timing is invalid (#4377) — thanks @ShuaixinHuang!
+- Tab completion suggests global CLI options before a subcommand (#4376) — thanks @ShuaixinHuang!
+- Stories Auto-cast preserves speakers in scripts with carriage-return line endings (#4375) — thanks @ShuaixinHuang!
+- Source Repair explains when a VoiceStudio ZIP needs to be replaced with a Git clone, even inside another repository (#4374) — thanks @ShuaixinHuang!
+- Stories skips malformed WebVTT blocks when importing subtitles for narration (#4373) — thanks @ShuaixinHuang!
+- Translating a dub with an agent CLI now says when its login expired, it hit a rate limit or the model is unsupported, instead of "exit code 1" (#4371, #4356) — thanks @tng7576650-commits!
+- Accurate transcription keeps its speaker labels for M4A and other uploads libsndfile cannot open (#4371, #4337) — thanks @Error404-page!
+- A paid translation API that rejects your key now shows its own reason and what to check, instead of a bare "403 Forbidden" (#4371, #4357) — thanks @tng7576650-commits!
+- Voice selections commit reliably when clicked (#4216) — thanks @davidsiguenza!
+- OmniVoice always loads its reviewed model version, so a new upstream commit can no longer change or break an installed model (#4339, #4360) — thanks @velixio!
+- The stdio MCP shim starts a new session when the server reports an expired one, as the MCP spec requires, and keeps the session id on every request (#4345, #4359) — thanks @Paulo-Brito-Jr!
+- OmniVoice unload now frees the model that cached engine adapters kept alive, so GPU memory is returned (#4355, #4359) — thanks @nklowns!
+- MLX-Audio VoxCPM2 now clones from a saved voice profile, other MLX models refuse a profile up front instead of using a preset voice, and the preset picker lists only the selected model's voices (#4344, #4359) — thanks @yuningceng518-cloud!
+- Dubbing refuses to render a track whose lines were never translated, and a failed translation no longer offers a Retry that cannot succeed (#4347, #4359) — thanks @luanweslley77!
+- A finished dub always exports: without a separated background it falls back to speech only, and a failed separation is no longer reused from cache (#4346, #4359) — thanks @luanweslley77!
+- A self-healed model cache restores through the mirror the app picked, not always huggingface.co (#4349)
+- Setup downloads honour the bare-IPv6 loopback entries the app writes into NO_PROXY (#4348)
+- Rewording a model licence description no longer asks you to accept it again or stops the TTS model preloading at startup (#4336, #4334) — thanks @luanweslley77!
+- ROCm dictation now picks the installed PyTorch Whisper checkpoint that fits the GPU, so 4 GB AMD cards use large-v3 Turbo instead of falling back to the CPU (#4336) — thanks @luanweslley77!
+- OmniVoice generation no longer asks for the unreviewed fallback Higgs tokenizer licence when its bundled tokenizer is installed (#4333) — thanks @Estcool9!
+- Vietnamese numbers like 3500 now read with dot grouping (3.500) and "nghìn" as "ngàn", so OmniVoice stops dropping magnitude words (#4332) — thanks @trankeny545-sudo!
+- PyTorch Whisper word timestamps no longer hold encoder attention maps in memory, so low-VRAM GPUs and the CPU fallback stop running out of RAM (#4331) — thanks @luanweslley77!
+- Setup no longer stops on unusual Windows proxy bypass entries; they are matched against the hosts setup contacts (#4288, #4289, #4328, #4330) — thanks @Redamancy056 and @1250809257-alt!
+- VoxCPM2 installs on Windows no longer try to compile kaldifst from source (#4316, #4330) — thanks @LucasMLara!
+- Dictation on Linux ROCm keeps using the HIP GPU instead of silently transcribing on the CPU (#4327)
+- Clicking a voice card's photo on the clone page now chooses the voice; only the camera badge changes the photo (#4325)
+- Model Catalogue no longer shows a model as installed while one of its files is still downloading or was cut off (#4324)
+- A delegated in-process MCP call no longer inherits the desktop's admin and file access on the strength of its loopback address (#4303) — thanks @DeryFerd!
+- prefs.json and the per-user env file are now written atomically and flushed to disk before they are published, so a crash or power loss is far less likely to lose settings (#4299) — thanks @DeryFerd!
+- Diagnostic text and the engine-install log redact credentials carried inside a URL, and withhold a line if redaction is unavailable (#4298) — thanks @DeryFerd!
+- Offline evaluation checkpoints load with torch's safe unpickler, closing the last two bare torch.load calls (#4293) — thanks @DeryFerd!
+- Links opened from the app now open only web and mail links; a local file path can no longer launch a file (#4292) — thanks @DeryFerd!
+- Searchable pickers with a recents list no longer crash the window when the saved recents value is not a list (#4290) — thanks @DeryFerd!
+- Stories and Audiobook now show the finished result when the render connection drops just before completion on a long render — thanks [laurelbridles on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1571543200575787159)! (#4286)
+- Setup no longer warns "ROCm not configured" on laptops with an AMD iGPU plus an NVIDIA GPU running CUDA (#4285) — thanks @d7p!
+- Cloned voices with a long reference recording no longer start each clip with a clipped sound from that recording (#4272)
+- A failure that repeats can no longer push unrelated evidence out of the diagnostic outbox, so the reports that explain a session survive the one that keeps happening (#4277) — thanks @DeryFerd!
+- Model loading progress no longer briefly jumps back to 0% after reaching 100% (#4270)
+- OmniVoice understands region-tagged languages such as pt-BR and Portuguese (Brazil), and saved design voices generate without a speech-to-text model (#4269) — thanks @kirussantos for the report
+- First-run setup on Windows no longer fails building docopt, antlr4 and dora-search from source (#4268)
+- Downloads no longer fail at setup for users behind a Windows system proxy such as Clash or v2rayN, whose default bypass list was rejected (#4265)
+- Settings no longer shows a permanent "Voice gallery update rejected: HTTP 404" banner while no voice gallery is published (#4260)
+- Subtitle imports skip and count overlong timestamp millisecond fields instead of truncating them (#4259) — thanks @isnaenihidayat!
+- The built-in browser accepts bare hostnames with explicit ports in its address bar (#4258) — thanks @isnaenihidayat!
+- Export filenames repair Windows device names containing superscript digits (#4248) — thanks @isnaenihidayat!
+- Windows no longer occasionally loses track of the local data folder's identity while another VoiceStudio window is writing it (#4246)
+- The backend reports the version its checkout declares instead of a stale installed-metadata cache, so a venv that was not re-synced after a bump can no longer make the app claim the old version (#4240) — thanks @DeryFerd!
+- Export history now records a bounded, control-free destination path and shows it only to loopback callers and administrator credentials, hiding it from trusted-network, PIN and anonymous principals (#4239) — thanks @DeryFerd!
+- A backend-only test run now pins the same two isolation guards as the root suite, so a deferred model preload or the host's GPU inventory can no longer leak into it, and a parity test keeps the two conftests in step (#4238) — thanks @DeryFerd!
+- Electron's IPC trust predicate now lives in one module instead of five copies, and a registry test fails any handler that reimplements it or registers a channel outside the shared gate (#4237) — thanks @DeryFerd!
+- The route-authorization census now walks the telephony gateway's own app as well, so its voice, status and media-stream routes are covered by the guard that no mutating route ships without a written authorization decision (#4236) — thanks @DeryFerd!
+- The functional-CJK allowlist is now a path-to-reason mapping, so every exemption states why it exists, and a test reports entries whose reason is missing or whose file is gone (#4235) — thanks @DeryFerd!
+- Windows ROCm setup asks uv for the interpreter named in the reviewed recipe instead of repeating the version, and a test keeps the desktop constant in step with it (#4232) — thanks @DeryFerd!
+- iOS picks the same plural form as Android for Polish, Russian, Ukrainian, Arabic, Hindi and French counts, instead of always falling back to the one/other form (#4231) — thanks @DeryFerd!
+- omnivoice-gguf refuses to clone from a reference clip without a transcript, with the remedy, instead of failing inside the binary (#4223)
+- Windows setup now explains a torch c10.dll "WinError 1114" load failure, naming an outdated Visual C++ runtime when that is the cause and listing what to try otherwise (#4230)
+- Trimmed speech now ends with a short fade-out instead of a sharp cut-off (#4229)
+- The startup screen only says "first run can take several minutes" while the Python environment is actually being installed, and the OmniVoice engine now reports progress during cold imports, reference transcription and synthesis so slow starts are no longer killed as "sent nothing for 300s" (#4228)
+- Windows ROCm setup prefers the AMD driver's newer HIP runtime, fixing an `amdhip64_7.dll` crash on dGPU + Ryzen iGPU systems, with automatic fallback to the bundled runtime (#4225) — thanks @giuseppefaro!
+- Download buttons for generated audio, batch and audiobook exports now work in the Docker/web build (#4222, #4224) — thanks @msy-jc!
+- Windows startup errors distinguish Smart App Control evaluation mode from an active policy block (#4213) — thanks @isnaenihidayat!
+- Safari extension errors with WebKit top-level stack frames no longer open the repair and bug-report prompt (#4211) — thanks @karlnorling!
+- Dubbing keeps API requests responsive while marking fresh speech on the watermark worker; recovered speech retains its existing mark (#4198) — thanks @swax!
+- Stories and Audiobook keep saved audio with its original connection and offer an explicit availability check for older results (#4196)
+- The changelog reference allowlist no longer outlives the entries it exempts: two dead exemptions were removed and a guard now reports any future ones (#4188) — thanks @DeryFerd!
+- HTTP error messages no longer interpolate raw exception text: filesystem and parsing failures return fixed, actionable text, and the remaining details pass through core.scrub.scrub_text to redact secrets and home paths (#4183) — thanks @DeryFerd!
+- Release preparation no longer aborts when the contributors block cannot be assembled, and a missing previous release only skips that block (#4181) — thanks @DeryFerd!
+- The commit identity check now resolves to a definite status when a pull request moves mid-run, instead of leaving a required check pending forever (#4180) — thanks @DeryFerd!
+- The gallery pin check now validates a pull request with the checker from its base commit, so a PR cannot move the pin and weaken the check in one commit (#4179) — thanks @DeryFerd!
+- Bundled installs that cannot run database migrations now enforce one cloud-sync identity per voice, so a duplicate identity is caught locally instead of surfacing later as a sync conflict (#4176) — thanks @DeryFerd!
+- Phone model catalogues generate on Windows again: the hash-pinned and byte-compared contract artifacts keep LF endings in every checkout (#4175) — thanks @DeryFerd!
+- Restrict native file-opening actions to the primary app window while preserving trusted recorder exports and window-local controls (#4173) — thanks @DeryFerd!
+- Community Gallery limits mounted cards in large catalogues while retaining the current preview, keyboard focus and paging (#4169)
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- Android CI and release builds read Maven Central through Google's mirror and retry rate-limited downloads, and a dictation protocol test no longer flakes on a busy runner (#4495)
+- Outside contributors can keep at most two pull requests open at a time; newer ones are closed automatically with an explanation (#4466)
+- Mobile CI caches the Robolectric SDK jars and retries their download, so Maven Central rate limits no longer fail the Android job (#4367)
+- The install smoke now also runs for runtime setup changes and cancels superseded pull-request runs (#4325)
+- Python tests now run as two parallel shards and the ROCm Docker image reuses its own layer cache, shortening CI (#4322)
+- The iOS UI smoke test no longer waits on taps that are already possible, bringing its runtime back under its time limit (#4283)
+- A new check keeps both phone apps' plain-HTTP exceptions limited to the local and private hosts the contract allows (#4276) — thanks @DeryFerd!
+- Every pinned GitHub Action is resolved against the version its comment names on a weekly run, so a swapped commit SHA surfaces instead of passing the shape checks (#4275) — thanks @DeryFerd!
+- The route guard now fails when a new GET route ships without an authorization decision, so a GET that starts work or reaches the network cannot slip past the mutating-route policy (#4274) — thanks @DeryFerd!
+- Wait for hittability before every iOS UI-test tap (#4249)
+- Every GitHub Action is now pinned to the same commit across all workflows, so a security bump reaches the whole CI instead of the files the last author edited, and a test keeps it that way (#4241) — thanks @DeryFerd!
+- The bundled command's install smoke, which had no caller, now runs on the macOS and Linux legs of the install job with real uv, and skips instead of failing on Windows (#4234) — thanks @DeryFerd!
+- The install smoke now runs for the files its build actually installs, so a change to the package manifests, lockfiles, builder config or runtime setup helpers cannot break the installer unnoticed (#4233) — thanks @DeryFerd!
+- CI actions gain artifact and no-push Docker contract checks, with one bounded mobile artifact-upload retry (#4192)
+- CI pins the version of the security analyser it installs at run time, so a new release cannot silently change the findings (#4187) — thanks @DeryFerd!
+- Documentation and inventory changes run a read-only docs drift check on relevant pull requests, with rolling-issue maintenance kept in nightly/manual jobs (#4185) — thanks @DeryFerd!
+- Container builds grant the registry-write token only to the jobs that publish images, not to every job in the workflow (#4177) — thanks @DeryFerd!
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @tng7576650-commits — translation provider and agent failure messages (#4356, #4357)
+- @Error404-page — speaker labels lost on M4A uploads (#4337)
+- @luanweslley77 — untranslated dubs, missing-background exports, ROCm dictation on 4 GB cards and licence notes edits (#4317, #4318, #4334, #4335, #4346, #4347)
+- @yuningceng518-cloud — MLX VoxCPM2 ignoring the saved voice profile (#4344)
+- @nklowns — OmniVoice keeping GPU memory after unload (#4355)
+- @trankeny545-sudo — Vietnamese numbers losing magnitude words (#4319)
+- @Estcool9 — the fallback tokenizer licence blocking generation (#4329)
+- @Redamancy056 and @1250809257-alt — Windows proxy bypass entries stopping setup (#4288, #4289, #4328)
+- @LucasMLara — VoxCPM2 failing to install on Windows (#4316)
+- @MASHHOOD2019 — the Pro licence and model-weights wording (#4267)
+- @Paulo-Brito-Jr — MCP shim session handling; the original failure is still being confirmed (#4345)
+- @jailbird147 — Windows setup failing to build source-only packages (#4253)
+- @Wahap404 — setup downloads failing behind a system proxy (#4262)
+- @baoyu0 — the voice gallery 404 banner (#4251)
+- @kirussantos — region-tagged OmniVoice languages (#4269)
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.9] — 2026-11-23
+
+**Highlights**
+
+- Fish Audio Drama 3 (GGUF) joins as an opt-in voice-cloning engine for 24 GB GPUs (#4361)
+- Dub straight from a subtitle file: validate an SRT and create a speech-only job, and skip background separation for voice-only recordings (#4219, #4218)
+- Delete saved dub projects from the Dub sidebar (#4217)
+- Rejected translation API keys and failing agent CLIs now say why, and M4A uploads keep their speaker labels (#4371)
+- 18 reliability fixes across Stories, dubbing, subtitles, the CLI and task streams (#4372–#4389)
+
+### Changed
+
+- Reduce memory copying when mixing background audio for long dubs (#4384) — thanks @ShuaixinHuang!
+- Keep progress and ETA updates responsive for long audiobooks (#4380) — thanks @ShuaixinHuang!
+- Speed up subtitle timing for long Smart Fit dub exports (#4372) — thanks @ShuaixinHuang!
+- The Dub demo videos now download on demand (about 10 MB, only when you click Download) instead of shipping inside the app (#4326)
+- Dubbing starts faster: one audio extraction pass, scene detection overlapped with background separation on GPUs, half-precision translation on CUDA, lighter job saves and a leaner history list; opt-in batched Whisper with `OMNIVOICE_ASR_BATCHED=1` (#4323)
+- Windows, macOS and Linux installers drop about 425 MB of unused UI packages from the app archive (#4322)
+- Renderer re-renders less: the render timer no longer redraws every generation view, waveforms load only for visible clips under 10 minutes, long transcripts window their segments, and status polls back off when the backend is busy or events are live (#4321).
+- Faster Electron app launch, UI navigation, and backend engine/database startup across macOS, Windows, and Linux (#4320)
+- The title bar offers "Get Pro app" to Pro accounts, linking to the Pro download in your dashboard, and "Upgrade to Pro" to other signed-in accounts (#4287) — thanks @micronox for the report
+- Opt-in automatic failure reports now name which part of the app failed (main process, GPU or helper process, GPU job timeout or network) instead of reporting an unknown error (#4243)
+- Removed the unused retired desktop release cleanup helper and its ownership entry. (#4172) — thanks @salemalkadadi-debug!
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Fish Audio Drama 3 (GGUF) is available as an opt-in audio.cpp voice-cloning engine for 24 GB GPUs, behind first-use acceptance of its Fish Audio Community License (#3129, #4361) — thanks @edu-a-p-martins!
+- Validate SRT inputs before preparation and create subtitle-only dubbing jobs (#4219) — thanks @davidsiguenza!
+- Skip background separation when preparing voice-only dubbing media (#4218) — thanks @davidsiguenza!
+- Delete saved dubbing projects directly from the sidebar with confirmation (#4217) — thanks @davidsiguenza!
+- Generate and the MCP generate_speech tool can add silence between paragraphs, trim engine edge silence, and understand [slow], [fast], [emphasis] and [spell] (#4254) — thanks @velixio!
+- Windows and Linux x64 PCs whose NVIDIA cards are all GTX 900/1000-series (compute capability 5.0 to 6.x, driver 525 or newer) now run on the GPU with a CUDA 12.6 PyTorch build, a one-time ~3 GB download on the next launch; voices, projects and models are kept (#4242)
+- Settings → General can keep VoiceStudio and its running jobs alive in the tray when you close the window, instead of quitting (#4174)
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- The README says the Pro Commercial License covers VoiceStudio's code, not model weights, and that the default OmniVoice weights are non-commercial (#4282, #4267)
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- Dubbing inserts new segments into exact 300 ms gaps without overlapping the following line (#4389) — thanks @ShuaixinHuang!
+- Desktop task streams handle carriage-return line endings without losing progress or completion events (#4388) — thanks @ShuaixinHuang!
+- Stories keeps supplementary Unicode characters intact when splitting imported text (#4387) — thanks @ShuaixinHuang!
+- Stop applying buffered audiobook and story render updates after cancellation (#4386) — thanks @ShuaixinHuang!
+- Keep Windows line endings from breaking piped CLI table rows (#4385) — thanks @ShuaixinHuang!
+- Keep emotion directions out of cloned voice reference transcripts (#4383) — thanks @ShuaixinHuang!
+- Report an import error for PDFs with unreadable page trees (#4382) — thanks @ShuaixinHuang!
+- Keep a second subtitle line available after an oversized word (#4381) — thanks @ShuaixinHuang!
+- The Gallery audio trimmer accepts selections exactly 20 milliseconds long (#4379) — thanks @ShuaixinHuang!
+- Smart Fit ignores invalid cached speech-rate measurements (#4378) — thanks @ShuaixinHuang!
+- Karaoke subtitle export falls back when saved word timing is invalid (#4377) — thanks @ShuaixinHuang!
+- Tab completion suggests global CLI options before a subcommand (#4376) — thanks @ShuaixinHuang!
+- Stories Auto-cast preserves speakers in scripts with carriage-return line endings (#4375) — thanks @ShuaixinHuang!
+- Source Repair explains when a VoiceStudio ZIP needs to be replaced with a Git clone, even inside another repository (#4374) — thanks @ShuaixinHuang!
+- Stories skips malformed WebVTT blocks when importing subtitles for narration (#4373) — thanks @ShuaixinHuang!
+- Translating a dub with an agent CLI now says when its login expired, it hit a rate limit or the model is unsupported, instead of "exit code 1" (#4371, #4356) — thanks @tng7576650-commits!
+- Accurate transcription keeps its speaker labels for M4A and other uploads libsndfile cannot open (#4371, #4337) — thanks @Error404-page!
+- A paid translation API that rejects your key now shows its own reason and what to check, instead of a bare "403 Forbidden" (#4371, #4357) — thanks @tng7576650-commits!
+- Voice selections commit reliably when clicked (#4216) — thanks @davidsiguenza!
+- OmniVoice always loads its reviewed model version, so a new upstream commit can no longer change or break an installed model (#4339, #4360) — thanks @velixio!
+- The stdio MCP shim starts a new session when the server reports an expired one, as the MCP spec requires, and keeps the session id on every request (#4345, #4359) — thanks @Paulo-Brito-Jr!
+- OmniVoice unload now frees the model that cached engine adapters kept alive, so GPU memory is returned (#4355, #4359) — thanks @nklowns!
+- MLX-Audio VoxCPM2 now clones from a saved voice profile, other MLX models refuse a profile up front instead of using a preset voice, and the preset picker lists only the selected model's voices (#4344, #4359) — thanks @yuningceng518-cloud!
+- Dubbing refuses to render a track whose lines were never translated, and a failed translation no longer offers a Retry that cannot succeed (#4347, #4359) — thanks @luanweslley77!
+- A finished dub always exports: without a separated background it falls back to speech only, and a failed separation is no longer reused from cache (#4346, #4359) — thanks @luanweslley77!
+- A self-healed model cache restores through the mirror the app picked, not always huggingface.co (#4349)
+- Setup downloads honour the bare-IPv6 loopback entries the app writes into NO_PROXY (#4348)
+- Rewording a model licence description no longer asks you to accept it again or stops the TTS model preloading at startup (#4336, #4334) — thanks @luanweslley77!
+- ROCm dictation now picks the installed PyTorch Whisper checkpoint that fits the GPU, so 4 GB AMD cards use large-v3 Turbo instead of falling back to the CPU (#4336) — thanks @luanweslley77!
+- OmniVoice generation no longer asks for the unreviewed fallback Higgs tokenizer licence when its bundled tokenizer is installed (#4333) — thanks @Estcool9!
+- Vietnamese numbers like 3500 now read with dot grouping (3.500) and "nghìn" as "ngàn", so OmniVoice stops dropping magnitude words (#4332) — thanks @trankeny545-sudo!
+- PyTorch Whisper word timestamps no longer hold encoder attention maps in memory, so low-VRAM GPUs and the CPU fallback stop running out of RAM (#4331) — thanks @luanweslley77!
+- Setup no longer stops on unusual Windows proxy bypass entries; they are matched against the hosts setup contacts (#4288, #4289, #4328, #4330) — thanks @Redamancy056 and @1250809257-alt!
+- VoxCPM2 installs on Windows no longer try to compile kaldifst from source (#4316, #4330) — thanks @LucasMLara!
+- Dictation on Linux ROCm keeps using the HIP GPU instead of silently transcribing on the CPU (#4327)
+- Clicking a voice card's photo on the clone page now chooses the voice; only the camera badge changes the photo (#4325)
+- Model Catalogue no longer shows a model as installed while one of its files is still downloading or was cut off (#4324)
+- A delegated in-process MCP call no longer inherits the desktop's admin and file access on the strength of its loopback address (#4303) — thanks @DeryFerd!
+- prefs.json and the per-user env file are now written atomically and flushed to disk before they are published, so a crash or power loss is far less likely to lose settings (#4299) — thanks @DeryFerd!
+- Diagnostic text and the engine-install log redact credentials carried inside a URL, and withhold a line if redaction is unavailable (#4298) — thanks @DeryFerd!
+- Offline evaluation checkpoints load with torch's safe unpickler, closing the last two bare torch.load calls (#4293) — thanks @DeryFerd!
+- Links opened from the app now open only web and mail links; a local file path can no longer launch a file (#4292) — thanks @DeryFerd!
+- Searchable pickers with a recents list no longer crash the window when the saved recents value is not a list (#4290) — thanks @DeryFerd!
+- Stories and Audiobook now show the finished result when the render connection drops just before completion on a long render — thanks [laurelbridles on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1571543200575787159)! (#4286)
+- Setup no longer warns "ROCm not configured" on laptops with an AMD iGPU plus an NVIDIA GPU running CUDA (#4285) — thanks @d7p!
+- Cloned voices with a long reference recording no longer start each clip with a clipped sound from that recording (#4272)
+- A failure that repeats can no longer push unrelated evidence out of the diagnostic outbox, so the reports that explain a session survive the one that keeps happening (#4277) — thanks @DeryFerd!
+- Model loading progress no longer briefly jumps back to 0% after reaching 100% (#4270)
+- OmniVoice understands region-tagged languages such as pt-BR and Portuguese (Brazil), and saved design voices generate without a speech-to-text model (#4269) — thanks @kirussantos for the report
+- First-run setup on Windows no longer fails building docopt, antlr4 and dora-search from source (#4268)
+- Downloads no longer fail at setup for users behind a Windows system proxy such as Clash or v2rayN, whose default bypass list was rejected (#4265)
+- Settings no longer shows a permanent "Voice gallery update rejected: HTTP 404" banner while no voice gallery is published (#4260)
+- Subtitle imports skip and count overlong timestamp millisecond fields instead of truncating them (#4259) — thanks @isnaenihidayat!
+- The built-in browser accepts bare hostnames with explicit ports in its address bar (#4258) — thanks @isnaenihidayat!
+- Export filenames repair Windows device names containing superscript digits (#4248) — thanks @isnaenihidayat!
+- Windows no longer occasionally loses track of the local data folder's identity while another VoiceStudio window is writing it (#4246)
+- The backend reports the version its checkout declares instead of a stale installed-metadata cache, so a venv that was not re-synced after a bump can no longer make the app claim the old version (#4240) — thanks @DeryFerd!
+- Export history now records a bounded, control-free destination path and shows it only to loopback callers and administrator credentials, hiding it from trusted-network, PIN and anonymous principals (#4239) — thanks @DeryFerd!
+- A backend-only test run now pins the same two isolation guards as the root suite, so a deferred model preload or the host's GPU inventory can no longer leak into it, and a parity test keeps the two conftests in step (#4238) — thanks @DeryFerd!
+- Electron's IPC trust predicate now lives in one module instead of five copies, and a registry test fails any handler that reimplements it or registers a channel outside the shared gate (#4237) — thanks @DeryFerd!
+- The route-authorization census now walks the telephony gateway's own app as well, so its voice, status and media-stream routes are covered by the guard that no mutating route ships without a written authorization decision (#4236) — thanks @DeryFerd!
+- The functional-CJK allowlist is now a path-to-reason mapping, so every exemption states why it exists, and a test reports entries whose reason is missing or whose file is gone (#4235) — thanks @DeryFerd!
+- Windows ROCm setup asks uv for the interpreter named in the reviewed recipe instead of repeating the version, and a test keeps the desktop constant in step with it (#4232) — thanks @DeryFerd!
+- iOS picks the same plural form as Android for Polish, Russian, Ukrainian, Arabic, Hindi and French counts, instead of always falling back to the one/other form (#4231) — thanks @DeryFerd!
+- omnivoice-gguf refuses to clone from a reference clip without a transcript, with the remedy, instead of failing inside the binary (#4223)
+- Windows setup now explains a torch c10.dll "WinError 1114" load failure, naming an outdated Visual C++ runtime when that is the cause and listing what to try otherwise (#4230)
+- Trimmed speech now ends with a short fade-out instead of a sharp cut-off (#4229)
+- The startup screen only says "first run can take several minutes" while the Python environment is actually being installed, and the OmniVoice engine now reports progress during cold imports, reference transcription and synthesis so slow starts are no longer killed as "sent nothing for 300s" (#4228)
+- Windows ROCm setup prefers the AMD driver's newer HIP runtime, fixing an `amdhip64_7.dll` crash on dGPU + Ryzen iGPU systems, with automatic fallback to the bundled runtime (#4225) — thanks @giuseppefaro!
+- Download buttons for generated audio, batch and audiobook exports now work in the Docker/web build (#4222, #4224) — thanks @msy-jc!
+- Windows startup errors distinguish Smart App Control evaluation mode from an active policy block (#4213) — thanks @isnaenihidayat!
+- Safari extension errors with WebKit top-level stack frames no longer open the repair and bug-report prompt (#4211) — thanks @karlnorling!
+- Dubbing keeps API requests responsive while marking fresh speech on the watermark worker; recovered speech retains its existing mark (#4198) — thanks @swax!
+- Stories and Audiobook keep saved audio with its original connection and offer an explicit availability check for older results (#4196)
+- The changelog reference allowlist no longer outlives the entries it exempts: two dead exemptions were removed and a guard now reports any future ones (#4188) — thanks @DeryFerd!
+- HTTP error messages no longer interpolate raw exception text: filesystem and parsing failures return fixed, actionable text, and the remaining details pass through core.scrub.scrub_text to redact secrets and home paths (#4183) — thanks @DeryFerd!
+- Release preparation no longer aborts when the contributors block cannot be assembled, and a missing previous release only skips that block (#4181) — thanks @DeryFerd!
+- The commit identity check now resolves to a definite status when a pull request moves mid-run, instead of leaving a required check pending forever (#4180) — thanks @DeryFerd!
+- The gallery pin check now validates a pull request with the checker from its base commit, so a PR cannot move the pin and weaken the check in one commit (#4179) — thanks @DeryFerd!
+- Bundled installs that cannot run database migrations now enforce one cloud-sync identity per voice, so a duplicate identity is caught locally instead of surfacing later as a sync conflict (#4176) — thanks @DeryFerd!
+- Phone model catalogues generate on Windows again: the hash-pinned and byte-compared contract artifacts keep LF endings in every checkout (#4175) — thanks @DeryFerd!
+- Restrict native file-opening actions to the primary app window while preserving trusted recorder exports and window-local controls (#4173) — thanks @DeryFerd!
+- Community Gallery limits mounted cards in large catalogues while retaining the current preview, keyboard focus and paging (#4169)
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- Mobile CI caches the Robolectric SDK jars and retries their download, so Maven Central rate limits no longer fail the Android job (#4367)
+- The install smoke now also runs for runtime setup changes and cancels superseded pull-request runs (#4325)
+- Python tests now run as two parallel shards and the ROCm Docker image reuses its own layer cache, shortening CI (#4322)
+- The iOS UI smoke test no longer waits on taps that are already possible, bringing its runtime back under its time limit (#4283)
+- A new check keeps both phone apps' plain-HTTP exceptions limited to the local and private hosts the contract allows (#4276) — thanks @DeryFerd!
+- Every pinned GitHub Action is resolved against the version its comment names on a weekly run, so a swapped commit SHA surfaces instead of passing the shape checks (#4275) — thanks @DeryFerd!
+- The route guard now fails when a new GET route ships without an authorization decision, so a GET that starts work or reaches the network cannot slip past the mutating-route policy (#4274) — thanks @DeryFerd!
+- Wait for hittability before every iOS UI-test tap (#4249)
+- Every GitHub Action is now pinned to the same commit across all workflows, so a security bump reaches the whole CI instead of the files the last author edited, and a test keeps it that way (#4241) — thanks @DeryFerd!
+- The bundled command's install smoke, which had no caller, now runs on the macOS and Linux legs of the install job with real uv, and skips instead of failing on Windows (#4234) — thanks @DeryFerd!
+- The install smoke now runs for the files its build actually installs, so a change to the package manifests, lockfiles, builder config or runtime setup helpers cannot break the installer unnoticed (#4233) — thanks @DeryFerd!
+- CI actions gain artifact and no-push Docker contract checks, with one bounded mobile artifact-upload retry (#4192)
+- CI pins the version of the security analyser it installs at run time, so a new release cannot silently change the findings (#4187) — thanks @DeryFerd!
+- Documentation and inventory changes run a read-only docs drift check on relevant pull requests, with rolling-issue maintenance kept in nightly/manual jobs (#4185) — thanks @DeryFerd!
+- Container builds grant the registry-write token only to the jobs that publish images, not to every job in the workflow (#4177) — thanks @DeryFerd!
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @tng7576650-commits — translation provider and agent failure messages (#4356, #4357)
+- @Error404-page — speaker labels lost on M4A uploads (#4337)
+- @luanweslley77 — untranslated dubs, missing-background exports, ROCm dictation on 4 GB cards and licence notes edits (#4317, #4318, #4334, #4335, #4346, #4347)
+- @yuningceng518-cloud — MLX VoxCPM2 ignoring the saved voice profile (#4344)
+- @nklowns — OmniVoice keeping GPU memory after unload (#4355)
+- @trankeny545-sudo — Vietnamese numbers losing magnitude words (#4319)
+- @Estcool9 — the fallback tokenizer licence blocking generation (#4329)
+- @Redamancy056 and @1250809257-alt — Windows proxy bypass entries stopping setup (#4288, #4289, #4328)
+- @LucasMLara — VoxCPM2 failing to install on Windows (#4316)
+- @MASHHOOD2019 — the Pro licence and model-weights wording (#4267)
+- @Paulo-Brito-Jr — MCP shim session handling; the original failure is still being confirmed (#4345)
+- @jailbird147 — Windows setup failing to build source-only packages (#4253)
+- @Wahap404 — setup downloads failing behind a system proxy (#4262)
+- @baoyu0 — the voice gallery 404 banner (#4251)
+- @kirussantos — region-tagged OmniVoice languages (#4269)
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.8] — 2026-11-23
+
+**Highlights**
+
+- Faster app launch and dubbing start, and installers about 425 MB smaller (#4320, #4322, #4323)
+- Generate and the MCP tool add paragraph pauses and understand [slow], [fast], [emphasis] and [spell] (#4254)
+- Dubbing no longer renders an untranslated track as the target language, and a finished dub always exports (#4347, #4346)
+- Linux ROCm dictation stays on the GPU, including 4 GB AMD cards (#4327, #4336)
+- OmniVoice frees its GPU memory on unload and always loads its reviewed model version (#4355, #4360)
+
+### Changed
+
+- The Dub demo videos now download on demand (about 10 MB, only when you click Download) instead of shipping inside the app (#4326)
+- Dubbing starts faster: one audio extraction pass, scene detection overlapped with background separation on GPUs, half-precision translation on CUDA, lighter job saves and a leaner history list; opt-in batched Whisper with `OMNIVOICE_ASR_BATCHED=1` (#4323)
+- Windows, macOS and Linux installers drop about 425 MB of unused UI packages from the app archive (#4322)
+- Renderer re-renders less: the render timer no longer redraws every generation view, waveforms load only for visible clips under 10 minutes, long transcripts window their segments, and status polls back off when the backend is busy or events are live (#4321).
+- Faster Electron app launch, UI navigation, and backend engine/database startup across macOS, Windows, and Linux (#4320)
+- The title bar offers "Get Pro app" to Pro accounts, linking to the Pro download in your dashboard, and "Upgrade to Pro" to other signed-in accounts (#4287) — thanks @micronox for the report
+- Opt-in automatic failure reports now name which part of the app failed (main process, GPU or helper process, GPU job timeout or network) instead of reporting an unknown error (#4243)
+- Removed the unused retired desktop release cleanup helper and its ownership entry. (#4172) — thanks @salemalkadadi-debug!
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Generate and the MCP generate_speech tool can add silence between paragraphs, trim engine edge silence, and understand [slow], [fast], [emphasis] and [spell] (#4254) — thanks @velixio!
+- Windows and Linux x64 PCs whose NVIDIA cards are all GTX 900/1000-series (compute capability 5.0 to 6.x, driver 525 or newer) now run on the GPU with a CUDA 12.6 PyTorch build, a one-time ~3 GB download on the next launch; voices, projects and models are kept (#4242)
+- Settings → General can keep VoiceStudio and its running jobs alive in the tray when you close the window, instead of quitting (#4174)
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- The README says the Pro Commercial License covers VoiceStudio's code, not model weights, and that the default OmniVoice weights are non-commercial (#4282, #4267)
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- OmniVoice always loads its reviewed model version, so a new upstream commit can no longer change or break an installed model (#4339, #4360) — thanks @velixio!
+- The stdio MCP shim starts a new session when the server reports an expired one, as the MCP spec requires, and keeps the session id on every request (#4345, #4359) — thanks @Paulo-Brito-Jr!
+- OmniVoice unload now frees the model that cached engine adapters kept alive, so GPU memory is returned (#4355, #4359) — thanks @nklowns!
+- MLX-Audio VoxCPM2 now clones from a saved voice profile, other MLX models refuse a profile up front instead of using a preset voice, and the preset picker lists only the selected model's voices (#4344, #4359) — thanks @yuningceng518-cloud!
+- Dubbing refuses to render a track whose lines were never translated, and a failed translation no longer offers a Retry that cannot succeed (#4347, #4359) — thanks @luanweslley77!
+- A finished dub always exports: without a separated background it falls back to speech only, and a failed separation is no longer reused from cache (#4346, #4359) — thanks @luanweslley77!
+- A self-healed model cache restores through the mirror the app picked, not always huggingface.co (#4349)
+- Setup downloads honour the bare-IPv6 loopback entries the app writes into NO_PROXY (#4348)
+- Rewording a model licence description no longer asks you to accept it again or stops the TTS model preloading at startup (#4336, #4334) — thanks @luanweslley77!
+- ROCm dictation now picks the installed PyTorch Whisper checkpoint that fits the GPU, so 4 GB AMD cards use large-v3 Turbo instead of falling back to the CPU (#4336) — thanks @luanweslley77!
+- OmniVoice generation no longer asks for the unreviewed fallback Higgs tokenizer licence when its bundled tokenizer is installed (#4333) — thanks @Estcool9!
+- Vietnamese numbers like 3500 now read with dot grouping (3.500) and "nghìn" as "ngàn", so OmniVoice stops dropping magnitude words (#4332) — thanks @trankeny545-sudo!
+- PyTorch Whisper word timestamps no longer hold encoder attention maps in memory, so low-VRAM GPUs and the CPU fallback stop running out of RAM (#4331) — thanks @luanweslley77!
+- Setup no longer stops on unusual Windows proxy bypass entries; they are matched against the hosts setup contacts (#4288, #4289, #4328, #4330) — thanks @Redamancy056 and @1250809257-alt!
+- VoxCPM2 installs on Windows no longer try to compile kaldifst from source (#4316, #4330) — thanks @LucasMLara!
+- Dictation on Linux ROCm keeps using the HIP GPU instead of silently transcribing on the CPU (#4327)
+- Clicking a voice card's photo on the clone page now chooses the voice; only the camera badge changes the photo (#4325)
+- Model Catalogue no longer shows a model as installed while one of its files is still downloading or was cut off (#4324)
+- A delegated in-process MCP call no longer inherits the desktop's admin and file access on the strength of its loopback address (#4303) — thanks @DeryFerd!
+- prefs.json and the per-user env file are now written atomically and flushed to disk before they are published, so a crash or power loss is far less likely to lose settings (#4299) — thanks @DeryFerd!
+- Diagnostic text and the engine-install log redact credentials carried inside a URL, and withhold a line if redaction is unavailable (#4298) — thanks @DeryFerd!
+- Offline evaluation checkpoints load with torch's safe unpickler, closing the last two bare torch.load calls (#4293) — thanks @DeryFerd!
+- Links opened from the app now open only web and mail links; a local file path can no longer launch a file (#4292) — thanks @DeryFerd!
+- Searchable pickers with a recents list no longer crash the window when the saved recents value is not a list (#4290) — thanks @DeryFerd!
+- Stories and Audiobook now show the finished result when the render connection drops just before completion on a long render — thanks [laurelbridles on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1571543200575787159)! (#4286)
+- Setup no longer warns "ROCm not configured" on laptops with an AMD iGPU plus an NVIDIA GPU running CUDA (#4285) — thanks @d7p!
+- Cloned voices with a long reference recording no longer start each clip with a clipped sound from that recording (#4272)
+- A failure that repeats can no longer push unrelated evidence out of the diagnostic outbox, so the reports that explain a session survive the one that keeps happening (#4277) — thanks @DeryFerd!
+- Model loading progress no longer briefly jumps back to 0% after reaching 100% (#4270)
+- OmniVoice understands region-tagged languages such as pt-BR and Portuguese (Brazil), and saved design voices generate without a speech-to-text model (#4269) — thanks @kirussantos for the report
+- First-run setup on Windows no longer fails building docopt, antlr4 and dora-search from source (#4268)
+- Downloads no longer fail at setup for users behind a Windows system proxy such as Clash or v2rayN, whose default bypass list was rejected (#4265)
+- Settings no longer shows a permanent "Voice gallery update rejected: HTTP 404" banner while no voice gallery is published (#4260)
+- Subtitle imports skip and count overlong timestamp millisecond fields instead of truncating them (#4259) — thanks @isnaenihidayat!
+- The built-in browser accepts bare hostnames with explicit ports in its address bar (#4258) — thanks @isnaenihidayat!
+- Export filenames repair Windows device names containing superscript digits (#4248) — thanks @isnaenihidayat!
+- Windows no longer occasionally loses track of the local data folder's identity while another VoiceStudio window is writing it (#4246)
+- The backend reports the version its checkout declares instead of a stale installed-metadata cache, so a venv that was not re-synced after a bump can no longer make the app claim the old version (#4240) — thanks @DeryFerd!
+- Export history now records a bounded, control-free destination path and shows it only to loopback callers and administrator credentials, hiding it from trusted-network, PIN and anonymous principals (#4239) — thanks @DeryFerd!
+- A backend-only test run now pins the same two isolation guards as the root suite, so a deferred model preload or the host's GPU inventory can no longer leak into it, and a parity test keeps the two conftests in step (#4238) — thanks @DeryFerd!
+- Electron's IPC trust predicate now lives in one module instead of five copies, and a registry test fails any handler that reimplements it or registers a channel outside the shared gate (#4237) — thanks @DeryFerd!
+- The route-authorization census now walks the telephony gateway's own app as well, so its voice, status and media-stream routes are covered by the guard that no mutating route ships without a written authorization decision (#4236) — thanks @DeryFerd!
+- The functional-CJK allowlist is now a path-to-reason mapping, so every exemption states why it exists, and a test reports entries whose reason is missing or whose file is gone (#4235) — thanks @DeryFerd!
+- Windows ROCm setup asks uv for the interpreter named in the reviewed recipe instead of repeating the version, and a test keeps the desktop constant in step with it (#4232) — thanks @DeryFerd!
+- iOS picks the same plural form as Android for Polish, Russian, Ukrainian, Arabic, Hindi and French counts, instead of always falling back to the one/other form (#4231) — thanks @DeryFerd!
+- omnivoice-gguf refuses to clone from a reference clip without a transcript, with the remedy, instead of failing inside the binary (#4223)
+- Windows setup now explains a torch c10.dll "WinError 1114" load failure, naming an outdated Visual C++ runtime when that is the cause and listing what to try otherwise (#4230)
+- Trimmed speech now ends with a short fade-out instead of a sharp cut-off (#4229)
+- The startup screen only says "first run can take several minutes" while the Python environment is actually being installed, and the OmniVoice engine now reports progress during cold imports, reference transcription and synthesis so slow starts are no longer killed as "sent nothing for 300s" (#4228)
+- Windows ROCm setup prefers the AMD driver's newer HIP runtime, fixing an `amdhip64_7.dll` crash on dGPU + Ryzen iGPU systems, with automatic fallback to the bundled runtime (#4225) — thanks @giuseppefaro!
+- Download buttons for generated audio, batch and audiobook exports now work in the Docker/web build (#4222, #4224) — thanks @msy-jc!
+- Windows startup errors distinguish Smart App Control evaluation mode from an active policy block (#4213) — thanks @isnaenihidayat!
+- Safari extension errors with WebKit top-level stack frames no longer open the repair and bug-report prompt (#4211) — thanks @karlnorling!
+- Dubbing keeps API requests responsive while marking fresh speech on the watermark worker; recovered speech retains its existing mark (#4198) — thanks @swax!
+- Stories and Audiobook keep saved audio with its original connection and offer an explicit availability check for older results (#4196)
+- The changelog reference allowlist no longer outlives the entries it exempts: two dead exemptions were removed and a guard now reports any future ones (#4188) — thanks @DeryFerd!
+- HTTP error messages no longer interpolate raw exception text: filesystem and parsing failures return fixed, actionable text, and the remaining details pass through core.scrub.scrub_text to redact secrets and home paths (#4183) — thanks @DeryFerd!
+- Release preparation no longer aborts when the contributors block cannot be assembled, and a missing previous release only skips that block (#4181) — thanks @DeryFerd!
+- The commit identity check now resolves to a definite status when a pull request moves mid-run, instead of leaving a required check pending forever (#4180) — thanks @DeryFerd!
+- The gallery pin check now validates a pull request with the checker from its base commit, so a PR cannot move the pin and weaken the check in one commit (#4179) — thanks @DeryFerd!
+- Bundled installs that cannot run database migrations now enforce one cloud-sync identity per voice, so a duplicate identity is caught locally instead of surfacing later as a sync conflict (#4176) — thanks @DeryFerd!
+- Phone model catalogues generate on Windows again: the hash-pinned and byte-compared contract artifacts keep LF endings in every checkout (#4175) — thanks @DeryFerd!
+- Restrict native file-opening actions to the primary app window while preserving trusted recorder exports and window-local controls (#4173) — thanks @DeryFerd!
+- Community Gallery limits mounted cards in large catalogues while retaining the current preview, keyboard focus and paging (#4169)
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- The install smoke now also runs for runtime setup changes and cancels superseded pull-request runs (#4325)
+- Python tests now run as two parallel shards and the ROCm Docker image reuses its own layer cache, shortening CI (#4322)
+- The iOS UI smoke test no longer waits on taps that are already possible, bringing its runtime back under its time limit (#4283)
+- A new check keeps both phone apps' plain-HTTP exceptions limited to the local and private hosts the contract allows (#4276) — thanks @DeryFerd!
+- Every pinned GitHub Action is resolved against the version its comment names on a weekly run, so a swapped commit SHA surfaces instead of passing the shape checks (#4275) — thanks @DeryFerd!
+- The route guard now fails when a new GET route ships without an authorization decision, so a GET that starts work or reaches the network cannot slip past the mutating-route policy (#4274) — thanks @DeryFerd!
+- Wait for hittability before every iOS UI-test tap (#4249)
+- Every GitHub Action is now pinned to the same commit across all workflows, so a security bump reaches the whole CI instead of the files the last author edited, and a test keeps it that way (#4241) — thanks @DeryFerd!
+- The bundled command's install smoke, which had no caller, now runs on the macOS and Linux legs of the install job with real uv, and skips instead of failing on Windows (#4234) — thanks @DeryFerd!
+- The install smoke now runs for the files its build actually installs, so a change to the package manifests, lockfiles, builder config or runtime setup helpers cannot break the installer unnoticed (#4233) — thanks @DeryFerd!
+- CI actions gain artifact and no-push Docker contract checks, with one bounded mobile artifact-upload retry (#4192)
+- CI pins the version of the security analyser it installs at run time, so a new release cannot silently change the findings (#4187) — thanks @DeryFerd!
+- Documentation and inventory changes run a read-only docs drift check on relevant pull requests, with rolling-issue maintenance kept in nightly/manual jobs (#4185) — thanks @DeryFerd!
+- Container builds grant the registry-write token only to the jobs that publish images, not to every job in the workflow (#4177) — thanks @DeryFerd!
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @luanweslley77 — untranslated dubs, missing-background exports, ROCm dictation on 4 GB cards and licence notes edits (#4317, #4318, #4334, #4335, #4346, #4347)
+- @yuningceng518-cloud — MLX VoxCPM2 ignoring the saved voice profile (#4344)
+- @nklowns — OmniVoice keeping GPU memory after unload (#4355)
+- @trankeny545-sudo — Vietnamese numbers losing magnitude words (#4319)
+- @Estcool9 — the fallback tokenizer licence blocking generation (#4329)
+- @Redamancy056 and @1250809257-alt — Windows proxy bypass entries stopping setup (#4288, #4289, #4328)
+- @LucasMLara — VoxCPM2 failing to install on Windows (#4316)
+- @MASHHOOD2019 — the Pro licence and model-weights wording (#4267)
+- @Paulo-Brito-Jr — MCP shim session handling; the original failure is still being confirmed (#4345)
+- @jailbird147 — Windows setup failing to build source-only packages (#4253)
+- @Wahap404 — setup downloads failing behind a system proxy (#4262)
+- @baoyu0 — the voice gallery 404 banner (#4251)
+- @kirussantos — region-tagged OmniVoice languages (#4269)
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.7] — 2026-11-20
+
+**Highlights**
+
+- Windows first-run setup no longer fails building docopt, antlr4 and dora-search from source (#4268)
+- Setup downloads work behind Windows system proxies such as Clash and v2rayN (#4265)
+- OmniVoice speaks region-tagged languages such as pt-BR, and saved design voices generate without a speech-to-text model (#4269)
+- Settings no longer shows a permanent voice gallery "HTTP 404" banner (#4260)
+- A failure that keeps repeating can no longer push other diagnostic reports out of the outbox (#4277)
+
+### Changed
+
+- Opt-in automatic failure reports now name which part of the app failed (main process, GPU or helper process, GPU job timeout or network) instead of reporting an unknown error (#4243)
+- Removed the unused retired desktop release cleanup helper and its ownership entry. (#4172) — thanks @salemalkadadi-debug!
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Windows and Linux x64 PCs whose NVIDIA cards are all GTX 900/1000-series (compute capability 5.0 to 6.x, driver 525 or newer) now run on the GPU with a CUDA 12.6 PyTorch build, a one-time ~3 GB download on the next launch; voices, projects and models are kept (#4242)
+- Settings → General can keep VoiceStudio and its running jobs alive in the tray when you close the window, instead of quitting (#4174)
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- A failure that repeats can no longer push unrelated evidence out of the diagnostic outbox, so the reports that explain a session survive the one that keeps happening (#4277) — thanks @DeryFerd!
+- Model loading progress no longer briefly jumps back to 0% after reaching 100% (#4270)
+- OmniVoice understands region-tagged languages such as pt-BR and Portuguese (Brazil), and saved design voices generate without a speech-to-text model (#4269) — thanks @kirussantos for the report
+- First-run setup on Windows no longer fails building docopt, antlr4 and dora-search from source (#4268)
+- Downloads no longer fail at setup for users behind a Windows system proxy such as Clash or v2rayN, whose default bypass list was rejected (#4265)
+- Settings no longer shows a permanent "Voice gallery update rejected: HTTP 404" banner while no voice gallery is published (#4260)
+- Subtitle imports skip and count overlong timestamp millisecond fields instead of truncating them (#4259) — thanks @isnaenihidayat!
+- The built-in browser accepts bare hostnames with explicit ports in its address bar (#4258) — thanks @isnaenihidayat!
+- Export filenames repair Windows device names containing superscript digits (#4248) — thanks @isnaenihidayat!
+- Windows no longer occasionally loses track of the local data folder's identity while another VoiceStudio window is writing it (#4246)
+- The backend reports the version its checkout declares instead of a stale installed-metadata cache, so a venv that was not re-synced after a bump can no longer make the app claim the old version (#4240) — thanks @DeryFerd!
+- Export history now records a bounded, control-free destination path and shows it only to loopback callers and administrator credentials, hiding it from trusted-network, PIN and anonymous principals (#4239) — thanks @DeryFerd!
+- A backend-only test run now pins the same two isolation guards as the root suite, so a deferred model preload or the host's GPU inventory can no longer leak into it, and a parity test keeps the two conftests in step (#4238) — thanks @DeryFerd!
+- Electron's IPC trust predicate now lives in one module instead of five copies, and a registry test fails any handler that reimplements it or registers a channel outside the shared gate (#4237) — thanks @DeryFerd!
+- The route-authorization census now walks the telephony gateway's own app as well, so its voice, status and media-stream routes are covered by the guard that no mutating route ships without a written authorization decision (#4236) — thanks @DeryFerd!
+- The functional-CJK allowlist is now a path-to-reason mapping, so every exemption states why it exists, and a test reports entries whose reason is missing or whose file is gone (#4235) — thanks @DeryFerd!
+- Windows ROCm setup asks uv for the interpreter named in the reviewed recipe instead of repeating the version, and a test keeps the desktop constant in step with it (#4232) — thanks @DeryFerd!
+- iOS picks the same plural form as Android for Polish, Russian, Ukrainian, Arabic, Hindi and French counts, instead of always falling back to the one/other form (#4231) — thanks @DeryFerd!
+- omnivoice-gguf refuses to clone from a reference clip without a transcript, with the remedy, instead of failing inside the binary (#4223)
+- Windows setup now explains a torch c10.dll "WinError 1114" load failure, naming an outdated Visual C++ runtime when that is the cause and listing what to try otherwise (#4230)
+- Trimmed speech now ends with a short fade-out instead of a sharp cut-off (#4229)
+- The startup screen only says "first run can take several minutes" while the Python environment is actually being installed, and the OmniVoice engine now reports progress during cold imports, reference transcription and synthesis so slow starts are no longer killed as "sent nothing for 300s" (#4228)
+- Windows ROCm setup prefers the AMD driver's newer HIP runtime, fixing an `amdhip64_7.dll` crash on dGPU + Ryzen iGPU systems, with automatic fallback to the bundled runtime (#4225) — thanks @giuseppefaro!
+- Download buttons for generated audio, batch and audiobook exports now work in the Docker/web build (#4222, #4224) — thanks @msy-jc!
+- Windows startup errors distinguish Smart App Control evaluation mode from an active policy block (#4213) — thanks @isnaenihidayat!
+- Safari extension errors with WebKit top-level stack frames no longer open the repair and bug-report prompt (#4211) — thanks @karlnorling!
+- Dubbing keeps API requests responsive while marking fresh speech on the watermark worker; recovered speech retains its existing mark (#4198) — thanks @swax!
+- Stories and Audiobook keep saved audio with its original connection and offer an explicit availability check for older results (#4196)
+- The changelog reference allowlist no longer outlives the entries it exempts: two dead exemptions were removed and a guard now reports any future ones (#4188) — thanks @DeryFerd!
+- HTTP error messages no longer interpolate raw exception text: filesystem and parsing failures return fixed, actionable text, and the remaining details pass through core.scrub.scrub_text to redact secrets and home paths (#4183) — thanks @DeryFerd!
+- Release preparation no longer aborts when the contributors block cannot be assembled, and a missing previous release only skips that block (#4181) — thanks @DeryFerd!
+- The commit identity check now resolves to a definite status when a pull request moves mid-run, instead of leaving a required check pending forever (#4180) — thanks @DeryFerd!
+- The gallery pin check now validates a pull request with the checker from its base commit, so a PR cannot move the pin and weaken the check in one commit (#4179) — thanks @DeryFerd!
+- Bundled installs that cannot run database migrations now enforce one cloud-sync identity per voice, so a duplicate identity is caught locally instead of surfacing later as a sync conflict (#4176) — thanks @DeryFerd!
+- Phone model catalogues generate on Windows again: the hash-pinned and byte-compared contract artifacts keep LF endings in every checkout (#4175) — thanks @DeryFerd!
+- Restrict native file-opening actions to the primary app window while preserving trusted recorder exports and window-local controls (#4173) — thanks @DeryFerd!
+- Community Gallery limits mounted cards in large catalogues while retaining the current preview, keyboard focus and paging (#4169)
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- A new check keeps both phone apps' plain-HTTP exceptions limited to the local and private hosts the contract allows (#4276) — thanks @DeryFerd!
+- Every pinned GitHub Action is resolved against the version its comment names on a weekly run, so a swapped commit SHA surfaces instead of passing the shape checks (#4275) — thanks @DeryFerd!
+- The route guard now fails when a new GET route ships without an authorization decision, so a GET that starts work or reaches the network cannot slip past the mutating-route policy (#4274) — thanks @DeryFerd!
+- Wait for hittability before every iOS UI-test tap (#4249)
+- Every GitHub Action is now pinned to the same commit across all workflows, so a security bump reaches the whole CI instead of the files the last author edited, and a test keeps it that way (#4241) — thanks @DeryFerd!
+- The bundled command's install smoke, which had no caller, now runs on the macOS and Linux legs of the install job with real uv, and skips instead of failing on Windows (#4234) — thanks @DeryFerd!
+- The install smoke now runs for the files its build actually installs, so a change to the package manifests, lockfiles, builder config or runtime setup helpers cannot break the installer unnoticed (#4233) — thanks @DeryFerd!
+- CI actions gain artifact and no-push Docker contract checks, with one bounded mobile artifact-upload retry (#4192)
+- CI pins the version of the security analyser it installs at run time, so a new release cannot silently change the findings (#4187) — thanks @DeryFerd!
+- Documentation and inventory changes run a read-only docs drift check on relevant pull requests, with rolling-issue maintenance kept in nightly/manual jobs (#4185) — thanks @DeryFerd!
+- Container builds grant the registry-write token only to the jobs that publish images, not to every job in the workflow (#4177) — thanks @DeryFerd!
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @jailbird147 — Windows setup failing to build source-only packages (#4253)
+- @Wahap404 — setup downloads failing behind a system proxy (#4262)
+- @baoyu0 — the voice gallery 404 banner (#4251)
+- @kirussantos — region-tagged OmniVoice languages (#4269)
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.6] — 2026-11-18
+
+**Highlights**
+
+- GTX 900/1000-series NVIDIA cards run on the GPU again with a CUDA 12.6 PyTorch build (#4242)
+- Close to tray: keep VoiceStudio and its jobs running when you close the window (#4174)
+- Download buttons work in the Docker/web build (#4224)
+- Faster-feeling starts: no more "first run" hint on every launch, and slow cold loads are no longer killed after 300 s (#4228)
+- Security hardening across file actions, HTTP errors and CI, plus clearer Windows setup errors (#4173–#4188, #4213, #4230)
+
+### Changed
+
+- Opt-in automatic failure reports now name which part of the app failed (main process, GPU or helper process, GPU job timeout or network) instead of reporting an unknown error (#4243)
+- Removed the unused retired desktop release cleanup helper and its ownership entry. (#4172) — thanks @salemalkadadi-debug!
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Windows and Linux x64 PCs whose NVIDIA cards are all GTX 900/1000-series (compute capability 5.0 to 6.x, driver 525 or newer) now run on the GPU with a CUDA 12.6 PyTorch build, a one-time ~3 GB download on the next launch; voices, projects and models are kept (#4242)
+- Settings → General can keep VoiceStudio and its running jobs alive in the tray when you close the window, instead of quitting (#4174)
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- Windows setup now explains a torch c10.dll "WinError 1114" load failure, naming an outdated Visual C++ runtime when that is the cause and listing what to try otherwise (#4230)
+- Trimmed speech now ends with a short fade-out instead of a sharp cut-off (#4229)
+- The startup screen only says "first run can take several minutes" while the Python environment is actually being installed, and the OmniVoice engine now reports progress during cold imports, reference transcription and synthesis so slow starts are no longer killed as "sent nothing for 300s" (#4228)
+- Windows ROCm setup prefers the AMD driver's newer HIP runtime, fixing an `amdhip64_7.dll` crash on dGPU + Ryzen iGPU systems, with automatic fallback to the bundled runtime (#4225) — thanks @giuseppefaro!
+- Download buttons for generated audio, batch and audiobook exports now work in the Docker/web build (#4222, #4224) — thanks @msy-jc!
+- Windows startup errors distinguish Smart App Control evaluation mode from an active policy block (#4213) — thanks @isnaenihidayat!
+- Safari extension errors with WebKit top-level stack frames no longer open the repair and bug-report prompt (#4211) — thanks @karlnorling!
+- Dubbing keeps API requests responsive while marking fresh speech on the watermark worker; recovered speech retains its existing mark (#4198) — thanks @swax!
+- Stories and Audiobook keep saved audio with its original connection and offer an explicit availability check for older results (#4196)
+- The changelog reference allowlist no longer outlives the entries it exempts: two dead exemptions were removed and a guard now reports any future ones (#4188) — thanks @DeryFerd!
+- HTTP error messages no longer interpolate raw exception text: filesystem and parsing failures return fixed, actionable text, and the remaining details pass through core.scrub.scrub_text to redact secrets and home paths (#4183) — thanks @DeryFerd!
+- Release preparation no longer aborts when the contributors block cannot be assembled, and a missing previous release only skips that block (#4181) — thanks @DeryFerd!
+- The commit identity check now resolves to a definite status when a pull request moves mid-run, instead of leaving a required check pending forever (#4180) — thanks @DeryFerd!
+- The gallery pin check now validates a pull request with the checker from its base commit, so a PR cannot move the pin and weaken the check in one commit (#4179) — thanks @DeryFerd!
+- Bundled installs that cannot run database migrations now enforce one cloud-sync identity per voice, so a duplicate identity is caught locally instead of surfacing later as a sync conflict (#4176) — thanks @DeryFerd!
+- Phone model catalogues generate on Windows again: the hash-pinned and byte-compared contract artifacts keep LF endings in every checkout (#4175) — thanks @DeryFerd!
+- Restrict native file-opening actions to the primary app window while preserving trusted recorder exports and window-local controls (#4173) — thanks @DeryFerd!
+- Community Gallery limits mounted cards in large catalogues while retaining the current preview, keyboard focus and paging (#4169)
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- CI actions gain artifact and no-push Docker contract checks, with one bounded mobile artifact-upload retry (#4192)
+- CI pins the version of the security analyser it installs at run time, so a new release cannot silently change the findings (#4187) — thanks @DeryFerd!
+- Documentation and inventory changes run a read-only docs drift check on relevant pull requests, with rolling-issue maintenance kept in nightly/manual jobs (#4185) — thanks @DeryFerd!
+- Container builds grant the registry-write token only to the jobs that publish images, not to every job in the workflow (#4177) — thanks @DeryFerd!
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.5] — 2026-11-16
+
+This beta adds separately opted-in automatic error reports, so failures can reach the maintainers without a manual bug report. Reports stay off unless you allow them, and never include audio, text, files, names, credentials or logs.
+
+**Highlights**
+
+- Optional automatic error reports stay off until separately allowed in Privacy
+- Android Stories and Audiobook keep long manuscripts scrollable and recover drafts through activity recreation
+- Stories can merge adjacent lines with compatible speaker and voice settings
+- Linux ROCm setup preserves its installed PyTorch stack, and GPU readiness reflects failed self-tests
+- Phone dub exports check available space and avoid false low-space errors on iOS
+
+**Upgrading:** install over the existing app or use Settings → Updates → Beta. Voices, projects, settings and installed models stay in place.
+
+### Changed
+
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Docs
+
+- The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+
+### Fixed
+
+- Desktop failure observers retain the original consent during backend restarts and preserve normal Promise behavior. (#4209)
+- CosyVoice catalogue downloads skip unused alternative model files and use the same required assets as managed installs. (#4207)
+- Android keeps large manuscripts editable and recoverable, and retains reporting consent through permission prompts. (#4206) — thanks @gaino-svg!
+- The closed-PR CI sweep requests cancellations incrementally, preserves partial progress and reports incomplete searches or skipped requests accurately (#4189) — thanks @DeryFerd!
+- Kept automatic error reports bound to original consent through delayed work and recovery, and preserved native CI verification (#4184) — thanks @DeryFerd!
+- Windows ROCm setup preserves working-install stamps, verifies the pinned interpreter, and reports native crash exit codes (#4182) — thanks @DeryFerd!
+- Windows checkouts no longer fail the CLI packaging tests: the Debian maintainer-script cases skip when the host has no POSIX shell or symlink privileges (#4178) — thanks @DeryFerd!
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- CI reuses unchanged iOS checks, rechecks shared diagnostic inputs and skips Nix builds for documentation and test changes. (#4208)
+- Windows release and optional-engine tests use portable text fixtures, native Bash and normalized cache paths (#4197) — thanks @swax!
+- Release builds load app-intake credentials from GitHub Actions Secrets without public-variable fallbacks (#4204, #4205)
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+### Bug reporters
+
+- @gaino-svg — long Android manuscripts (#4201)
+- @renaldyramadani123-code and @freemood36-svg — native-crash evidence that improved manual reports; the underlying Windows crash remains unresolved (#4142, #4158, #4162)
+- @rockziepromax — MOSS-TTS-Nano voice cloning (#4063)
+- @MeinLive — GGUF GPU crashes and the relocated runtime lookup (#4050, #4051)
+- @user555gtb — directions that interrupted full dubs (#4054)
+- @dimfk001git — audiobook MP3 playback and downloads (#4071)
+- [hugotriunfa18 on Discord](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102) — the installed-model licence action (#4143)
+- [vinhson on Discord](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350) — VoxCPM2 installation evidence retained in the tracker; this report remains unresolved (#4154)
+
+## [0.5.9-beta.4] — 2026-11-16
+
+This beta was tagged but never published; its changes ship in 0.5.9-beta.5. It adds separately opted-in automatic error reports, so failures can reach the maintainers without a manual bug report. Reports stay off unless you allow them, and never include audio, text, files, names, credentials or logs.
+
+**Highlights**
+
+- Optional automatic error reports on desktop, phones and server installs, asked once with equal Allow / Keep off choices and switchable any time in Privacy
+- Stories can merge adjacent lines that share a speaker and compatible voice settings
+- Linux ROCm setup no longer downloads CUDA packages and keeps its installed PyTorch when resuming
+- GPU readiness reflects a failed self-test instead of reporting the GPU ready
+- Phone dub exports check free space first, avoiding false low-space errors on iOS
+
+**Upgrading:** install over the existing app or use Settings → Updates → Beta. Voices, projects, settings and installed models stay in place.
+
+### Added
+
+- Stories can merge adjacent lines with the same speaker and compatible voice/speed settings while preserving text and inline directions — thanks [cvak on Discord](https://discord.com/channels/1497926884707799144/1497926886020354102/1566929293853073429)! (#4161)
+- Added separately opted-in failure reporting through Supermetry app intake across desktop, mobile and server installs, with private metadata and consent-controlled retries (#4137)
+
+### Docs
+
+- Document the enforced up-to-date merge gate while the repository cannot use GitHub merge queues (#4165)
+
+### Fixed
+
+- Phone dubbing clip/stem exports check output space on both platforms and avoid false low-space errors on iOS (#4168)
+- Linux ROCm setup skips CUDA downloads and preserves its installed PyTorch stack on resume (#4167) — thanks @khryztiam!
+- GPU readiness and in-process routing reflect completed self-test failures (#4166) — thanks @khryztiam!
+- CLA audits keep exempt accounts visible for provenance review without reporting a missing required signature (#4164)
+- Release rehearsals show measured Android APK signing, and tagged downloads require matching signature evidence (#4163)
+- Manual Windows crash reports retain the faulting thread ahead of verbose status tails — thanks @renaldyramadani123-code and @freemood36-svg! (#4162)
+
+### CI
+
+- Fixed Android screenshot capture waiting behind the optional error-report prompt (#4202) — thanks @velixio!
+- Keep iOS voice-search and download checks reliable across saved model choices (#4171)
+
+## [0.5.9-beta.3] — 2026-11-15
+
+Setup and model downloads recover more reliably after interrupted transfers, low-space retries and transient connection failures. This beta also improves low-VRAM generation, pronunciation, long-recording transcription, plain-text exports in Dubbing and Transcriptions, and Android downloads.
+
+**Highlights**
+
+- Setup reuses verified wheels and retries transient connection failures; model downloads reject corrupt ranges while preserving valid work
+- Low-VRAM GPUs release idle models before generation
+- Saved pronunciation entries and inline overrides work across speech, Dub, batch and voice conversion
+- Save plain transcripts from Dubbing before or after generation on desktop, or from generated paired-phone results; Transcriptions also exports SRT with genuine cue timings and handles long recordings with duration-scaled limits
+- Android downloads work through eligible VPN routes, and installed gated models open their licence review dialog
+
+**Testing wanted:** small-GPU generation under memory pressure; pronunciation in Dub, batch and voice conversion; long-file transcription and text/SRT export; edited Dubbing transcripts before generation and paired-phone TXT sharing; low-space or restricted-network setup; interrupted model downloads followed by Retry; and Android downloads with a VPN and cellular opt-in.
+
+**Known scope:** the low-memory Mac Stories performance report [#4090](https://github.com/debpalash/VoiceStudio/issues/4090), Stories playback report [#4136](https://github.com/debpalash/VoiceStudio/issues/4136), legacy Dubbing Method Not Allowed report [#4127](https://github.com/debpalash/VoiceStudio/issues/4127) and Windows native model-loading crash [#4142](https://github.com/debpalash/VoiceStudio/issues/4142) remain unresolved. Dubbing TXT export answers the separate plain-transcript request in #4127; it does not repair or establish a retest of the archived v0.3.8 Tauri SRT/405 failure. VoxCPM2 installation report [#4150](https://github.com/debpalash/VoiceStudio/issues/4150) still needs the original failing step and logs. The playback wording does not fix the underlying Stories failure. Download transport pinning applies to accelerated transfers, rather than all Hub metadata or plain Hugging Face fallback traffic.
+
+**Upgrading:** install over the existing app or use Settings → Updates → Beta. Voices, projects, settings and installed models stay in place. The release workflow adds the download table from actual desktop and phone artifacts, including measured signing results.
+
+### Changed
+
+- Removed an unused legacy update-busy helper while retaining active restart protection (#4149) — thanks @themrbeasley!
+- Retired an unused legacy update toast while preserving the active Electron update controls (#4141) — thanks @themrbeasley!
+
+### Added
+
+- Dubbing exports the selected transcript as plain UTF-8 TXT, including edited text before generating a dub, with native Save As and paired phone sharing. (#4155) — thanks @shivamdhiman999111-source!
+
+### Docs
+
+- Track the unresolved VoxCPM2 installation report separately from GPU fallback fixes, reported by [vinhson](https://discord.com/users/1025270992882376704) (#4154)
+- Document host-managed Tailscale access for Docker without sharing the host daemon socket (#4111) — thanks @MaverickKB!
+- Installation tracking separates shipped fixes, pending repairs and unresolved report evidence (#4121)
+- Track the unresolved Windows model-loading crash and distinguish merged installer repairs from released fixes (#4146) — thanks @renaldyramadani123-code!
+
+### Fixed
+
+- Diagnostic bundles and Electron bug reports redact share PINs and encoded credential query parameters (#4151) — thanks @DeryFerd!
+- The reviewed model-install steps now require the same authenticated consumer as the rest of the model manager (#4152) — thanks @DeryFerd!
+- macOS publishing checks Gatekeeper even when Windows installers are explicitly unsigned (#4153)
+- Malformed model-install status responses keep the interface open and preserve the last valid download state (#4106) — thanks @ftlcustomerservice73-ui!
+- Auto setup can retry PyPI failures through the regional mirror and report the actual failed host (#4107) — thanks @mrkeshi!
+- Optional analytics no longer delays backend readiness, and consent changes invalidate queued startup work (#4108) — thanks @cf3901646!
+- Update the optional Dagger pipeline's OpenTelemetry dependencies to fix excessive CPU use when parsing malformed trace context. (#4109)
+- URL imports restore their connection guard after temporary DNS resolver changes (#4110)
+- Long recordings use duration-scaled transcription limits across uploads, dubbing, child engines and MCP tools (#4112) — thanks @xabiherdz-svg!
+- Stop cancelled setup retries promptly and keep verbose runtime probes from blocking on their diagnostic output. (#4113)
+- Saved and inline pronunciation choices apply consistently across speech, dubbing, batch and voice-conversion routes (#4114) — thanks @nntloc!
+- Reuse verified setup wheels on low-space retries and handle interrupted size probes without an uncaught error. (#4115)
+- Model downloads reject damaged files and retry without reusing corrupt ranges, while cancellation preserves verified work (#4116)
+- Reclaim idle GPU models before generation when VRAM or RAM is low (#4117) — thanks @vandyahmad24!
+- Crash recurrence reports recognize current Electron version fields and distinguish beta releases (#4120)
+- Model deletion over the API now requires administrator rights (#4122) — thanks @DeryFerd!
+- SoniTranslate installation and start/stop now require a local administrator, like every other engine installer (#4123) — thanks @DeryFerd!
+- Deleting history, rewriting dub scripts and clearing model-licence receipts now require an administrator, as the API docs already promised (#4124) — thanks @DeryFerd!
+- Imported project bundles can no longer make ffmpeg fetch remote URLs through a playlist-shaped media file (#4125) — thanks @DeryFerd!
+- TTS and event WebSockets now enforce the same loopback/credential rule as dictation, closing a share-PIN bypass (#4126) — thanks @DeryFerd!
+- MCP tools preserve remote caller permissions across local and HTTP backends, including failed transport lookups (#4128) — thanks @DeryFerd!
+- Docker deployments now require the administrator API key for the runtime log, log stream, recent errors and crash report, as the install docs already said (#4129) — thanks @DeryFerd!
+- A deterministic test now fails when a new mutating API route ships without an authorization decision (#4130) — thanks @DeryFerd!
+- The LM Studio model probe no longer sends the stored API key in clear text to a remote host unless plaintext LAN is allowed (#4131) — thanks @DeryFerd!
+- Segmented model downloads pin public destinations with bounded DNS checks across redirects, ranges and proxies, preventing private-network fallback and CDN credential leaks (#4132) — thanks @DeryFerd!
+- Cloud sign-in now rejects a discovery document whose token or revocation endpoint is not on the issuer's own origin (#4133) — thanks @DeryFerd!
+- Transcriptions can save clean plain text and timed SRT captions, with an explanation when subtitle timings are unavailable (#4135)
+- Stopped playback errors from incorrectly claiming that generated audio files are missing (#4138) — thanks @AAYUSH-CODER1904!
+- Android model downloads resume through VPNs while preserving Wi-Fi policy and saved ranges (#4140) — thanks @JerryTimi!
+- Make the installed-model licence action open its terms and acknowledgement dialog — thanks [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260)! (#4147)
+
+### Contributors
+
+- New code contributors since v0.5.9-beta.2: @DeryFerd and @vandyahmad24.
+- Code since v0.5.9-beta.2: @debpalash, @DeryFerd, @vandyahmad24.
+- Code since v0.5.8: @debpalash, @DeryFerd, @ItzSudhan, @velixio, @b84330808, @blutuxyz, @kevin9327, @RerankerGuo, @hkarmoush, @vandyahmad24.
+- Reports, requests and performance feedback: @ftlcustomerservice73-ui, @mrkeshi, @cf3901646, @MaverickKB, @xabiherdz-svg, @nntloc, @AAYUSH-CODER1904 and @velixio.
+- Transcriptions and Dubbing plain-transcript request: @shivamdhiman999111-source; Android VPN report: @JerryTimi; cleanup proposal: @themrbeasley; Windows crash report: @renaldyramadani123-code.
+- VoxCPM2 installation report: [vinhson on Discord](https://discord.com/users/1025270992882376704), from the [original complaint](https://discord.com/channels/1497926884707799144/1567177140007608350/1567177140007608350); unresolved, with no GitHub identity attributed.
+- Installed-model licence-action report: [hugotriunfa18 on Discord](https://discord.com/users/1571221621316784260), from the [original complaint](https://discord.com/channels/1497926884707799144/1571229026138325102/1571229026138325102); no GitHub identity is attributed.
+
+## [0.5.9-beta.2] — 2026-11-14
+
+**Highlights**
+
+- Windows setup retries a stuck Python download from a mirror, and cancelling it no longer crashes the app
+- OmniVoice GGUF does voice design, non-verbal tags like [laughter] and a decode-steps slider
+- Stories and Audiobook stay open when the window recovers from a blank screen, and Restart to update works again
+- Other local apps such as AIRI get the exact setting they need to use the API
+- Dubbing keeps each cloned voice's own recording, and a crashed dub picks up from its finished segments
+
+**Windows setup is sturdier.** If the Python download stalls on GitHub, setup now tries the mirror once by itself (Auto-detect region) and says so in the setup log. Cancelling or retrying a download no longer ends in "A JavaScript error occurred in the main process".
+
+**Testing wanted:** first-run setup on Windows over slow or restricted networks; OmniVoice GGUF voice design and tags on Vulkan and CPU; Restart to update from v0.5.9-beta.1 on macOS; and quitting mid-dub on OmniVoice or CosyVoice, then generating again.
+
+**Thanks:** @RerankerGuo (MOSS-TTS-Nano, #4078) for code; @snazzybean (#4080, #4081, with tested patches) and @rockziepromax (#4063) for reports; and everyone on Discord who sent setup screenshots and logs.
+
+**Upgrading:** Install over your existing app, or take the in-app update on the Beta channel; voices, projects and settings are kept.
+
+### Changed
+
+- Retired the unreachable legacy shared UI and the guard tests that held it, repointing the live-behaviour guards to the renderer, and dropped 12 unused npm packages (#4095)
+- Smaller install: removed unused leftover images and old helper code from the app source (#4087)
+- Projects grid view stays smooth with thousands of items by drawing only the cards in view (#4079)
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- A dub interrupted by a crash or restart now picks up from its finished segments instead of starting over (#4088)
+- omnivoice-gguf now supports voice design, non-verbal tags and the decode-steps slider (#4084) — thanks @snazzybean!
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Fixed
+
+- Windows installer process checks skip custom PowerShell profiles, and source installs use shorter build paths to avoid MSVC linker failures (#4099)
+- Restarting to install an update keeps update status available while the local engine shuts down, avoiding missing-handler errors (#4098)
+- Automatic blank-renderer recovery keeps the open workspace instead of returning Stories or Audiobook to Home (#4097)
+- Dubbing keeps the saved recording for cloned and designed voices with style instructions, so each segment uses the selected speaker's reference (#4093)
+- Setup on Auto-detect now retries a stalled Python download (`cpython-… (download)`) once from the other source, GitHub or its mirror, instead of stalling again (#4085)
+- A refused cross-site API request now names its origin and gives the exact `OMNIVOICE_ALLOWED_ORIGINS` line to add, so other local apps such as AIRI can be connected (#4083)
+- Setup no longer crashes with "Cannot set property code" when a runtime download or check is cancelled on Windows (#4082)
+- MOSS-TTS-Nano speaks again on a fresh one-click install: the transformers 5 shim no longer breaks model loads in its pinned transformers 4 environment (#4063, #4078) — thanks @RerankerGuo, and @rockziepromax for the report!
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- The iPhone smoke test waits for typed text to reach the editor instead of reading it once, removing a CI flake (#4100)
+- MOSS compatibility tests keep checking the active Transformers version after another test restores imported modules (#4096)
+- The iPhone UI smoke test keeps its slow-inventory case loading for the whole test, so a slow simulator no longer fails it (#4076)
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
+## [0.5.9-beta.1] — 2026-11-13
+
+**Highlights**
+
+- Voice Cloning queues takes instead of refusing a second one while rendering
+- Home shows a What's new link, winter pixel snow and a Christmas-week Santa
+- Audiobook MP3 exports play and download again, and full dubs survive free-text directions like "slow"
+- OmniVoice GGUF falls back to the CPU when the GPU crashes, and finds its runtime in moved app folders
+- Long lists stay fast, and a hidden window no longer runs timers
+
+**Voice Cloning gets a generation queue.** Start a take while another renders and it waits its turn, keeping the script, voice and settings you had when you clicked; cancel one or all from the queue panel. A waiting take is skipped, with the reason, if you replace, lock, unlock or re-transcribe its voice before it starts.
+
+**Testing wanted:** the queue with voice edits while takes wait; OmniVoice GGUF falling back to the CPU after a GPU crash (Pascal cards such as the GTX 1080, and Apple Silicon); and long Projects, dub project and Transcribe history lists.
+
+**Thanks:** @ItzSudhan (generation queue, #4064), @b84330808 (OmniVoice GGUF runtime, #4053), @blutuxyz (LAN sharing, #4059), @hkarmoush (Colab, #4069) and @kevin9327 (SSML emoji, #4020) for code; @dimfk001git (#4071), @user555gtb (#4054), @onparr-24 (#4058), @MeinLive (#4050, #4051), @JoanSPabon (#4066, #4067) and @adluanbo (#4035) for bug reports.
+
+**Upgrading:** Install over your existing app, or take the in-app update on the Beta channel; voices, projects and settings are kept.
+
+
+### Changed
+
+- Long Projects, dub project and Transcribe history lists now render only the rows on screen, so they stay fast with thousands of items (#4074)
+- Idle CPU: a hidden or minimised window no longer runs polling timers or elapsed-time clocks, and they refresh once when it is shown again (#4073)
+- Removed unused renderer files and 477 unused translation strings, and `locale:check` now fails on an English key no code uses (#4047)
+- Removed more unused legacy shared components, utilities and API helpers from the old shared UI folder (#4045)
+- Local-model folder saves no longer unload the engine when the stored folder did not change (#4043)
+- Removed more unused legacy settings, gallery and engine screens from the old shared UI folder (#4042)
+- Idle polling is relaxed: the backend health probe slows when steady, cloud-sync polling pauses while the window is hidden, and the Windows parent watcher polls less often (#4041)
+- Removed more unused legacy dubbing screens and hooks from the old shared UI folder (#4040)
+- Release notes now open with one Download table listing every desktop and phone download with its signing, followed by the Highlights (#4037)
+- Removed about 25,000 lines of unused legacy interface code, two unused font packages and the always-skipped weekly evals job; the app itself is unchanged (#2603, #4032)
+
+### Added
+
+- Cebuano is now a dub translation target (#4058, #4072) — thanks @onparr-24!
+- Home shows a What's new link, winter pixel snow, a Christmas-week Santa, two rows of contributor portraits, and an easter egg that hides the credits until the next update after you visit three contributor profiles (#4070)
+- Voice Cloning has a generation queue: takes started while one is rendering wait their turn and run one after another (#4064) — thanks @ItzSudhan!
+- Audiobooks and Stories have a New project button that starts an empty draft without touching saved projects (#4055)
+
+### Fixed
+
+- OmniVoice GGUF falls back to the CPU when the GPU backend crashes, for example Vulkan on a GTX 1080 (#4050, #4072) — thanks @MeinLive!
+- Full dubs no longer fail when translation fills segments with free-text directions like "slow"; unsupported ones are dropped for that segment (#4054, #4072) — thanks @user555gtb!
+- Audiobook MP3 exports play and download again instead of returning 404 (#4071, #4072) — thanks @dimfk001git!
+- Colab: setup cells show the failing command's output, the security-floor check judges the Mako copy Python imports, and the web UI loads through the new `*.prod.r.colab.dev` proxy (#4069) — thanks @hkarmoush!
+- Turning on LAN sharing no longer crashes the backend with an Internal Server Error (#4059) — thanks @blutuxyz!
+- The OmniVoice GGUF engine finds its bundled runtime again in installed apps instead of reporting it missing (#4053) — thanks @b84330808!
+- When the operating system times out starting the engine (`spawn ETIMEDOUT`, seen on macOS), VoiceStudio retries twice and then says to restart the computer (#4039)
+- Settings → Updates lists only your channel's releases, and Beta suggests switching to Stable when a newer stable is out (#4038)
+- SSML `[spell]` keeps flag, ZWJ-joined and skin-tone emoji whole instead of splitting them (#4020) — thanks @kevin9327!
+
+### CI
+
+- Docker's web build no longer fails the unused-key check when only `electron/` is copied, and the iPhone CI job allows for a native-runtime cache miss (#4052)
+- Removed unused scripts, the old Tauri MSI tooling and leftover Turborepo ignore lines (#4046)
+- Accessibility smoke timeouts now name the requests still pending, so a flaky CI failure points at its cause (#4036)
+
 ## [0.5.8] — 2026-11-12
+
+**Highlights**
+
+- OmniVoice GGUF uses AMD, Intel and NVIDIA GPUs through Vulkan on Windows and Linux, and Intel Arc GPUs run OmniVoice
+- Setup falls back to a smaller CPU build when PyTorch downloads fail, and the app falls back to the CPU when the GPU fails
+- Windows loads models one file at a time, and an engine crash names its cause and offers Restart on CPU
+- dots.tts voice cloning runs on Windows through audio.cpp, with no Python setup
+- Convert can keep your delivery and takes video; Dubbing exports subtitles first and moves lines between speakers
 
 **OmniVoice now uses your AMD, Intel or NVIDIA GPU, and VoiceStudio gets much harder to break.** OmniVoice GGUF runs on any Vulkan GPU on Windows and Linux, sizes its model to your card and can stay loaded between requests (opt-in, Settings → Performance), and Intel Arc GPUs run OmniVoice too. When something goes wrong, the app now keeps going: setup offers a much smaller CPU build when the PyTorch download keeps failing, retries stalled downloads, and VoiceStudio moves to the CPU with a notice when the GPU fails. On Windows, models load one file at a time to avoid a crash on first launch, and an engine crash names the library behind it and offers Restart on CPU.
 
@@ -18,31 +2803,11 @@ This release also brings dots.tts voice cloning to Windows with no Python setup,
 
 *The new macOS installer window (#4001).*
 
-**Download**
-
-| Platform | Installer |
-| --- | --- |
-| Windows x64 | [Installer](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-win-x64.exe) |
-| Windows ARM64 (experimental) | [Installer](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-win-arm64.exe) |
-| macOS Apple Silicon | [DMG](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-mac-arm64.dmg) |
-| macOS Intel | [DMG](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-mac-x64.dmg) |
-| Linux x64 | [AppImage](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-linux-x64.AppImage) · [deb](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-linux-x64.deb) |
-| Android | [APK](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-android.apk) · [AAB](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-android.aab) |
-| iPhone | [Unsigned IPA](https://github.com/debpalash/VoiceStudio/releases/download/v0.5.8/VoiceStudio-0.5.8-ios-unsigned.ipa) (sideload with your own Apple ID) |
-
 **Updating from 0.5.7:** Take the in-app update offered by 0.5.7, or install over your existing app; voices, projects and settings are kept. On first launch the local runtime updates its packages in place, including the PyTorch 2.10 security update (#3884)
 
 **Updating from a 0.5.8 beta:** Nothing to do: the Beta channel rolls forward onto 0.5.8 automatically. To stop getting betas, switch to Stable in Settings → Updates → Update channel.
 
 **Running from source:** The Gradio demo and model training are no longer installed by default; add the `ui` or `train` extra if you use them (#4027)
-
-**Highlights**
-
-- OmniVoice GGUF uses AMD, Intel and NVIDIA GPUs through Vulkan on Windows and Linux, and Intel Arc GPUs run OmniVoice
-- Setup falls back to a smaller CPU build when PyTorch downloads fail, and the app falls back to the CPU when the GPU fails
-- Windows loads models one file at a time, and an engine crash names its cause and offers Restart on CPU
-- dots.tts voice cloning runs on Windows through audio.cpp, with no Python setup
-- Convert can keep your delivery and takes video; Dubbing exports subtitles first and moves lines between speakers
 
 ### Changed
 
@@ -4171,7 +6936,7 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 ### Changed
 
 - Gallery personas now preview through the local backend, retain their complete voice-design recipe, and open directly in Voice, Stories, or Audiobook. (#1542)
-- Typing and large workspace edits no longer serialize and rewrite persisted documents on every input; writes are coalesced off the interaction path — thanks @bultodepapas! (#1541)
+- Typing and large workspace edits no longer serialize and rewrite persisted documents on every input; writes are coalesced off the interaction path (#1541) — thanks @bultodepapas!
 - Support amount choices now use every theme's shared card, accent and focus tokens. (#1530)
 - Sponsoring, commercial licensing and getting in touch are one page now. They answered the same question between them and each used to live somewhere else, so they are three sections on a single scroll — the footer heart, the commercial-licence links and Contact all land on it, at the section you asked for. (#1522)
 - Model Catalogue switches panes with tabs instead of a two-state toggle, and the Engine Compatibility Matrix's TTS / ASR / LLM switcher is now tabs too — arrow-key navigable, and each tab still shows the engine it would use. (#1522)
@@ -4189,7 +6954,7 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 - Dubbing's Generate Dub, Verify, and Export actions now use a compact hierarchy with visible labels, responsive reflow, and motion-safe feedback. (#1493)
 - The Dub workspace now has a compact production command bar, responsive flag-based language cards, media previews in Dub History, and a narrower Projects rail. (#1489)
 - VoiceStudio now uses one waveform-and-spark mark across the title bar, About screen, README, browser favicon, and every desktop/platform icon. (#1487)
-- PocketTTS now asks you to review its code license, model license and gated-access conditions before first use, and explains how to unlock the model instead of showing a raw download failure — thanks @paoloantinori! (#1442)
+- PocketTTS now asks you to review its code license, model license and gated-access conditions before first use, and explains how to unlock the model instead of showing a raw download failure (#1442) — thanks @paoloantinori!
 - The repository moved to github.com/debpalash/VoiceStudio. Every link in the app, docs and scripts now points there; GitHub redirects the old URLs, and the Docker image paths, the app bundle identifier and your data folder are all deliberately unchanged. (#1394)
 - The app is now **VoiceStudio** (previously OmniVoice-Studio). Only the name you see changes — your data folder, settings and the Docker image paths stay put, so upgrading needs nothing from you. On Linux the .deb is now `voicestudio`; remove the old `omnivoice-studio` package once.
 - macOS floor raised to 13.3 (Ventura) — the frontend has required Safari 16.4 for some time, so macOS 12 was a promise the stack could not keep (#1268)
@@ -4210,14 +6975,14 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 - Remote GPU model downloads now use the normal Models install flow and show per-worker progress. (#1478)
 - Settings → System → **Remote workers** sends individual jobs to GPUs on your other machines while everything else stays here. Off by default; each machine is added with a single-use token and approved before any audio reaches it.
 - First-run setup now recommends a screen-aware interface scale, with compact controls available throughout setup. (#1502)
-- OrcaRouter is now available as a named OpenAI-compatible LLM provider — thanks @Marc-oss-hub! (#1499)
+- OrcaRouter is now available as a named OpenAI-compatible LLM provider (#1499) — thanks @Marc-oss-hub!
 - IndexTTS 2.5 is available as a pinned one-click sidecar with five-language dubbing, expressive cloning, and backward-compatible IndexTTS-2 support. (#1482) — thanks @marwanlhabti5-coder!
 - Voice recording now offers microphone and channel selection with a live input-level meter on every desktop platform. (#1481)
 - Settings → Appearance → **Navigation style** switches the workspace switcher between the icon rail down the window edge and browser-style tabs across the title bar. Both offer the same workspaces; the choice sticks across launches, and the rail stays the default. Tab labels fold down to icons when the title bar runs out of room — the workspace you're in keeps its name. (#1412)
 - Portable mode lets you choose the folder — press **Change…** on the first-run setup screen and put the whole install on an external drive. It also stops being greyed out after a default Program Files install. (#766)
 - Settings → Privacy now has an **Invisible watermark** toggle. On by default, available to everyone, and it only affects audio generated after the change. (#1308)
-- A new opt-in crash-isolated TTS engine, so a native crash takes down the sidecar instead of the whole backend — thanks @paoloantinori! (#1292, #1298, #1304)
-- **PocketTTS** (Kyutai), an opt-in CPU-only engine for fast, low-latency renders in six languages (en/fr/de/pt/it/es) with zero-shot cloning from a reference clip. Enable in Settings → Engines — thanks @paoloantinori! (#1306, #1328)
+- A new opt-in crash-isolated TTS engine, so a native crash takes down the sidecar instead of the whole backend (#1292, #1298, #1304) — thanks @paoloantinori!
+- **PocketTTS** (Kyutai), an opt-in CPU-only engine for fast, low-latency renders in six languages (en/fr/de/pt/it/es) with zero-shot cloning from a reference clip. Enable in Settings → Engines (#1306, #1328) — thanks @paoloantinori!
 - A warning before a slow generation, rather than after a five-minute wait. (#1280)
 
 ### Docs
@@ -4225,7 +6990,7 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 - Engine acceptance: new `docs/engine-acceptance.md` documents the job map, the bar a new engine must clear, and the out-of-tree path (#1306)
 - macOS install notes and the README support table now state the real floor (#1268)
 - Contact: the project X account is listed alongside Discord (#1313)
-- `OMNIVOICE_ALLOWED_ORIGINS` is finally documented: a browser loading the UI from another machine's origin needs the backend's CORS allow-list, which neither server mode nor trusted networks touches — thanks @vanderlpp! (#1348)
+- `OMNIVOICE_ALLOWED_ORIGINS` is finally documented: a browser loading the UI from another machine's origin needs the backend's CORS allow-list, which neither server mode nor trusted networks touches (#1348) — thanks @vanderlpp!
 
 ### Fixed
 
@@ -4254,7 +7019,7 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 - Remote GPU model labels now survive registration, legacy blank model IDs share one capacity slot, long jobs retain bounded leases, and idle cleanup cannot evict a live local render. (#1478)
 - Remote GPU jobs now stop before dispatch when that worker lacks the model, offer the download there, and refresh scheduling as soon as it finishes. (#1478)
 - Leaving a screen while its waveform is still loading no longer opens a bug-report prompt for a normal cancelled request. (#1498)
-- An unreachable remote backend now opens a retryable recovery screen instead of sending the app into local model setup, with clear TLS, CORS, network, HTTP, and wrong-port guidance — thanks @debpalash! (#1501)
+- An unreachable remote backend now opens a retryable recovery screen instead of sending the app into local model setup, with clear TLS, CORS, network, HTTP, and wrong-port guidance (#1501) — thanks @debpalash!
 - Linux production test launches now stop their own extracted AppImage before resetting SQLite and logs. (#1494)
 - Restored the pre-release version to 0.4.2 while the next release remains in preparation. (#1488)
 - Large multi-language dubbing batches now use compact searchable language and track managers instead of overflowing the editor. (#1492)
@@ -4307,8 +7072,8 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 - A long render on modest hardware is no longer abandoned as "too heavy for the available compute" while it is visibly working. A generate that keeps finishing chunks now extends its own deadline (bounded), the way a model download already could; one that stops producing anything still fails on time. (#1338, #1348, #1391)
 - A backend that dies while loading its own Python dependencies is no longer reported as a memory problem. The crash notice now says the environment is incomplete and points at "Clean & Retry", instead of sending users to flush a model that had nothing to do with it. (#1282, #1376)
 - A UI whose API requests land on the wrong host — a rehosted frontend, or a reverse proxy with no API route — no longer echoes that host's raw 404 page as the error. It now says the responding server is not a VoiceStudio backend and points at the Backend URL setting and the proxy route. (#1385)
-- Building the GGUF engine from source produced a binary that died on its very first spawn ("libggml.so.0: cannot open shared object file") — the build script deleted the shared libraries it had just linked against. It now ships them next to the binary on every platform, and the backend puts that folder on the loader path — thanks @vanderlpp! (#1348)
-- The GGUF engine's hard 120-second per-render kill switch — which was reaping legitimate CPU-only renders mid-synthesis — is now 600s, tunable via `OMNIVOICE_GGUF_GENERATE_TIMEOUT_S`, and the timeout error names that setting — thanks @vanderlpp! (#1348)
+- Building the GGUF engine from source produced a binary that died on its very first spawn ("libggml.so.0: cannot open shared object file") — the build script deleted the shared libraries it had just linked against. It now ships them next to the binary on every platform, and the backend puts that folder on the loader path (#1348) — thanks @vanderlpp!
+- The GGUF engine's hard 120-second per-render kill switch — which was reaping legitimate CPU-only renders mid-synthesis — is now 600s, tunable via `OMNIVOICE_GGUF_GENERATE_TIMEOUT_S`, and the timeout error names that setting (#1348) — thanks @vanderlpp!
 - Every subprocess TTS engine would have turned a stereo render into noise: the mono downmix always averaged axis 0, which is time rather than channels for channels-last audio. Unreachable today since every engine returns mono, fixed in all five before it isn't. (#1328)
 - First-run wizard: the Continue button and the Hugging Face token box were pushed below the window with no way to scroll to them — a layout container grew to the full model list's height, defeating every scroll clamp inside it. The pinned row now stays on screen at every UI scale, with the model list scrolling under it. (#1382, #1383)
 - Dubbing the same video twice no longer ties the second job's cloned voices to the first job's files — deleting the older dub from history was silently turning the newer one's single-segment regens into a default voice. (#1331)
@@ -4334,27 +7099,27 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 - macOS Preview updates work again — the updater bundle had been colliding with itself since early July. (#1281)
 - A dub whose transcription stream is cut by a reverse proxy now says so, instead of blaming the ASR model. (#1317)
 - The dev backend going quiet under `--reload` is named as auto-reload rather than reported as a crash. (#1261)
-- Building from source: `bun run desktop-prod:run`, documented as a re-launch, wiped the app's data every time — voice profiles, projects and outputs included. It now keeps them — thanks @Kakuzen93! (#1333)
-- Audiobook: a chapter that fails to render now shows the reason in the chapter list and in the final error, instead of a red row whose cause existed only in the backend log — thanks @Reaksa-Cambodia! (#1321)
+- Building from source: `bun run desktop-prod:run`, documented as a re-launch, wiped the app's data every time — voice profiles, projects and outputs included. It now keeps them (#1333) — thanks @Kakuzen93!
+- Audiobook: a chapter that fails to render now shows the reason in the chapter list and in the final error, instead of a red row whose cause existed only in the backend log (#1321) — thanks @Reaksa-Cambodia!
 - Audiobook: an engine that stops without producing audio no longer stalls the render forever with no error and no timeout. (#1321)
 - Linux AppImage: a permanently blank window on Mesa 26.1+ hosts (Arch/CachyOS and other rolling distros) — the bundled WebKit ran against a newer system Mesa than it was built for, and no environment variable could help because the failure precedes every rendering flag; the launcher now lets a newer system WebKitGTK take precedence — thanks @rvasilev and @HannaLovvold! (#1258, #1244)
 - Linux AppImage: `OMNIVOICE_PREFER_SYSTEM_WEBKIT=1` forces your own WebKitGTK for hosts where its version can't be read automatically (no `pkg-config`), and `=0` forces the bundled one (#1258)
-- Dubbing: the transcription overlay said "Transcribing with Whisper…" whatever ASR engine was actually running — it now names the stage, in all 21 languages — thanks @paoloantinori! (#1352)
+- Dubbing: the transcription overlay said "Transcribing with Whisper…" whatever ASR engine was actually running — it now names the stage, in all 21 languages (#1352) — thanks @paoloantinori!
 - Error messages no longer arrive with terminal colour codes spliced into the sentence (`download: ^[[0;31mERROR:^[[0m …`) — every surfaced failure is cleaned now, whichever tool produced it. (#1344)
-- Linux AppImage: recording failed with "No microphone found" on hosts whose GStreamer is newer than the build runner's, even with a verified-healthy audio stack — your own GStreamer now takes precedence, and the plugin cache is app-private so it can neither be confused by nor corrupt the one other apps use — thanks @Kakuzen93! (#1333)
+- Linux AppImage: recording failed with "No microphone found" on hosts whose GStreamer is newer than the build runner's, even with a verified-healthy audio stack — your own GStreamer now takes precedence, and the plugin cache is app-private so it can neither be confused by nor corrupt the one other apps use (#1333) — thanks @Kakuzen93!
 - Linux AppImage: that GStreamer preference actually takes effect — the check guarding it could never pass, so it had been silently doing nothing. (#1333)
 - A TTS job abandoned for exceeding its compute budget now records where it was actually stuck, so a hang stops being reported as a machine that is merely too slow. (#1338, #1329, #1348)
-- Translation through LM Studio works. The built-in model name was the placeholder `local-model`, which LM Studio rejects because it serves whatever you have loaded — VoiceStudio now asks it, and a 404 from a local server names the models that ARE loaded instead of telling you to check a URL that was fine — thanks @biga73! (#1332)
+- Translation through LM Studio works. The built-in model name was the placeholder `local-model`, which LM Studio rejects because it serves whatever you have loaded — VoiceStudio now asks it, and a 404 from a local server names the models that ARE loaded instead of telling you to check a URL that was fine (#1332) — thanks @biga73!
 - Generation that silently dropped the end of the input now says so. When an engine returns no audio for part of the text the result sounds clean and is simply short, so the only way to notice was to read along; the backend log now names the sentences that produced nothing. (#1330)
 - Dubbing: a re-rendered line that quietly came back in a default voice instead of the cloned one now says why in the backend log — the clone clips are extracted per job and a saved dub outlives them, so regenerating after cleanup loses the reference with no error. (#1331)
 - RTX 40-series GPUs are used again instead of being sent to the CPU. (#1289)
-- Apple Silicon: transcription no longer fails when ffmpeg isn't installed on the system, as the docs always promised — thanks @gambletan! (#1436)
+- Apple Silicon: transcription no longer fails when ffmpeg isn't installed on the system, as the docs always promised (#1436) — thanks @gambletan!
 - A failed audiobook chapter says why, instead of turning red and saying nothing. (#1325)
 
 ### CI
 
 - Windows CI falls back to a static ffmpeg build when the Chocolatey feed is down, instead of failing the run. (#1542)
-- The stdio wire protocol every engine sidecar speaks is now tested once across all nine of them, instead of against a single engine — a bug in any one sidecar's copy gets caught — thanks @paoloantinori! (#1408)
+- The stdio wire protocol every engine sidecar speaks is now tested once across all nine of them, instead of against a single engine — a bug in any one sidecar's copy gets caught (#1408) — thanks @paoloantinori!
 - Windows smoke tests stopped silently passing a broken ffmpeg install, and every smoke leg is now budgeted for a cold dependency install. (#1290)
 - Test suites no longer leak config paths or model-manager shutdown state into one another, which had been failing unrelated pull requests. (#1269)
 - The nightly preview build stopped refusing to publish its own healthy updater manifest when the macOS legs finished a few minutes ahead of the slowest one — Preview-channel users were silently left without new builds. 
@@ -4415,30 +7180,30 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 
 ### Fixed
 
-- Deleting a dub while it was still importing crashed the import with the toast `ingest: 'mgw39lx3'` — a dict key and nothing else — and the delete could then be undone by the job's own pending write, in history or mid-render; both are fixed, and no failure can present itself as a bare value again — thanks @dustmaker124-ui! (#1252, #1253)
-- macOS 12 (Monterey): the app threw on startup and never started the backend — it called a Safari 16 method on the WebView that macOS ships. It launches and works now; some styling still needs a newer WebView (tracked in #1268) — thanks @singhrahat! (#1245)
-- Settings → Engines: Unload failed with `400 Unknown model id: engine:kittentts` on any in-process engine — the panel offered the button for ids the backend never accepted; the warm dictation model had the same gap — thanks @JavaxmI! (#1247)
-- Picking a language the active engine can't speak recited 23 codes without saying which engine refused or that switching engine was the fix — thanks @pulananave! (#1257)
-- A YouTube import that failed as "DRM protected" and then worked on a manual retry now escalates the player client automatically, and a genuinely undownloadable video says so — thanks @gysahlgreene! (#1254)
-- Exporting a voice profile, persona, dub, subtitle or stem whose name is Chinese, Japanese, Korean, Cyrillic, Greek, Hebrew or emoji failed with a `'latin-1' codec` 500 — every download endpoint now sends the name correctly, and browsers get the real one back — thanks @zvxzdx! (#1262)
-- A synth that failed because ffmpeg/ffprobe wasn't on the system path said "an error VoiceStudio doesn't recognize"; it now names the media engine and points at Settings → Audio tools, and the app's own copy is published on PATH so dependencies find it in the first place — thanks @Heuvelsma! (#1256)
-- Windows "The paging file is too small" arrived as a bare 500; it now explains that this is a virtual-memory setting, not full RAM, and gives the steps to raise it — thanks @trankeny545-sudo! (#1251)
-- AMD/ROCm: every ROCm host was silently force-routed to the CPU — the compatibility gate compared a CUDA `sm_` tag against a ROCm build's `gfx` list, which can never match — thanks @simmessa! (#1228)
+- Deleting a dub while it was still importing crashed the import with the toast `ingest: 'mgw39lx3'` — a dict key and nothing else — and the delete could then be undone by the job's own pending write, in history or mid-render; both are fixed, and no failure can present itself as a bare value again (#1252, #1253) — thanks @dustmaker124-ui!
+- macOS 12 (Monterey): the app threw on startup and never started the backend — it called a Safari 16 method on the WebView that macOS ships. It launches and works now; some styling still needs a newer WebView (tracked in #1268) (#1245) — thanks @singhrahat!
+- Settings → Engines: Unload failed with `400 Unknown model id: engine:kittentts` on any in-process engine — the panel offered the button for ids the backend never accepted; the warm dictation model had the same gap (#1247) — thanks @JavaxmI!
+- Picking a language the active engine can't speak recited 23 codes without saying which engine refused or that switching engine was the fix (#1257) — thanks @pulananave!
+- A YouTube import that failed as "DRM protected" and then worked on a manual retry now escalates the player client automatically, and a genuinely undownloadable video says so (#1254) — thanks @gysahlgreene!
+- Exporting a voice profile, persona, dub, subtitle or stem whose name is Chinese, Japanese, Korean, Cyrillic, Greek, Hebrew or emoji failed with a `'latin-1' codec` 500 — every download endpoint now sends the name correctly, and browsers get the real one back (#1262) — thanks @zvxzdx!
+- A synth that failed because ffmpeg/ffprobe wasn't on the system path said "an error VoiceStudio doesn't recognize"; it now names the media engine and points at Settings → Audio tools, and the app's own copy is published on PATH so dependencies find it in the first place (#1256) — thanks @Heuvelsma!
+- Windows "The paging file is too small" arrived as a bare 500; it now explains that this is a virtual-memory setting, not full RAM, and gives the steps to raise it (#1251) — thanks @trankeny545-sudo!
+- AMD/ROCm: every ROCm host was silently force-routed to the CPU — the compatibility gate compared a CUDA `sm_` tag against a ROCm build's `gfx` list, which can never match (#1228) — thanks @simmessa!
 - AMD/ROCm: `torch.compile` was disabled on all AMD hosts by the same mismatched comparison (#1228)
 - AMD/ROCm: `HSA_OVERRIDE_GFX_VERSION` is auto-set only when your card genuinely needs it and the remap target exists in your build; gfx1150/gfx1151 (Strix Point/Halo) added to the map (#1228)
-- Windows blocking an engine file (Smart App Control, WDAC, or AppLocker) is now named, with the fix for personal and managed PCs — thanks @AdityaHemantBhat! (#1227)
-- A failed audio write (`LibsndfileError: System error.`) now names the target file, its folder's writability and the drive's free space — thanks @morozov28061995-boop! (#1221)
-- Dub URL ingest: a disk error now names the job folder, its writability and the drive's free space, instead of pointing at the system TEMP folder it never used — thanks @dustmaker124-ui! (#1225)
+- Windows blocking an engine file (Smart App Control, WDAC, or AppLocker) is now named, with the fix for personal and managed PCs (#1227) — thanks @AdityaHemantBhat!
+- A failed audio write (`LibsndfileError: System error.`) now names the target file, its folder's writability and the drive's free space (#1221) — thanks @morozov28061995-boop!
+- Dub URL ingest: a disk error now names the job folder, its writability and the drive's free space, instead of pointing at the system TEMP folder it never used (#1225) — thanks @dustmaker124-ui!
 - Dub URL ingest fails immediately when the job folder is missing or unwritable, instead of starting a download that can only fail (#1225)
-- The backend no longer dies at startup when transformers can't resolve its audio tokenizer (a missing or mismatched torchaudio, common on Google Colab) — it starts, and the error arrives with a repair hint — thanks @Navdeep-Chauhan-777! (#1229)
-- Importing `omnivoice.utils.*` no longer drags in torch, torchaudio, transformers and the full model definition — thanks @Navdeep-Chauhan-777! (#1229)
-- Colab notebook: the install cell now catches a broken environment with the real error, instead of a 5-minute health timeout two cells later — thanks @Navdeep-Chauhan-777! (#1229)
+- The backend no longer dies at startup when transformers can't resolve its audio tokenizer (a missing or mismatched torchaudio, common on Google Colab) — it starts, and the error arrives with a repair hint (#1229) — thanks @Navdeep-Chauhan-777!
+- Importing `omnivoice.utils.*` no longer drags in torch, torchaudio, transformers and the full model definition (#1229) — thanks @Navdeep-Chauhan-777!
+- Colab notebook: the install cell now catches a broken environment with the real error, instead of a 5-minute health timeout two cells later (#1229) — thanks @Navdeep-Chauhan-777!
 - A GPU with less VRAM than the chosen engine needs is flagged in Settings → Engines before you generate, instead of showing a clean green "accelerated" until the job times out — thanks @AdityaHemantBhat and @beingavais! (#1226, #1222)
 - A generation timeout now names your actual card and its VRAM and recommends a lighter engine (#1226, #1222)
 - First run: Continue and the Hugging Face token box rendered underneath the status bar, off the bottom of the window — the wizard laid itself out against the viewport instead of its own frame (#1241)
-- A busy port 3900 now reports a port conflict instead of "Backend died (exit code 1)", in every language — thanks @xipb14! (#1223)
+- A busy port 3900 now reports a port conflict instead of "Backend died (exit code 1)", in every language (#1223) — thanks @xipb14!
 - The app verifies it actually freed the port before starting the backend, rather than assuming the kill worked (#1223)
-- A model download truncated near the end is now retried and resumed instead of aborting the whole install — thanks @Reaksa-Cambodia! (#1224)
+- A model download truncated near the end is now retried and resumed instead of aborting the whole install (#1224) — thanks @Reaksa-Cambodia!
 - Engine first-use downloads (VoxCPM2, MOSS-TTS-Nano) retry transient network failures instead of failing the load outright (#1224)
 - A backend killed by the OS mid-stream now leaves a low-memory trail in the crash report (#1224)
 
@@ -4481,12 +7246,12 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 - First-run downloads race the direct GitHub path against the mirror and use whichever answers fastest (#1179)
 - First-run consent question for the existing opt-in analytics (two equal buttons, skip = no)
 - First run: when the app auto-opens in a non-English system language, a one-time, dismissible banner offers to switch the UI to English — shown only until you pick a language, never for English systems (#1215)
-- Source builds carry the publishable analytics token and get the same first-run consent ask as installers; opt-in events now note the install channel (installer / docker / source) — thanks @agudmund! (#1193)
+- Source builds carry the publishable analytics token and get the same first-run consent ask as installers; opt-in events now note the install channel (installer / docker / source) (#1193) — thanks @agudmund!
 - Official Google Colab notebook (`notebooks/VoiceStudio_Studio_Colab.ipynb`) — full app + API feature tour on a free T4
 - ROCm Docker image `ghcr.io/debpalash/omnivoice-studio:rocm` (+ `:stable-rocm`, `:X.Y.Z-rocm`) (#1165)
 - `OMNIVOICE_TRUSTED_NETWORKS` — comma-separated CIDRs exempted from the consumption auth gates (share PIN / API key / dictation WS); admin routes stay loopback-only (#1170)
-- Info/warn system notifications are dismissible and stay dismissed across restarts; error-level notices can't be dismissed, and the unclean-shutdown notice is now acknowledged server-side — thanks @agudmund! (#1192)
-- `clone_voice` MCP tool — AI agents can clone a new voice from a base64 reference audio sample; returns a `profile_id` immediately usable with `generate_speech` — thanks @paoloantinori! (#1194)
+- Info/warn system notifications are dismissible and stay dismissed across restarts; error-level notices can't be dismissed, and the unclean-shutdown notice is now acknowledged server-side (#1192) — thanks @agudmund!
+- `clone_voice` MCP tool — AI agents can clone a new voice from a base64 reference audio sample; returns a `profile_id` immediately usable with `generate_speech` (#1194) — thanks @paoloantinori!
 - Dub tab: **Paste Translation** — paste a translation made elsewhere (ChatGPT, DeepL, a human) as subtitles, numbered lines, or plain lines; it maps onto the existing segments with a before→after preview, keeping timings and the source transcript intact (#1203)
 - Audiobook tab: **Production Overrides** (position/class temperature, steps, guidance, postprocess, seed) for expressive narration, plus IndexTTS2 emotion controls and a "vary repeated lines" toggle — defaults reproduce today's renders exactly (#1208)
 - Audiobook tab: a **Load sample** button that fills the editor with a demo story — chapters, per-character `[voice:]`, `[pause]`, `[slow]`/`[fast]`/`[emphasis]`/`[spell]`, and reaction tags — so first-timers can hit Create and hear every capability before their real work (#1214)
@@ -4552,17 +7317,17 @@ v0.5.3 is also the final Tauri update. The Tauri updater will not switch you to 
 - FunASR/SenseVoice: no more crash or speaker-identity swaps across 30 s chunks with inline diarization (#182)
 - Provenance watermark now applied on every synthetic-audio route via one chokepoint (#1169)
 - "Can't reach the local backend" reports unclean backend deaths with evidence in dev/Docker/LAN too (#1164)
-- "Setup failed" screen renders instead of crashing — thanks @bultodepapas! (#1159)
-- Backend error logs keep stack traces (swept across 20 sites) — thanks @bultodepapas! (#1160)
-- Reference-clip uploads can't hang on a stuck audio probe (10 s timeout) — thanks @bultodepapas! (#1162)
-- Malformed EPUB chapters import partially instead of vanishing — thanks @bultodepapas! (#1161)
-- Failed sidebar fetches are logged instead of silently showing stale/empty lists — thanks @bultodepapas! (#1158)
+- "Setup failed" screen renders instead of crashing (#1159) — thanks @bultodepapas!
+- Backend error logs keep stack traces (swept across 20 sites) (#1160) — thanks @bultodepapas!
+- Reference-clip uploads can't hang on a stuck audio probe (10 s timeout) (#1162) — thanks @bultodepapas!
+- Malformed EPUB chapters import partially instead of vanishing (#1161) — thanks @bultodepapas!
+- Failed sidebar fetches are logged instead of silently showing stale/empty lists (#1158) — thanks @bultodepapas!
 - A missing/broken `mcp` package degrades to "/mcp disabled" instead of killing the backend at startup (#1156)
 - "Setup failed" auto-dismisses when the backend recovers; relaunching retries instead of refocusing a dead window (#1156)
 - Ended the `forrtl: error (200)` mid-session Windows crashes (math-runtime console handler) (#1153)
 - Non-Latin text can't crash synthesis on Windows (backend forced to UTF-8) (#1155)
 - Video-export errors diagnose the real cause (Windows 32k command-line limit; big filter graphs go via a script file) with per-mode advice (#1152)
-- Remote backends with an API key get an API-key prompt (durable per-browser, one-shot `#api_key=` link) instead of an unpassable PIN form — thanks @paoloantinori! (#1154)
+- Remote backends with an API key get an API-key prompt (durable per-browser, one-shot `#api_key=` link) instead of an unpassable PIN form (#1154) — thanks @paoloantinori!
 
 ## [0.3.22] — 2026-07-14
 

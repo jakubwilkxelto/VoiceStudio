@@ -33,10 +33,12 @@ class ModelDownloads internal constructor(
     private val bundledAssets: ((String)->java.io.InputStream)? = null,
     private val digest: (File, ()->Unit)->String = ::sha256,
     private val retryDelay: suspend (Long)->Unit = {delay(it)},
-    private val chunkSize: Long = 16L*1024*1024
+    private val chunkSize: Long = 16L*1024*1024,
+    private val waitStage: () -> String = {"waiting"}
 ) {
     constructor(root: File, licence: LicenceGate, ramBytes: Long, wifi: () -> Boolean) : this(root,licence,ramBytes,wifi,{root.apply {mkdirs()}.usableSpace})
     constructor(root:File,licence:LicenceGate,ramBytes:Long,bundledAssets:(String)->java.io.InputStream,wifi:()->Boolean):this(root,licence,ramBytes,wifi,{root.apply {mkdirs()}.usableSpace},bundledAssets=bundledAssets)
+    constructor(root:File,licence:LicenceGate,ramBytes:Long,bundledAssets:(String)->java.io.InputStream,wifi:()->Boolean,waitStage:()->String):this(root,licence,ramBytes,wifi,{root.apply {mkdirs()}.usableSpace},bundledAssets=bundledAssets,waitStage=waitStage)
     private data class VerifiedStamp(val size: Long, val modified: Long, val catalogue: String)
     private val verified=ConcurrentHashMap<File,VerifiedStamp>()
     private fun stamp(file: File, catalogue: String)=VerifiedStamp(file.length(),file.lastModified(),catalogue)
@@ -67,7 +69,12 @@ class ModelDownloads internal constructor(
     private fun lock(model: PhoneModel)=locks.getOrPut(model.id) {Mutex()}
     private val mutable=MutableStateFlow<Map<String,DownloadProgress>>(emptyMap())
     val progress=mutable.asStateFlow()
-    fun scheduled(id: String,total: Long,stage: String="waiting") {mutable.update {if(it[id]?.running==true) it else it+(id to (it[id] ?: DownloadProgress(total=total)).copy(total=total,running=true,stage=stage,error=null))}}
+    /** Stage label for a queued transfer: says why it waits, never claims Wi-Fi is missing on a metered one. */
+    fun waitingStage(allowMobile: Boolean): String = if(allowMobile) "waiting_network" else waitStage()
+    /** Queues or re-labels a waiting transfer; an entry that is actually transferring keeps its progress. */
+    fun scheduled(id: String,total: Long,stage: String="waiting") {mutable.update {
+        val current=it[id]
+        if(current?.running==true) {if(current.stage.startsWith("waiting")&&current.stage!=stage) it+(id to current.copy(stage=stage)) else it} else it+(id to (it[id] ?: DownloadProgress(total=total)).copy(total=total,running=true,stage=stage,error=null))}}
     fun paused(id: String,total: Long?=null,error: String?=null) {mutable.update {it+(id to (it[id] ?: DownloadProgress()).let {p ->p.copy(total=total ?: p.total,running=false,stage=if(error==null) "paused" else "failed",error=error,bytesPerSecond=0.0,etaSeconds=null)})}}
     private fun dir(model: PhoneModel)=File(root,model.id)
     private fun identity(model: PhoneModel)=model.revision+model.files.joinToString {it.path+it.sha256+it.size}
@@ -304,6 +311,9 @@ class ModelDownloads internal constructor(
                 if(list.all {sourceRates.containsKey(it)}) list.sortedByDescending {sourceRates[it] ?: 0.0}
                 else if(list.size>1&&lower>0) list.drop((lower/chunkSize%list.size).toInt())+list.take((lower/chunkSize%list.size).toInt())
                 else list
+            }.let { ordered ->
+                // A source demoted after a stall or network failure goes last until it delivers again.
+                ordered.filter {sourceRates[it]!=0.0}+ordered.filter {sourceRates[it]==0.0}
             }
             for(endpoint in sources.filterNot {it in permanent}) {
                 currentCoroutineContext().ensureActive()
@@ -314,6 +324,8 @@ class ModelDownloads internal constructor(
                     transfer(endpoint,model,file,partial,allowMobile,{report(it,"downloading",0)},lower,upper,wholeFile)
                     val elapsed=(System.nanoTime()-before)/1e9
                     if(elapsed>=0.1&&partial.length()>initial) sourceRates[endpoint]=(partial.length()-initial)/elapsed
+                    // A delivered answer ends a demotion even when it was too quick to sample a rate.
+                    else if(sourceRates[endpoint]==0.0) sourceRates.remove(endpoint)
                     diagnostic(model,"received",endpoint.toHttpUrl().host,null)
                     return
                 }
@@ -321,6 +333,9 @@ class ModelDownloads internal constructor(
                 catch(e:PermanentDownloadFailure) {if(failure==null) failure=e;permanent+=endpoint}
                 catch(e:IOException) {
                     currentCoroutineContext().ensureActive();failure=e
+                    // A read timeout or dropped connection demotes the source, so the next range
+                    // or attempt does not wait on it first again because of an earlier fast rate.
+                    if(e !is RetryDownloadFailure) sourceRates[endpoint]=0.0
                     diagnostic(model,e.javaClass.simpleName,endpoint.toHttpUrl().host,(e as? RetryDownloadFailure)?.status)
                     if(e is RetryDownloadFailure&&e.status==429) {
                         sourceCooldowns[endpoint]=System.currentTimeMillis()+(e.retryAfter?.toLongOrNull()?.coerceIn(1,3600) ?: 1)*1000

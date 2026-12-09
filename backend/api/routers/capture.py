@@ -24,6 +24,7 @@ import time
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
 from typing import Optional
+from core.upload_copy import copy_upload
 from core.path_security import upload_suffix
 
 router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
@@ -65,7 +66,7 @@ async def transcribe_audio(
     """Transcribe an audio file to text.
 
     Args:
-        audio: The audio file to transcribe.
+        audio: The audio or video file to transcribe (a video's audio track is used).
         language: Optional language hint (not currently used; auto-detected).
         model: Whisper model size (legacy; ignored in dual-mode architecture).
         mode: 'fast' (default) uses MLX Turbo for speed; 'accurate' uses
@@ -109,6 +110,12 @@ async def transcribe_audio(
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=ext)
 
     def _cleanup_tmp() -> None:
+        # Close first: a copy that failed part-way leaves the handle open, and
+        # Windows cannot delete an open file.
+        try:
+            tmp.close()
+        except OSError:
+            pass
         try:
             os.unlink(tmp.name)
         except OSError:
@@ -117,9 +124,11 @@ async def transcribe_audio(
     # Set while a worker that reads the upload may outlive this request.
     defer_tmp_cleanup = False
     try:
-        content = await audio.read()
-        tmp.write(content)
-        tmp.close()
+        # Closed even when the copy fails: Windows cannot delete an open file.
+        try:
+            await copy_upload(audio, tmp)
+        finally:
+            tmp.close()
 
         requested_mode = (mode or "").strip().lower()
         use_accurate = requested_mode == "accurate"
@@ -209,16 +218,30 @@ async def transcribe_audio(
             run_transcribe_guarded,
         )
         from services.model_acceptance import ModelLicenceNotAccepted
+        from services.asr_backend import probe_transcribe_deadline
+        try:
+            deadline = await probe_transcribe_deadline(tmp.name, on_abandon=_cleanup_tmp)
+        except asyncio.CancelledError:
+            defer_tmp_cleanup = True
+            raise
+        except ASRTimeoutError as exc:
+            defer_tmp_cleanup = True
+            raise HTTPException(status_code=504, detail=str(exc))
         t0 = time.perf_counter()
         try:
             result, engine_id, sherpa_model_id = await run_transcribe_guarded(
-                _gpu_pool, _run, what="Dictation",
+                _gpu_pool, _run, what="Dictation", deadline=deadline,
+                on_abandon=_cleanup_tmp,
             )
         except ASRTimeoutError as e:
+            defer_tmp_cleanup = True
             # Backend is alive — ASR couldn't finish. 504 with guidance, not a
             # silent hang the UI reads as "can't reach the local backend".
             logger.warning("Capture transcription timed out: %s", e)
             raise HTTPException(status_code=504, detail=str(e))
+        except asyncio.CancelledError:
+            defer_tmp_cleanup = True
+            raise
         except ASRModelMissingError as e:
             # Degraded past the broken engine onto one with no weights on
             # disk — same typed 409 (+ download CTA) as the preflight above,
@@ -276,6 +299,8 @@ async def transcribe_audio(
                         _gpu_pool,
                         _run_fallback,
                         what="Dictation fallback",
+                        deadline=deadline,
+                        on_abandon=_cleanup_tmp,
                     )
                     fallback_text = str(fallback_result.get("text") or "").strip()
                     if not fallback_text and fallback_result.get("segments"):
@@ -297,6 +322,12 @@ async def transcribe_audio(
                             sherpa_model_id,
                             fallback_engine_id,
                         )
+                except ASRTimeoutError as exc:
+                    defer_tmp_cleanup = True
+                    raise HTTPException(status_code=504, detail=str(exc))
+                except asyncio.CancelledError:
+                    defer_tmp_cleanup = True
+                    raise
                 except Exception:
                     logger.exception(
                         "Installed fallback failed after dictation model %s returned no text",
@@ -385,6 +416,7 @@ async def transcribe_audio(
                     _gpu_pool,
                     lambda: diarize_segments(tmp.name, out_segments, parse_speaker_hint(num_speakers)),
                     what="Speaker identification",
+                    deadline=deadline,
                     # A timed-out or cancelled worker may still be reading the
                     # upload: the guard deletes it once the worker has exited.
                     on_abandon=_cleanup_tmp,
@@ -410,6 +442,8 @@ async def transcribe_audio(
             "transcription_time_s": elapsed,
             "engine": engine_id,
         }
+        from services.asr_backend import has_recognition_timestamps
+        response["timestamps_available"] = has_recognition_timestamps(result, segments=out_segments)
         try:
             # Which speech-to-text engine people use. Metadata only; the
             # allowlist drops anything that is not an engine key.

@@ -4,7 +4,7 @@ A fresh install can hear nothing until the 2.4 GB TTS checkpoint lands
 (``config/models.yaml``), because every archetype preview is synthesized on
 demand on the GPU. This module fetches previews that were rendered once, ahead
 of time, by ``scripts/render_gallery.py`` and published as a release of the
-``omnivoice-gallery`` repo, so the voice picker works on first run and stops
+``voicestudio-gallery`` repo, so the voice picker works on first run and stops
 burning a cold model load per voice afterwards.
 
 Trust
@@ -83,7 +83,7 @@ UPDATER_PUBKEY = (
 )
 
 _DEFAULT_BASE_URL = (
-    "https://github.com/debpalash/omnivoice-gallery/releases/latest/download"
+    "https://github.com/debpalash/voicestudio-gallery/releases/latest/download"
 )
 
 _MANIFEST_NAME = "manifest.json"
@@ -403,9 +403,14 @@ def _quiet(exc: BaseException) -> None:
     logger.debug("Voice gallery unreachable (%s: %s)", type(exc).__name__, exc)
 
 
+def _is_missing_artifact(exc: GalleryError) -> bool:
+    """Nothing is published at that URL: no gallery yet, not a rejected one."""
+    return "HTTP 404" in str(exc)
+
+
 def _report_rejected_download(exc: GalleryError, context: str) -> None:
     """Keep a missing remote artifact quiet while reporting invalid content."""
-    if "HTTP 404" in str(exc):
+    if _is_missing_artifact(exc):
         _quiet(exc)
         return
     logger.warning("%s could not be accepted: %s", context, exc)
@@ -456,10 +461,15 @@ async def check_for_updates(
     except GalleryError as exc:
         # A signature failure is not a transient network hiccup — it is the one
         # state the user should be able to see, so record it. The app still
-        # works: previews render locally.
+        # works: previews render locally. A 404 is not one of those states:
+        # nothing is published there, which is like being offline, and a
+        # recorded 404 is a banner that no retry can clear.
         _report_rejected_download(exc, "Voice gallery update")
         state["last_checked"] = ts
-        state["last_error"] = str(exc)
+        if _is_missing_artifact(exc):
+            state.pop("last_error", None)
+        else:
+            state["last_error"] = str(exc)
         _save_state(state)
         return status(now=now)
     except Exception as exc:  # offline, DNS, TLS, timeout — all expected

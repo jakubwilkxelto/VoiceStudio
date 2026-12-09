@@ -13,6 +13,12 @@ from services.performance_selection import selection_snapshot, unchanged_selecti
 #: the same model in its registered crash-isolated sidecar. The one source for
 #: the backend gates and the renderer (via ``tts_tiered_engines``).
 TIERED_TTS_ENGINES = frozenset({"omnivoice", "omnivoice-subprocess"})
+#: Untiered engines whose own default decode step count differs from the
+#: generic 16 the routes fall back to. omnivoice.cpp decodes 32 MaskGIT steps
+#: by default; filling 16 would halve its quality on every untouched request
+#: (#4084). Kept equal to ``engines.omnivoice_gguf.resident.DEFAULT_DECODE_STEPS``
+#: by tests/backend/engines/test_omnivoice_gguf.py.
+ENGINE_DEFAULT_NUM_STEP = {"omnivoice-gguf": 32}
 
 #: ASR engines the performance tiers manage: the CTranslate2 Whisper runtime and,
 #: on Apple Silicon, MLX Whisper (#3349). Any other active ASR engine (Parakeet
@@ -80,6 +86,23 @@ def _tier_choice(items: list, tier: str, *, size) -> object | None:
     return ordered[index]
 
 
+def _licence_cleared_first(items: list, repo_of) -> list:
+    """Candidates the user can run now, when there are any.
+
+    Automatic selection must not pick a model whose licence still needs the
+    user's acceptance while an installed model needs none (or is accepted):
+    that leaves the feature blocked behind a prompt the user never asked for.
+    With no usable candidate, every one stays, so the prompt names what to accept.
+    """
+    try:
+        from services import model_acceptance
+
+        usable = [item for item in items if model_acceptance.status(repo_of(item))["accepted"]]
+    except Exception:  # noqa: BLE001 — an unreadable registry keeps today's choice set
+        return items
+    return usable or items
+
+
 def _installed_ct2_models() -> list[dict]:
     """Installed CTranslate2 Whisper models usable by the shared ASR runtime."""
     from api.routers.setup.models import (
@@ -141,13 +164,13 @@ def _installed_asr_models() -> list[tuple[str, dict]]:
     backend = _faster_whisper_backend()
     models = [(backend, model) for model in _installed_ct2_models()] if backend else []
     mlx = _installed_mlx_whisper_model()
-    if mlx is None:
-        return models
-    cpu_copy = _CT2_EQUIVALENT_OF_MLX.get(str(mlx["repo_id"]))
-    return [
-        *(item for item in models if item[1].get("repo_id") != cpu_copy),
-        ("mlx-whisper", mlx),
-    ]
+    if mlx is not None:
+        cpu_copy = _CT2_EQUIVALENT_OF_MLX.get(str(mlx["repo_id"]))
+        models = [
+            *(item for item in models if item[1].get("repo_id") != cpu_copy),
+            ("mlx-whisper", mlx),
+        ]
+    return _licence_cleared_first(models, lambda item: str(item[1]["repo_id"]))
 
 
 def _preset_asr_models(active_engine: str | None) -> list[tuple[str, dict]]:
@@ -205,7 +228,7 @@ def _installed_dictation_models() -> list:
         spec for spec in installed if _dictation_supports_locale(spec, language)
     ]
     # Never "upgrade" a model to one that cannot understand the user's language.
-    return compatible
+    return _licence_cleared_first(compatible, lambda spec: spec.repo_id)
 
 
 def _activate_asr_model(tier: str) -> dict | None:
@@ -583,7 +606,8 @@ def tts_defaults(engine: str = "omnivoice") -> dict:
     """Only map sampling controls verified for the selected engine family."""
     tier = requested_tier("tts")
     if tier is None or engine not in TIERED_TTS_ENGINES:
-        return {}
+        native = ENGINE_DEFAULT_NUM_STEP.get(engine)
+        return {"num_step": native} if native is not None else {}
     target = _PERFORMANCE_TARGETS["tts"][tier]
     return {"num_step": target["steps"], "postprocess_output": target["postprocess"]}
 

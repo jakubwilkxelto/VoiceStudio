@@ -151,7 +151,7 @@ same. While it runs in the background it shows its tray (menu bar) icon.
   progress goes to stderr, a failed or cancelled task exits 1, and Ctrl+C also
   stops the task. `dub generate --output FILE` saves the dubbed audio track.
 - `models install` and `models license accept` list every licence the model
-  needs (OmniVoice also needs the Higgs audio tokenizer's) and accept them all
+  needs (OmniVoice also needs the Higgs audio tokenizer's only if its installed copy lacks the bundled tokenizer) and accept them all
   only with `--accept-license`.
 
 The app publishes its backend address in `backend.json` in its user-data folder,
@@ -255,13 +255,22 @@ sudo apt-get install build-essential pkg-config libasound2-dev libxdo-dev \
   binutils zsync
 ```
 
+On openSUSE (Tumbleweed or Leap):
+
+```sh
+sudo zypper install -t pattern devel_basis
+sudo zypper install pkg-config alsa-devel xdotool-devel libXtst-devel   libX11-devel libxkbcommon-devel wayland-devel libopenssl-devel binutils zsync
+```
+
 Other Linux distributions need equivalent development packages. A graphical
 session and the normal Electron runtime libraries are required to run the app.
 The build downloads dependencies and may take several minutes and multiple GB.
 
 Each invocation clones `main` into a temporary directory, prints its commit,
 installs locked Bun dependencies, packages Electron and its Rust native helper,
-and installs the result. It never updates or resets an existing source checkout.
+and installs the result. Linux packaging clears the executable-stack flag on the
+bundled CLI’s Python library for compatibility with newer glibc versions.
+The installer leaves existing source checkouts untouched.
 Temporary files are removed on success or failure. Local packages are unsigned;
 normal OS security prompts may apply. No publishing occurs.
 

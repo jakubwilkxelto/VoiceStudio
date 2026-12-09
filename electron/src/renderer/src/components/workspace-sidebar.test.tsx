@@ -7,9 +7,10 @@ import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 
 const platform = vi.hoisted(() => ({ mac: false, fullscreen: false }));
 vi.mock('@/components/bridge', () => ({ isMac: () => platform.mac }));
-vi.mock('@/hooks/use-window-fullscreen', () => ({ useWindowFullscreen: () => platform.fullscreen }));
+vi.mock('@/hooks/use-window-fullscreen', () => ({
+  useWindowFullscreen: () => platform.fullscreen,
+}));
 vi.mock('@/components/app-shell/support-shortcut', () => ({ SupportShortcut: () => null }));
-vi.mock('@/components/app-shell/sidebar-toggle', () => ({ SidebarToggle: () => null }));
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -162,19 +163,21 @@ describe('macOS traffic lights', () => {
 
   it('insets the header when the column begins under them', () => {
     columnStartingAt(64);
-    expect(header().style.paddingInlineStart).toBe(`${MAC_TRAFFIC_LIGHTS_INLINE_END - 64 + 12}px`);
+    expect(header().style.paddingLeft).toBe(`${MAC_TRAFFIC_LIGHTS_INLINE_END - 64 + 12}px`);
     expect(header().style.paddingTop).toBe('');
   });
 
   it('leaves the header alone far from them', () => {
     columnStartingAt(300);
-    expect(header().style.paddingInlineStart).toBe('');
+    expect(header().style.paddingLeft).toBe('');
   });
 
   it('moves header tabs to their own row beside the lights so labels stay readable', () => {
     platform.mac = true;
     vi.stubGlobal('ResizeObserver', NoopObserver);
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 64 } as DOMRect);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 64,
+    } as DOMRect);
     render(pane({ tabsInHeader: true, libraryLabel: 'Saved', library: <p>lib</p> }));
     const list = screen.getByRole('tablist');
     expect(header().contains(list)).toBe(false);
@@ -184,7 +187,9 @@ describe('macOS traffic lights', () => {
   it('keeps keyboard focus on the selected tab when fullscreen moves the tabs', () => {
     platform.mac = true;
     vi.stubGlobal('ResizeObserver', NoopObserver);
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 64 } as DOMRect);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 64,
+    } as DOMRect);
     const view = render(pane({ tabsInHeader: true, libraryLabel: 'Saved', library: <p>lib</p> }));
     const saved = screen.getByRole('tab', { name: 'Saved' });
     fireEvent.click(saved);
@@ -203,7 +208,9 @@ describe('macOS traffic lights', () => {
   it('keeps header tabs in the header far from the lights', () => {
     platform.mac = true;
     vi.stubGlobal('ResizeObserver', NoopObserver);
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 300 } as DOMRect);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 300,
+    } as DOMRect);
     render(pane({ tabsInHeader: true, libraryLabel: 'Saved', library: <p>lib</p> }));
     expect(header().contains(screen.getByRole('tablist'))).toBe(true);
   });
@@ -238,4 +245,45 @@ it('leaves the page title top left and hides a same-named pane title visually', 
   expect(title()).toHaveClass('sr-only');
   view.rerender(page('History'));
   expect(title()).not.toHaveClass('sr-only');
+});
+
+it('lets a guided action reveal controls while retaining the saved-project pane', () => {
+  const onViewChange = vi.fn();
+  const props = {
+    library: <input aria-label="saved-project" defaultValue="keep me" />,
+    libraryLabel: 'Saved',
+    view: 'library' as const,
+    onViewChange,
+  };
+  const { rerender } = render(pane(props));
+  expect(screen.getByRole('tab', { name: 'Saved' })).toHaveAttribute('aria-selected', 'true');
+  fireEvent.change(screen.getByLabelText('saved-project'), { target: { value: 'retained' } });
+  rerender(pane({ ...props, view: 'controls' }));
+  expect(screen.getByRole('tab', { name: 'Studio' })).toHaveAttribute('aria-selected', 'true');
+  fireEvent.click(screen.getByRole('tab', { name: 'Saved' }));
+  expect(onViewChange).toHaveBeenCalledWith('library');
+  rerender(pane({ ...props, view: 'library' }));
+  expect(screen.getByLabelText('saved-project')).toHaveValue('retained');
+});
+
+it('has no header or tabs when the page title bar drives it, and hides when collapsed', () => {
+  const library = { libraryLabel: 'Saved', library: <p>lib</p> };
+  const view = render(pane({ headless: true, view: 'library', ...library }));
+  expect(screen.queryByRole('tablist')).toBeNull();
+  expect(screen.queryByRole('tabpanel')).toBeNull();
+  expect(slot('secondary-sidebar-header')).toBeNull();
+  expect(screen.getByText('lib')).toBeVisible();
+  view.rerender(pane({ headless: true, collapsed: true, ...library }));
+  expect(slot('secondary-sidebar')).toHaveClass('hidden');
+});
+
+it('has no header or tabs when the page title bar drives it, and hides when collapsed', () => {
+  const library = { libraryLabel: 'Saved', library: <p>lib</p> };
+  const view = render(pane({ headless: true, view: 'library', ...library }));
+  expect(screen.queryByRole('tablist')).toBeNull();
+  expect(screen.queryByRole('tabpanel')).toBeNull();
+  expect(slot('secondary-sidebar-header')).toBeNull();
+  expect(screen.getByText('lib')).toBeVisible();
+  view.rerender(pane({ headless: true, collapsed: true, ...library }));
+  expect(slot('secondary-sidebar')).toHaveClass('hidden');
 });

@@ -225,6 +225,14 @@ publishing. Local packages are unsigned. See
 
 The picker in **Model Catalogue** shows which backend is active.
 
+## Speaker diarisation (Sortformer) on macOS
+
+Sortformer needs two downloads from **Settings → Models → Diarisation**: the
+model bundle and the audio.cpp runtime (Metal build, Apple Silicon and Intel).
+Accept the licence from the **Non-commercial** badge, install both, then select
+Sortformer. See [Diarisation troubleshooting](../features/diarization.md#troubleshooting)
+if it still shows Unavailable.
+
 ## Hugging Face token (optional but recommended)
 
 The default install works without a token, but diarization (the
@@ -242,6 +250,19 @@ Hit a wall? See [docs/install/troubleshooting.md](troubleshooting.md).
 
 The in-app error UI includes an **"Open docs for this error"** button that
 deeplinks back into this docs tree at the right section for the error class.
+
+### The app closes right after launch (no window)
+
+VoiceStudio appends one line per launch and per early exit to
+`~/Library/Logs/VoiceStudio/VoiceStudio-startup.log` (on Windows
+`%LOCALAPPDATA%\VoiceStudio\Logs`, on Linux `~/.local/state/VoiceStudio`). It is written before the app data folder exists, so it is the
+first place to look. To capture more, run the app from Terminal and attach the output:
+
+```bash
+/Applications/VoiceStudio.app/Contents/MacOS/VoiceStudio --enable-logging
+```
+
+A `task_name_for_pid: (os/kern) failure (5)` line in that output is harmless macOS noise.
 
 ### `torch` "doesn't have a source distribution or wheel for the current platform"
 

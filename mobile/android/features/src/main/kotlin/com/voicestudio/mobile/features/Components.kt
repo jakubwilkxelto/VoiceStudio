@@ -78,11 +78,11 @@ val LocalScreenTitleProvided = staticCompositionLocalOf { false }
     val dismiss=rememberKeyboardDismiss()
     val interaction=remember {MutableInteractionSource()}
     val pressed by interaction.collectIsPressedAsState()
-    Button(interactionSource=interaction, colors=ButtonDefaults.buttonColors(containerColor=role(if(pressed) "messageActionHover" else "messageAction"),contentColor=role("messageActionForeground")), onClick = {dismiss();onClick()}, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = VSTheme.touchTarget), shape = CircleShape) { Icon(icon,contentDescription=null); Spacer(Modifier.width(VSTheme.gap)); Text(tr(key)) }
+    Button(interactionSource=interaction, colors=ButtonDefaults.buttonColors(containerColor=role(if(pressed) "messageActionHover" else "messageAction"),contentColor=role("messageActionForeground")), onClick = {dismiss();onClick()}, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = VSTheme.touchTarget), shape = MaterialTheme.shapes.small) { Icon(icon,contentDescription=null); Spacer(Modifier.width(VSTheme.gap)); Text(tr(key)) }
 }
 @Composable fun Secondary(key: String, enabled: Boolean = true, onClick: () -> Unit) {
     val dismiss=rememberKeyboardDismiss()
-    OutlinedButton(onClick={dismiss();onClick()}, enabled=enabled, modifier=Modifier.heightIn(min=VSTheme.touchTarget), shape=CircleShape,
+    OutlinedButton(onClick={dismiss();onClick()}, enabled=enabled, modifier=Modifier.heightIn(min=VSTheme.touchTarget), shape=MaterialTheme.shapes.small,
         border=BorderStroke(VSTheme.borderWidth,role("border")), colors=ButtonDefaults.outlinedButtonColors(containerColor=role("surface"),contentColor=role("text"))) { Icon(actionIcon(key),contentDescription=null);Spacer(Modifier.width(VSTheme.gap));Text(tr(key)) }
 }
 @Composable fun IconAction(key: String, icon: ImageVector, enabled: Boolean = true, params: Map<String,Any> = emptyMap(), onClick: () -> Unit) {
@@ -99,7 +99,9 @@ val LocalScreenTitleProvided = staticCompositionLocalOf { false }
     var focused by remember {mutableStateOf(false)}
     Column(Modifier.fillMaxWidth()) {
     OutlinedTextField(value = value, onValueChange = change, label = if(multiline) null else {{ Text(tr(key)) }}, placeholder = if(multiline) {{ Text(tr(key)) }} else null, modifier = Modifier.fillMaxWidth().onFocusChanged {focused=it.isFocused},
-        singleLine = !multiline, minLines = if(multiline) 7 else 1,
+        // Screen measures vertically scrolling children without a height limit.
+        // Bound the visible lines; TextField scrolls the complete value internally.
+        singleLine = !multiline, minLines = if(multiline) 7 else 1, maxLines = if(multiline) 12 else 1,
         visualTransformation = if(secret) PasswordVisualTransformation() else VisualTransformation.None,
         // Multiline keeps Return for newlines; its explicit toolbar supplies Done.
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = !secret, keyboardType = if(secret) KeyboardType.Password else KeyboardType.Text,

@@ -66,6 +66,7 @@ export function ModelLicense({
   info,
   acceptance,
   dependencies,
+  triggerLabel,
 }: {
   repoId: string;
   label: string;
@@ -73,6 +74,8 @@ export function ModelLicense({
   acceptance?: ModelLicenceAcceptance;
   /** Other gated repos the row's engines need, offered in the same dialog (#3855). */
   dependencies?: ModelLicenceAcceptance[];
+  /** Localized action text; category-chip callers keep their existing trigger. */
+  triggerLabel?: string;
 }) {
   const { t } = useTranslation();
   const acknowledgementId = useId();
@@ -321,34 +324,42 @@ export function ModelLicense({
     <>
       <Button
         ref={trigger}
+        data-license-summary={!triggerLabel || undefined}
         size="sm"
         variant="outline"
-        className="gap-1.5"
+        className={cn('gap-1.5', triggerLabel && 'text-warning')}
         onClick={() => setOpen(true)}
         title={summary}
-        aria-label={`${t('modelLicense.label')}: ${summary}; ${label}`}
+        aria-label={
+          triggerLabel ??
+          `${t('modelLicense.label')}: ${t(modelLicenseShortKey(currentInfo?.license_category))} · ${summary}; ${label}`
+        }
       >
         <ModelLicenseIcon category={modelLicenseCategory(currentInfo?.license_category)} />
-        <span aria-hidden="true">{t(modelLicenseShortKey(currentInfo?.license_category))}</span>
+        <span aria-hidden="true">
+          {triggerLabel ?? t(modelLicenseShortKey(currentInfo?.license_category))}
+        </span>
       </Button>
       <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
         <DialogContent
           showCloseButton={false}
           finalFocus={trigger}
           className={cn(
-            'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl',
+            'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl',
             LICENCE_DIALOG_SURFACE,
           )}
         >
-          <DialogHeader className="border-b border-border p-4">
+          <DialogHeader className="shrink-0 border-b border-border/65 px-5 py-3">
             <DialogTitle>
               {t('modelLicense.label')} · {label}
             </DialogTitle>
-            <DialogDescription className="break-all">{repoId}</DialogDescription>
+            <DialogDescription className="break-all text-xs">{repoId}</DialogDescription>
           </DialogHeader>
           <LicenceAcceptanceFooter
             models={[
-              ...(currentAcceptance ? [toAcceptable(label, currentAcceptance)] : []),
+              ...(currentAcceptance
+                ? [{ ...toAcceptable(label, currentAcceptance), termsLoaded: details.isSuccess }]
+                : []),
               ...(dependencies ?? []).map((dependency, index) => ({
                 ...toAcceptable(dependency.repo_id, dependency),
                 // Accepting records a fingerprint the user must have been able to read.
@@ -358,7 +369,7 @@ export function ModelLicense({
             onClose={close}
             closeDisabled={busy === 'commit'}
           >
-            <div className="space-y-3 p-4">
+            <div className="space-y-3 px-5 pt-4 pb-2">
               <ModelLicenceView
                 details={details.data}
                 infoFallback={info}
@@ -371,7 +382,11 @@ export function ModelLicense({
               )}
               {/* Every licence the engine needs is inspectable, not just listed (#3855). */}
               {(dependencies ?? []).map((dependency) => (
-                <DependencyLicenceView key={dependency.repo_id} repoId={dependency.repo_id} open={open} />
+                <DependencyLicenceView
+                  key={dependency.repo_id}
+                  repoId={dependency.repo_id}
+                  open={open}
+                />
               ))}
             </div>
           </LicenceAcceptanceFooter>

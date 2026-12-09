@@ -14,7 +14,7 @@ import {
   SquareIcon,
   Trash2Icon,
   Volume2Icon,
-  WandSparklesIcon,
+  FingerprintIcon,
 } from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -31,18 +31,23 @@ import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
 import { Switch } from '@/components/ui/switch';
 import { useProfiles } from '@/hooks/use-profiles';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
-import { getBridge } from '@/components/bridge';
 import { apiJson, apiPath, describeError } from '@/lib/api/client';
 import { saveExport } from '@/lib/export-history';
 import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
+import { presetLabel } from '@/lib/voice-presets';
 import { PRESETS } from '@shared/utils/constants';
 import { announceModelLicenceRequired } from '@/features/settings/model-license-contract';
 import type { BatchJob } from '@shared/api/batch-types';
 import { BatchJobFailure } from './batch-job-failure';
 import { enqueueVideos } from './enqueue';
+import { usePendingKeys } from './use-pending-keys';
 import { cachedTtsLanguagesSupported } from '@/lib/language-options';
 import { useTranslationEngines } from '@/features/settings/translation-settings';
+import { relaxWhenBackendBusy } from '@/lib/status-polling';
+import { SettingRow, VoicePickerButton } from '@/features/longform/setting-row';
 const languageOptions = TRANSLATION_TARGET_LABELS;
+const exportKey = (job: BatchJob, lang: string) => `${job.id}:${lang}`;
+
 export function BatchPage() {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -55,6 +60,7 @@ export function BatchPage() {
   const input = useRef<HTMLInputElement>(null);
   const uploading = useRef(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [langs, setLangs] = useState(['Spanish']);
   const [voice, setVoice] = useState('');
   const [preserve, setPreserve] = useState(true);
@@ -63,13 +69,15 @@ export function BatchPage() {
   const [tab, setTab] = useState('active');
   const [deleting, setDeleting] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
-  const addFiles = (selected: File[]) =>
-    setFiles((current) => [
-      ...current,
-      ...selected.filter(
-        (file) => file.type.startsWith('video/') || /\.(mkv|mov|mp4|webm)$/i.test(file.name),
-      ),
-    ]);
+  const exports = usePendingKeys();
+  const addFiles = (selected: File[]) => {
+    const videos = selected.filter(
+      (file) => file.type.startsWith('video/') || /\.(mkv|mov|mp4|webm)$/i.test(file.name),
+    );
+    if (!videos.length) return;
+    setFiles((current) => [...current, ...videos]);
+    setSidebarCollapsed(false);
+  };
   const jobs = useQuery({
     queryKey: ['batch-jobs', tab],
     queryFn: ({ signal }) =>
@@ -81,7 +89,7 @@ export function BatchPage() {
           }),
         { signal },
       ),
-    refetchInterval: tab === 'done' ? false : 3000,
+    refetchInterval: () => (tab === 'done' ? false : relaxWhenBackendBusy(3000)),
   });
   // A job parked on an unaccepted licence opens the dialog once; the user
   // then retries it like any failed job.
@@ -171,24 +179,18 @@ export function BatchPage() {
       setActing(null);
     }
   };
-  const download = async (job: BatchJob, lang: string) => {
-    setError(null);
-    const url = apiPath(
-      '/batch/download/' + encodeURIComponent(job.id) + '/' + encodeURIComponent(lang),
-    );
-    try {
-      const bridge = getBridge();
-      if (bridge) await saveExport(url, job.filename.replace(/\.[^.]+$/, '') + '_' + lang + '.mp4');
-      else {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = '';
-        link.click();
+  const download = (job: BatchJob, lang: string) =>
+    exports.run(exportKey(job, lang), async () => {
+      setError(null);
+      const url = apiPath(
+        '/batch/download/' + encodeURIComponent(job.id) + '/' + encodeURIComponent(lang),
+      );
+      try {
+        await saveExport(url, job.filename.replace(/\.[^.]+$/, '') + '_' + lang + '.mp4');
+      } catch (cause) {
+        setError(t('clone.download_failed', { message: describeError(cause) }));
       }
-    } catch (cause) {
-      setError(t('clone.download_failed', { message: describeError(cause) }));
-    }
-  };
+    });
   return (
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
@@ -200,6 +202,45 @@ export function BatchPage() {
           icon={LayersIcon}
           size="wide"
           variant="controls"
+          collapsed={sidebarCollapsed}
+          onCollapsedChange={setSidebarCollapsed}
+          footer={
+            <DisabledReason
+              className="w-full"
+              reason={firstReason([
+                [ttsBlocker !== null, t('engines.none_ready_title')],
+                [!files.length, t('disabledReason.files_required')],
+                [!langs.length, t('disabledReason.languages_required')],
+                [
+                  Boolean(
+                    translationEngines.data &&
+                    !(translationEngine?.ready ?? translationEngine?.installed),
+                  ),
+                  t('disabledReason.translation_not_ready'),
+                ],
+              ])}
+            >
+              {(describedBy) => (
+                <Button
+                  className="w-full"
+                  disabled={
+                    busy ||
+                    ttsBlocker !== null ||
+                    !files.length ||
+                    !langs.length ||
+                    Boolean(
+                      translationEngines.data &&
+                      !(translationEngine?.ready ?? translationEngine?.installed),
+                    )
+                  }
+                  aria-describedby={describedBy}
+                  onClick={() => void submit()}
+                >
+                  {t(busy ? 'common.loading' : 'batch.add_to_queue')}
+                </Button>
+              )}
+            </DisabledReason>
+          }
           className="space-y-3"
         >
           <input
@@ -216,7 +257,7 @@ export function BatchPage() {
             }}
           />
           <section
-            className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3"
+            className="space-y-3 studio-panel p-3"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
@@ -261,20 +302,18 @@ export function BatchPage() {
               </p>
             )}
           </section>
-          <section className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
-            <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <LanguagesIcon className="size-4" />
-              {t('batch.target_languages')}
-            </h2>
-            <EngineLanguagePicker
-              operation="batch"
-              options={languageOptions}
-              value={langs.at(-1) || 'Spanish'}
-              disabled={busy}
-              onValueChange={(value) =>
-                setLangs((current) => (current.includes(value) ? current : [...current, value]))
-              }
-            />
+          <section className="space-y-3 studio-panel p-3">
+            <SettingRow icon={LanguagesIcon} label={t('batch.target_languages')}>
+              <EngineLanguagePicker
+                operation="batch"
+                options={languageOptions}
+                value={langs.at(-1) || 'Spanish'}
+                disabled={busy}
+                onValueChange={(value) =>
+                  setLangs((current) => (current.includes(value) ? current : [...current, value]))
+                }
+              />
+            </SettingRow>
             <div className="flex flex-wrap gap-1">
               {langs.map((lang) => (
                 <Button
@@ -305,98 +344,33 @@ export function BatchPage() {
                 />
               )}
           </section>
-          <section className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
-            <details className="text-xs">
-              <summary className="cursor-pointer font-medium">{t('batch.voice_kicker')}</summary>
-              <div className="mt-2 flex flex-wrap gap-1">
-                <Button
-                  size="xs"
-                  variant={!voice ? 'secondary' : 'ghost'}
-                  disabled={busy}
-                  onClick={() => setVoice('')}
-                >
-                  {t('batch.default_option')}
-                </Button>
-                {profiles.data?.map((profile) => (
-                  <Button
-                    key={profile.id}
-                    size="xs"
-                    variant={voice === profile.id ? 'secondary' : 'ghost'}
-                    disabled={busy}
-                    onClick={() => setVoice(profile.id)}
-                  >
-                    {profile.name}
-                  </Button>
-                ))}
-              </div>
-              <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <WandSparklesIcon className="size-3.5" />
-                {t('batch.presets')}
-              </p>
-              <div className="mt-1 flex flex-wrap gap-1">
-                {PRESETS.map((preset) => (
-                  <Button
-                    key={preset.id}
-                    size="xs"
-                    variant={voice === `preset:${preset.id}` ? 'secondary' : 'ghost'}
-                    disabled={busy}
-                    onClick={() => setVoice(`preset:${preset.id}`)}
-                  >
-                    {t(`clone.preset_${preset.id}`, {
-                      defaultValue: preset.name,
-                    })}
-                  </Button>
-                ))}
-              </div>
-            </details>
-            <div className="flex items-center justify-between gap-3 text-xs leading-5">
-              <span className="flex items-center gap-2">
-                <Volume2Icon className="size-4 shrink-0 text-muted-foreground" />
-                {t('batch.preserve_bg')}
-              </span>
+          <section className="space-y-3 studio-panel p-3">
+            <SettingRow icon={FingerprintIcon} label={t('batch.voice_kicker')}>
+              <VoicePickerButton
+                label={t('batch.voice_kicker')}
+                profiles={profiles.data ?? []}
+                value={voice || null}
+                disabled={busy}
+                defaultLabel={t('batch.default_option')}
+                extra={{
+                  label: t('batch.presets'),
+                  options: PRESETS.map((preset) => ({
+                    id: `preset:${preset.id}`,
+                    name: presetLabel(t, preset.id, preset.name),
+                  })),
+                }}
+                onSelect={(id) => setVoice(id ?? '')}
+              />
+            </SettingRow>
+            <SettingRow icon={Volume2Icon} label={t('batch.preserve_bg')} wide>
               <Switch
                 aria-label={t('batch.preserve_bg')}
                 checked={preserve}
                 disabled={busy}
                 onCheckedChange={setPreserve}
               />
-            </div>
+            </SettingRow>
           </section>
-          <DisabledReason
-            className="w-full"
-            reason={firstReason([
-              [ttsBlocker !== null, t('engines.none_ready_title')],
-              [!files.length, t('disabledReason.files_required')],
-              [!langs.length, t('disabledReason.languages_required')],
-              [
-                Boolean(
-                  translationEngines.data &&
-                  !(translationEngine?.ready ?? translationEngine?.installed),
-                ),
-                t('disabledReason.translation_not_ready'),
-              ],
-            ])}
-          >
-            {(describedBy) => (
-              <Button
-                className="w-full"
-                disabled={
-                  busy ||
-                  ttsBlocker !== null ||
-                  !files.length ||
-                  !langs.length ||
-                  Boolean(
-                    translationEngines.data &&
-                    !(translationEngine?.ready ?? translationEngine?.installed),
-                  )
-                }
-                aria-describedby={describedBy}
-                onClick={() => void submit()}
-              >
-                {t(busy ? 'common.loading' : 'batch.add_to_queue')}
-              </Button>
-            )}
-          </DisabledReason>
           <EngineNotice operation="batch" />
           <WatchFolder
             langs={langs.map((label) => translationTargetCode(label)!)}
@@ -485,6 +459,7 @@ export function BatchPage() {
                 act={act}
                 recover={recover}
                 download={download}
+                exporting={exports.pending}
               />
             ))}
           </div>
@@ -497,9 +472,9 @@ export function BatchPage() {
 const statusAppearance = {
   queued: { icon: CircleIcon, className: 'text-muted-foreground' },
   running: { icon: ActivityIcon, className: 'text-primary' },
-  done: { icon: CheckCircle2Icon, className: 'text-emerald-500' },
+  done: { icon: CheckCircle2Icon, className: 'text-[var(--success-foreground)]' },
   failed: { icon: AlertCircleIcon, className: 'text-destructive' },
-  cancelled: { icon: SquareIcon, className: 'text-amber-500' },
+  cancelled: { icon: SquareIcon, className: 'text-[var(--warning-foreground)]' },
 } satisfies Record<BatchJob['status'], { icon: typeof CircleIcon; className: string }>;
 
 function BatchJobCard({
@@ -510,6 +485,7 @@ function BatchJobCard({
   act,
   recover,
   download,
+  exporting,
 }: {
   job: BatchJob;
   acting: string | null;
@@ -518,6 +494,7 @@ function BatchJobCard({
   act(job: BatchJob, remove: boolean): Promise<void>;
   recover(job: BatchJob): Promise<void>;
   download(job: BatchJob, lang: string): Promise<void>;
+  exporting: ReadonlySet<string>;
 }) {
   const { t, i18n } = useTranslation();
   const appearance = statusAppearance[job.status];
@@ -527,7 +504,7 @@ function BatchJobCard({
   const created = formatTimestamp(job.created_at, i18n.resolvedLanguage);
 
   return (
-    <article className="rounded-xl border border-border/50 bg-card/20 p-4 transition-colors hover:border-border">
+    <article className="studio-panel p-4 transition-colors hover:border-border">
       <div className="flex items-center gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/35 text-muted-foreground">
           <FilmIcon className="size-4" />
@@ -594,7 +571,13 @@ function BatchJobCard({
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         {job.status === 'done' &&
           Object.keys(job.outputs || {}).map((lang) => (
-            <Button key={lang} variant="ghost" size="sm" onClick={() => void download(job, lang)}>
+            <Button
+              key={lang}
+              variant="ghost"
+              size="sm"
+              disabled={exporting.has(exportKey(job, lang))}
+              onClick={() => void download(job, lang)}
+            >
               <DownloadIcon />
               {t('dub.export')} {lang}
             </Button>

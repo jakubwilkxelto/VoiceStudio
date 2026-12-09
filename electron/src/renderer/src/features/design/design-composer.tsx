@@ -14,6 +14,7 @@ import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
 import { QualityControls } from '@/features/clone/quality-controls';
 import { VoiceControls } from '@/features/clone/action-bar';
 import { QualityOffer } from '@/features/clone/quality-offer';
+import { GenerationElapsed } from '@/components/generation-elapsed';
 import type { DesignBlocker, UseGenerateClone } from '@/hooks/use-generate';
 import { cn } from '@/lib/utils';
 
@@ -59,7 +60,7 @@ export function DesignComposer({
       )
     : t('clone.synthesize');
   return (
-    <div className="@container/composer mx-auto w-full max-w-4xl shrink-0 px-6 pt-3 pb-4">
+    <div className="@container/composer w-full min-w-0 p-2.5">
       {needsSetup && <EngineSetupStatus setup={setup} id={statusId} />}
       {(blocker === 'design' || blocker === 'cloning') && !isGenerating && (
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-muted-foreground">
@@ -89,10 +90,7 @@ export function DesignComposer({
       )}
       {/* Wraps instead of overlapping: the tools take their natural width and
           the action drops to its own line when the column is too narrow. */}
-      <div
-        data-testid="design-composer"
-        className="glass-panel relative flex flex-wrap items-center gap-2 overflow-hidden rounded-xl border border-border/60 bg-muted/30 p-2.5"
-      >
+      <div data-testid="design-composer" className="relative flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-auto items-center gap-1">
           <EngineLanguagePicker operation="tts" />
           <QualityControls size="sm" disabled={isGenerating} />
@@ -103,7 +101,7 @@ export function DesignComposer({
             <EngineSetupButton
               setup={setup}
               primary
-              className="h-10 min-w-44 rounded-lg px-4 @max-[28rem]/composer:flex-1"
+              className="h-10 min-w-44 max-w-80 rounded-lg px-4 @max-[28rem]/composer:flex-1"
             />
           ) : (
             <DisabledReason
@@ -151,7 +149,9 @@ export function DesignComposer({
                   </span>
                   {isGenerating && (
                     <span className="shrink-0 text-xs font-normal tabular-nums opacity-80">
-                      {`${progress == null ? '' : `${Math.round(progress)}% · `}${generation.elapsedSeconds.toFixed(1)}s`}
+                      <GenerationElapsed
+                        prefix={progress == null ? '' : `${Math.round(progress)}% · `}
+                      />
                     </span>
                   )}
                 </Button>

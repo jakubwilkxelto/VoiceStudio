@@ -34,6 +34,7 @@ import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import { ReferenceSourcePicker, ReferenceUsageNote } from './reference-input';
 import { FOCUS_TRANSCRIPT_EVENT } from './add-transcript-button';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 interface SaveProfileFormProps {
   metadata?: { refText: string; instruct: string; language: string; seed: number | null };
@@ -64,7 +65,7 @@ export function SaveProfileForm({
     }
     const url = URL.createObjectURL(image);
     setImageUrl(url);
-    return () => URL.revokeObjectURL(url);
+    return () => revokeObjectUrl(url);
   }, [image]);
   const nameId = useId();
   const errorId = useId();
@@ -102,7 +103,7 @@ export function SaveProfileForm({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-xl border border-border/60 bg-muted/20 p-5"
+      className="flex flex-col gap-4 studio-panel p-5"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -383,7 +384,7 @@ export function ReferencePanel({
           </div>
         </div>
 
-        {!hasReference ? <ReferenceSourcePicker /> : null}
+        {!hasReference ? <ReferenceSourcePicker compact={setup} /> : null}
 
         {file ? (
           <div className="flex flex-col gap-2 rounded-lg bg-muted/30 p-3">

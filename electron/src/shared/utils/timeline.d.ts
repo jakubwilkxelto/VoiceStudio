@@ -15,11 +15,14 @@ export function clampSegmentEdit(
   index: number,
   mode: 'start' | 'end' | 'move',
   proposed: { start: number; end: number },
-  options?: { allowOverlap?: boolean; duration?: number },
+  // Required so every edit states the media's length (undefined when unknown):
+  // a line must never be moved or stretched past the end of the recording.
+  options: { allowOverlap?: boolean; duration: number | undefined },
 ): { start: number; end: number };
 export function commitMoveResize<T extends TimelineSegment>(
   segment: T,
   timing: { start: number; end: number },
+  options?: { preservePrecision?: boolean; mode?: 'start' | 'end' | 'move' },
 ): T;
 export function detectOverlaps(segments: TimelineSegment[], epsilon?: number): Set<string>;
 export function snapCandidates(options: {

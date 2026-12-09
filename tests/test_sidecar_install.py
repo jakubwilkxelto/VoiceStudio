@@ -55,7 +55,23 @@ def _clean_state(monkeypatch, tmp_path):
     for spec in si.SPECS.values():
         monkeypatch.setenv(spec.env_var, "")
         monkeypatch.delenv(spec.env_var)
+    # No test reaches the Hub: the revision's file list is unavailable unless a
+    # test supplies one, so weights checks fall back to the size floor.
+    _hub_lists(monkeypatch, None)
     yield
+
+
+def _hub_lists(monkeypatch, files):
+    """The Hub's file list for every revision: ``[(name, size)]``, or None for offline."""
+    import huggingface_hub
+    from huggingface_hub.hf_api import RepoFile
+
+    def list_repo_tree(self, repo_id, **_kwargs):
+        if files is None:
+            raise OSError("offline in tests")
+        return [RepoFile(path=name, size=size, oid="0" * 40) for name, size in files]
+
+    monkeypatch.setattr(huggingface_hub.HfApi, "list_repo_tree", list_repo_tree)
 
 
 def _mk_spec(**over) -> si.SidecarSpec:
@@ -77,6 +93,13 @@ def _mk_spec(**over) -> si.SidecarSpec:
     )
     defaults.update(over)
     return si.SidecarSpec(**defaults)
+
+
+def _mock_subprocess_run(monkeypatch, run):
+    # Keep media-tool background probes on the real subprocess module.
+    patched = SimpleNamespace(**vars(si.subprocess))
+    patched.run = run
+    monkeypatch.setattr(si, "subprocess", patched)
 
 
 def _fake_run_logged(created: list):
@@ -343,6 +366,63 @@ def test_git_failure_falls_back_to_tarball(monkeypatch):
     si._job_step(job, "fetch_source")["state"] = "running"
     si._step_fetch_source(spec, job)
     assert (si.managed_checkout(spec) / "pyproject.toml").is_file()
+
+
+def _windows_read_only_semantics(monkeypatch):
+    """Make unlink refuse read-only files, as Windows does."""
+    import stat as stat_mod
+
+    real_unlink = os.unlink
+
+    def windows_unlink(path, *args, **kwargs):
+        mode = os.stat(path, dir_fd=kwargs.get("dir_fd"), follow_symlinks=False).st_mode
+        if not mode & stat_mod.S_IWRITE:
+            raise PermissionError(13, "Access is denied", str(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(si.os, "unlink", windows_unlink)
+    monkeypatch.setattr(si, "_READ_ONLY_FILES_BLOCK_DELETE", True)
+
+
+def test_a_failed_clone_with_read_only_packs_still_unpacks_at_the_root(monkeypatch):
+    """Windows: the failed clone's read-only .git must not nest the tarball."""
+    import stat as stat_mod
+
+    import httpx
+
+    spec = _mk_spec()
+    checkout = si.managed_checkout(spec)
+    _windows_read_only_semantics(monkeypatch)
+    monkeypatch.setattr(si.shutil, "which", lambda n: "/usr/bin/git" if n == "git" else None)
+
+    def failed_clone(job, argv, timeout):
+        pack = checkout / ".git" / "objects" / "pack" / "pack-1.pack"
+        pack.parent.mkdir(parents=True, exist_ok=True)
+        pack.write_bytes(b"pack")
+        pack.chmod(stat_mod.S_IREAD)
+        return 128
+
+    monkeypatch.setattr(si, "_run_logged", failed_clone)
+    monkeypatch.setattr(httpx, "stream", lambda m, u, **k: _FakeStream(_tarball_bytes("fake-side-main")))
+    job = si._new_job(spec.engine_id)
+    si._job_step(job, "fetch_source")["state"] = "running"
+    si._step_fetch_source(spec, job)
+    assert (checkout / "pyproject.toml").is_file()
+    assert not (checkout / ".git").exists()
+
+
+def test_an_uncleared_destination_is_named_not_nested(monkeypatch, tmp_path):
+    """A folder that cannot be cleared stops the install with its name."""
+    import httpx
+
+    monkeypatch.setattr(httpx, "stream", lambda m, u, **k: _FakeStream(_tarball_bytes("fake-side-main")))
+    monkeypatch.setattr(si, "_remove_tree", lambda path: None)  # still locked
+    dest = tmp_path / "checkout"
+    (dest / ".git").mkdir(parents=True)
+    job = si._new_job("fake-side")
+    with pytest.raises(si._StepError, match="Could not clear"):
+        si._download_and_extract(job, "https://example.test/s.tar.gz", dest, tmp_path, "OMNIVOICE_FAKE_SIDE_DIR")
+    assert [p.name for p in dest.iterdir()] == [".git"]
 
 
 def test_legacy_kill_fallback_uses_only_direct_stable_handle(monkeypatch):
@@ -622,6 +702,115 @@ def test_weights_step_downloads_via_endpoint_autoselect(monkeypatch):
     assert seen["endpoint"] == "https://hf-mirror.example"
     assert seen["local_dir"] == str(wdir)
     assert si._weights_present(spec)
+
+
+def _fake_hub(monkeypatch, plan, write):
+    """A Hub that lists *plan* ``[(name, size)]`` and whose transfer calls *write*."""
+    import huggingface_hub
+
+    _hub_lists(monkeypatch, plan)
+
+    def fake_snapshot_download(**kwargs):
+        Path(kwargs["local_dir"]).mkdir(parents=True, exist_ok=True)
+        write(Path(kwargs["local_dir"]))
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_snapshot_download)
+    from services import endpoint_race
+    monkeypatch.setattr(endpoint_race, "effective_endpoint", lambda: None)
+    monkeypatch.setattr("services.token_resolver.resolve", lambda: None)
+
+
+def test_a_partial_multishard_download_is_never_marked_complete(monkeypatch):
+    """The Hub's own file list decides, not a 5 MB floor.
+
+    snapshot_download can return an already-incomplete snapshot instead of
+    raising (a metadata timeout). Marking that complete made the engine report
+    already_installed forever, so the documented "re-run to resume" never ran and
+    the model failed at load with a missing shard.
+    """
+    spec = _mk_spec(weights_repo_id="Example/Weights", weights_revision="rev-1")
+    wdir = si.managed_checkout(spec) / spec.weights_subdir
+    plan = [
+        ("config.yaml", 12),
+        ("shard-1.safetensors", 6 * 1024 * 1024),
+        ("shard-2.safetensors", 6 * 1024 * 1024),
+    ]
+
+    def write(directory: Path) -> None:
+        (directory / "config.yaml").write_bytes(b"model: fake\n")
+        # One finished shard clears the old floor; the second never arrived.
+        (directory / "shard-1.safetensors").write_bytes(b"\0" * (6 * 1024 * 1024))
+
+    _fake_hub(monkeypatch, plan, write)
+    job = si._new_job(spec.engine_id)
+    si._job_step(job, "fetch_weights")["state"] = "running"
+
+    with pytest.raises(si._StepError, match="interrupted"):
+        si._step_fetch_weights(spec, job)
+    assert not (wdir / si._WEIGHTS_COMPLETE_MARKER).exists(), (
+        "a partial snapshot must not be marked complete"
+    )
+    assert si._weights_present(spec) is False
+
+
+def test_an_older_local_file_never_certifies_a_new_revision(monkeypatch):
+    """An upgrade whose metadata request times out keeps the old local shard.
+
+    A local_dir dry run reports that old file's size when the metadata request
+    fails, so the size check passed and the marker certified stale weights
+    under the new revision. The revision's own tree listing decides instead.
+    """
+    spec = _mk_spec(weights_repo_id="Example/Weights", weights_revision="rev-2")
+    wdir = si.managed_checkout(spec) / spec.weights_subdir
+    wdir.mkdir(parents=True, exist_ok=True)
+    (wdir / "config.yaml").write_bytes(b"model: fake\n")
+    old_shard = b"\0" * (6 * 1024 * 1024)
+    (wdir / "shard-1.safetensors").write_bytes(old_shard)
+    plan = [("config.yaml", 12), ("shard-1.safetensors", 7 * 1024 * 1024)]
+
+    def keep_local_files(_directory: Path) -> None:
+        pass  # the transfer fell back to the files already there
+
+    _fake_hub(monkeypatch, plan, keep_local_files)
+    job = si._new_job(spec.engine_id)
+    si._job_step(job, "fetch_weights")["state"] = "running"
+
+    with pytest.raises(si._StepError, match="interrupted"):
+        si._step_fetch_weights(spec, job)
+    assert not (wdir / si._WEIGHTS_COMPLETE_MARKER).exists()
+
+
+def test_the_revision_file_list_never_reads_local_files(monkeypatch, tmp_path):
+    from services import hf_revisions
+
+    (tmp_path / "shard.bin").write_bytes(b"old")
+    _hub_lists(monkeypatch, [("shard.bin", 9), ("notes.md", 4)])
+    assert hf_revisions.fetch_revision_files(
+        repo_id="Example/Weights", revision="rev-2", local_dir=str(tmp_path),
+        allow_patterns=["*.bin"],
+    ) == [("shard.bin", 9)]
+    _hub_lists(monkeypatch, None)
+    assert hf_revisions.fetch_revision_files(repo_id="Example/Weights") is None
+
+
+def test_a_complete_download_is_marked_complete(monkeypatch):
+    spec = _mk_spec(weights_repo_id="Example/Weights", weights_revision="rev-1")
+    plan = [
+        ("config.yaml", 12),
+        ("shard-1.safetensors", 6 * 1024 * 1024),
+    ]
+
+    def write(directory: Path) -> None:
+        (directory / "config.yaml").write_bytes(b"model: fake\n")
+        (directory / "shard-1.safetensors").write_bytes(b"\0" * (6 * 1024 * 1024))
+
+    _fake_hub(monkeypatch, plan, write)
+    job = si._new_job(spec.engine_id)
+    si._job_step(job, "fetch_weights")["state"] = "running"
+
+    si._step_fetch_weights(spec, job)
+
+    assert si._weights_present(spec) is True
 
 
 @pytest.mark.parametrize("first,second", [
@@ -1211,12 +1400,14 @@ def test_verify_probe_runs_in_the_engines_venv_and_compiles(monkeypatch, engine_
     # The venv, and so the checkout, exist by the time verify runs.
     si.managed_checkout(spec).mkdir(parents=True)
     ran = []
+    real_run = subprocess.run
 
     def fake_run(argv, **kwargs):
         ran.append(argv)
         return SimpleNamespace(returncode=0, stderr=b"", stdout=b"")
 
-    monkeypatch.setattr(si.subprocess, "run", fake_run)
+    _mock_subprocess_run(monkeypatch, fake_run)
+    assert subprocess.run is real_run
     si._step_verify(spec, si._new_job(engine_id))
     checkout = si.managed_checkout(spec)
     assert ran[0][0] == str(si._venv_python(checkout / ".venv"))
@@ -1244,11 +1435,16 @@ def test_verify_probe_runs_in_the_engines_venv_and_compiles(monkeypatch, engine_
 )
 def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, machine, expected):
     import platform as platform_mod
+    from core import device_caps
+
     monkeypatch.setattr(si, "_host_family", lambda: family)
+    monkeypatch.setattr(device_caps, "detect_host_caps", lambda: SimpleNamespace(family=family))
     monkeypatch.setattr(si.sys, "platform", platform)
     monkeypatch.setattr(platform_mod, "machine", lambda: machine)
     # Offered on every host: IndexTTS 2.5, Confucius4, Supertonic-3.
     expected = set(expected) | {"indextts2", "confucius4-tts", "supertonic3"}
+    if family == "cuda":
+        expected.add("moss-soundeffect")
     assert si.installable_engine_ids() == frozenset(expected)
 
 
@@ -1932,7 +2128,7 @@ def test_moss_existing_install_offers_dependency_repair(monkeypatch):
     monkeypatch.setattr(si, 'host_support', lambda _: (True, ''))
     assert si.start_install(spec.engine_id)['status'] == 'started'
     assert len(jobs) == 1
-    monkeypatch.setattr(si.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=0, stdout='3.11\n'))
+    _mock_subprocess_run(monkeypatch, lambda *a, **k: SimpleNamespace(returncode=0, stdout='3.11\n'))
     # Execute the repair transaction, including its real source/venv/deps/
     # verification/weights steps. Only external operations are stubbed.
     monkeypatch.setattr(si, '_step_preflight', lambda *_: None)
@@ -1967,7 +2163,7 @@ def test_indextts_repairs_only_incompatible_python(monkeypatch, version):
     calls = []
     monkeypatch.setattr(si, '_locate_uv', lambda: '/fake/uv')
     monkeypatch.setattr(si, '_run_logged', _fake_run_logged(calls))
-    monkeypatch.setattr(si.subprocess, 'run', lambda *a, **k: SimpleNamespace(
+    _mock_subprocess_run(monkeypatch, lambda *a, **k: SimpleNamespace(
         returncode=0, stdout=version + '\n', stderr=''))
     si._step_create_venv(spec, si._new_job(spec.engine_id))
     if version == '3.14':
@@ -1999,7 +2195,7 @@ def test_incompatible_linked_venv_is_not_deleted(monkeypatch, tmp_path):
         (checkout / '.venv').symlink_to(external, target_is_directory=True)
     except OSError:
         pytest.skip('host does not permit directory symlinks')
-    monkeypatch.setattr(si.subprocess, 'run', lambda *a, **k: SimpleNamespace(
+    _mock_subprocess_run(monkeypatch, lambda *a, **k: SimpleNamespace(
         returncode=0, stdout='3.14\n', stderr=''))
     with pytest.raises(si._StepError, match='linked outside'):
         si._step_create_venv(spec, si._new_job(spec.engine_id))
@@ -2020,7 +2216,7 @@ def test_unproven_venv_is_not_destroyed(monkeypatch, failure):
         return SimpleNamespace(returncode=1 if failure == 'exit' else 0,
                                stdout='invalid', stderr='')
 
-    monkeypatch.setattr(si.subprocess, 'run', probe)
+    _mock_subprocess_run(monkeypatch, probe)
     with pytest.raises(si._StepError, match='Could not check') as error:
         si._step_create_venv(spec, si._new_job(spec.engine_id))
     assert str(py) not in str(error.value)
@@ -2030,7 +2226,7 @@ def test_unproven_venv_is_not_destroyed(monkeypatch, failure):
 @pytest.mark.parametrize("version", ["3.10", "3.12"])
 def test_unspecified_compatibility_does_not_rebuild_working_venv(monkeypatch, version):
     spec = _mk_spec(venv_args=("--python", "3.11"))
-    monkeypatch.setattr(si.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=version, stderr=""))
+    _mock_subprocess_run(monkeypatch, lambda *a, **k: SimpleNamespace(returncode=0, stdout=version, stderr=""))
     assert si._existing_venv_compatible(spec, Path("existing-python"))
 
 
@@ -2076,7 +2272,7 @@ def test_moss_decoder_recipe_upgrade_preserves_venv_and_cached_weights(monkeypat
     monkeypatch.setattr(si, '_host_family', lambda: 'cuda')
     commands = []
     monkeypatch.setattr(si, '_run_logged', lambda job, argv, **kw: commands.append(argv) or 0)
-    monkeypatch.setattr(si.subprocess, 'run', lambda *a, **kw: SimpleNamespace(returncode=0))
+    _mock_subprocess_run(monkeypatch, lambda *a, **kw: SimpleNamespace(returncode=0))
 
     assert not si._healthy(spec)
     job = si._new_job(spec.engine_id)
@@ -2164,9 +2360,270 @@ def test_missing_compiler_remediation_per_platform():
     assert "xcode-select --install" in si._missing_compiler_remediation("darwin")
     assert "build-essential" in si._missing_compiler_remediation("linux")
     assert not si._output_shows_missing_compiler(["connection reset by peer"])
+    # #4559: uv wraps the MSVC message across lines.
+    assert si._output_shows_missing_compiler([
+        "error: Microsoft Visual C++ 14.0 or greater is",
+        'required. Get it with "Microsoft C++ Build Tools":',
+    ])
     # An installed compiler that fails to build is a build error, not a
     # missing toolchain.
     assert not si._output_shows_missing_compiler([
         "pyworld.cpp(12): error C2065: 'foo': undeclared identifier",
         "error: command 'C:\\BuildTools\\VC\\bin\\cl.exe' failed with exit code 2",
     ])
+
+
+def test_voxcpm2_never_builds_kaldifst_from_source():
+    """#4316: kaldifst (via voxcpm -> wetext) cannot compile under MSVC, so the
+    install pins a release with wheels for every host and refuses an sdist."""
+    args = si.get_spec("voxcpm2").install_args
+    assert "kaldifst==1.9.0" in args
+    assert args[args.index("--only-binary") + 1] == "kaldifst"
+
+
+# ── uninstall stops the live sidecar and reports leftovers (#4490) ─────────
+
+
+def _managed_install(monkeypatch):
+    spec = _mk_spec()
+    monkeypatch.setitem(si.SPECS, "fake-side", spec)
+    checkout = si.managed_checkout(spec)
+    py = si._venv_python(checkout / ".venv")
+    py.parent.mkdir(parents=True)
+    py.write_text("#!fake\n")
+    monkeypatch.setattr("core.prefs.get", lambda k, d=None: None)
+    monkeypatch.setattr("core.prefs.delete", lambda k: None)
+    return spec
+
+
+class _FakeLiveBackend:
+    """Stands in for a SubprocessBackend in the live registry."""
+
+    def __init__(self, engine_id, running=True):
+        import threading as _threading
+
+        self.id = engine_id
+        self._lock = _threading.Lock()
+        self._proc = type("P", (), {"poll": lambda self: None})() if running else None
+        self.stopped = 0
+
+    def shutdown(self):
+        self.stopped += 1
+        self._proc = None
+
+
+def test_delete_route_stops_the_running_sidecar_before_removing_files(monkeypatch):
+    from api.routers import engines as engines_router
+    from services import subprocess_backend
+
+    spec = _managed_install(monkeypatch)
+    backend = _FakeLiveBackend("fake-side")
+    other = _FakeLiveBackend("other-engine")
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", {backend, other})
+    seen = []
+    real_uninstall = si.uninstall
+
+    def uninstall(engine_id):
+        seen.append((backend.stopped, backend._lock.locked(), __import__("services.engine_removal", fromlist=["x"]).is_removing("fake-side")))
+        return real_uninstall(engine_id)
+
+    monkeypatch.setattr(si, "uninstall", uninstall)
+
+    assert engines_router.uninstall_sidecar_engine("fake-side")["status"] == "uninstalled"
+    # Stopped and locked while the files were deleted; other engines untouched.
+    assert seen == [(1, True, True)]
+    assert other.stopped == 0
+    assert not backend._lock.locked()
+    assert not __import__("services.engine_removal", fromlist=["x"]).is_removing("fake-side")
+    assert not si.managed_root(spec).exists()
+
+
+def test_delete_route_refuses_while_a_request_is_still_resolving_the_engine(monkeypatch):
+    """A request holds the op lock before its process exists (venv resolution)."""
+    from api.routers import engines as engines_router
+    from fastapi import HTTPException
+    from services import subprocess_backend
+
+    spec = _managed_install(monkeypatch)
+    backend = _FakeLiveBackend("fake-side", running=False)
+    backend._lock.acquire()
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", {backend})
+    try:
+        with pytest.raises(HTTPException) as ei:
+            engines_router.uninstall_sidecar_engine("fake-side")
+    finally:
+        backend._lock.release()
+    assert ei.value.status_code == 409
+    assert si.managed_root(spec).exists()
+    assert not __import__("services.engine_removal", fromlist=["x"]).is_removing("fake-side")
+
+
+def test_a_new_request_cannot_spawn_an_engine_being_deleted(monkeypatch):
+    from services import subprocess_backend
+
+    class _Engine(subprocess_backend.SubprocessBackend):
+        id = "fake-side"
+        is_available = sample_rate = supported_languages = None
+
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", set())
+    backend = _Engine.__new__(_Engine)
+    backend.id = "fake-side"
+    monkeypatch.setattr(backend, "_retry_timeout_cleanup", lambda: True, raising=False)
+    with subprocess_backend.exclusive_engine("fake-side") as exclusive:
+        assert exclusive
+        with pytest.raises(RuntimeError, match="being deleted"):
+            backend._spawn()
+
+
+def test_status_keeps_leftovers_of_an_incomplete_delete_deletable(monkeypatch):
+    spec = _mk_spec()
+    monkeypatch.setitem(si.SPECS, "fake-side", spec)
+    monkeypatch.delenv("OMNIVOICE_FAKE_SIDE_DIR", raising=False)
+    leftover = si.managed_root(spec) / "stray" / "weights.bin"
+    leftover.parent.mkdir(parents=True)
+    leftover.write_bytes(b"x")
+    status = si.get_status("fake-side")
+    assert status["installed"] is False
+    assert status["managed"] is True
+
+
+def test_uninstall_reports_files_it_could_not_delete(monkeypatch):
+    from api.routers import engines as engines_router
+    from fastapi import HTTPException
+    from services import subprocess_backend
+
+    spec = _managed_install(monkeypatch)
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", set())
+    # A file another process holds open: the delete leaves the folder behind.
+    monkeypatch.setattr(si, "_remove_tree", lambda path: None)
+
+    res = si.uninstall("fake-side")
+    assert res["status"] == "incomplete"
+    assert str(si.managed_root(spec)) in res["detail"]
+    with pytest.raises(HTTPException) as ei:
+        engines_router.uninstall_sidecar_engine("fake-side")
+    assert ei.value.status_code == 500
+
+
+def test_uninstall_removes_read_only_files_like_windows_git_packs(monkeypatch):
+    """Windows refuses to delete a read-only file; git marks its pack files so."""
+    import stat as stat_mod
+
+    from services import subprocess_backend
+
+    spec = _managed_install(monkeypatch)
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", set())
+    pack = si.managed_checkout(spec) / ".git" / "objects" / "pack" / "pack-1.pack"
+    pack.parent.mkdir(parents=True)
+    pack.write_bytes(b"pack")
+    pack.chmod(stat_mod.S_IREAD)
+    real_unlink = os.unlink
+
+    def windows_unlink(path, *args, **kwargs):
+        mode = os.stat(path, dir_fd=kwargs.get("dir_fd"), follow_symlinks=False).st_mode
+        if not mode & stat_mod.S_IWRITE:
+            raise PermissionError(13, "Access is denied", str(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(si.os, "unlink", windows_unlink)
+    monkeypatch.setattr(si, "_READ_ONLY_FILES_BLOCK_DELETE", True)
+
+    assert si.uninstall("fake-side")["status"] == "uninstalled"
+    assert not si.managed_root(spec).exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX inode modes")
+def test_delete_leaves_a_hard_linked_files_mode_alone(monkeypatch, tmp_path):
+    """POSIX: a file's mode is on its inode, shared with links outside the tree."""
+    import stat as stat_mod
+
+    from services import subprocess_backend
+
+    spec = _managed_install(monkeypatch)
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", set())
+    outside = tmp_path / "cache-blob"
+    outside.write_bytes(b"weights")
+    outside.chmod(0o644)
+    folder = si.managed_checkout(spec) / "weights"
+    folder.mkdir(parents=True)
+    os.link(outside, folder / "model.bin")
+    folder.chmod(stat_mod.S_IRUSR | stat_mod.S_IXUSR)  # read-only folder: unlink fails first
+
+    assert si.uninstall("fake-side")["status"] == "uninstalled"
+    assert not si.managed_root(spec).exists()
+    assert stat_mod.S_IMODE(outside.stat().st_mode) == 0o644
+
+
+def test_an_unreadable_folder_is_reported_not_raised(monkeypatch):
+    """rmtree hands os.open/os.scandir failures to the same callback (3.11)."""
+    spec = _managed_install(monkeypatch)
+    from services import subprocess_backend
+
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", set())
+    calls = []
+
+    def rmtree(path, onexc=None, onerror=None):
+        handler = onexc or onerror
+        calls.append(path)
+        handler(os.open, str(path), PermissionError(13, "denied"))
+
+    monkeypatch.setattr(si.shutil, "rmtree", rmtree)
+    res = si.uninstall("fake-side")
+    assert res["status"] == "incomplete"
+    assert calls
+
+
+def test_an_overlapping_delete_cannot_clear_the_mark_of_one_still_removing(monkeypatch):
+    from services import engine_removal, subprocess_backend
+
+    busy = _FakeLiveBackend("fake-side", running=False)
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", {busy})
+    with engine_removal.removing("fake-side"):  # the first delete, still removing files
+        busy._lock.acquire()
+        try:
+            with subprocess_backend.exclusive_engine("fake-side") as exclusive:
+                assert exclusive is False  # the second delete gives up
+        finally:
+            busy._lock.release()
+        assert engine_removal.is_removing("fake-side")
+    assert not engine_removal.is_removing("fake-side")
+
+
+def test_install_and_repair_are_refused_while_the_engine_is_deleted(monkeypatch):
+    from api.routers import engines as engines_router
+    from fastapi import HTTPException
+    from services import engine_removal
+
+    _managed_install(monkeypatch)
+    monkeypatch.setattr(si, "host_support", lambda spec: (True, ""))
+    with engine_removal.removing("fake-side"):
+        with pytest.raises(si.EngineBeingRemoved):
+            si.start_install("fake-side")
+        with pytest.raises(HTTPException) as ei:
+            engines_router.install_sidecar_engine("fake-side")
+    assert ei.value.status_code == 409
+    assert "fake-side" not in si._jobs
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX folder permissions")
+def test_deleting_never_changes_a_symlinked_interpreter_outside_the_tree(monkeypatch, tmp_path):
+    import stat as stat_mod
+
+    from services import subprocess_backend
+
+    spec = _managed_install(monkeypatch)
+    monkeypatch.setattr(subprocess_backend, "_LIVE_BACKENDS", set())
+    shared = tmp_path / "shared-python"
+    shared.write_text("#!interpreter")
+    shared.chmod(0o755)
+    bin_dir = si.managed_checkout(spec) / ".venv" / "venvbin"
+    bin_dir.mkdir(parents=True)
+    (bin_dir / "python").symlink_to(shared)
+    bin_dir.chmod(stat_mod.S_IRUSR | stat_mod.S_IXUSR)  # read-only folder: unlink fails first
+    try:
+        assert si.uninstall("fake-side")["status"] == "uninstalled"
+    finally:
+        if bin_dir.exists():
+            bin_dir.chmod(0o755)
+    assert stat_mod.S_IMODE(shared.stat().st_mode) == 0o755
+    assert not si.managed_root(spec).exists()

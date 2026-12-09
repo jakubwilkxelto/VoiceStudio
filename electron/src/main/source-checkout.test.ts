@@ -1,9 +1,10 @@
 // @vitest-environment node
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { inspectSourceCheckout, isVoiceStudioCheckout } from './source-checkout';
+import { removeTempDir } from './test-support/remove-temp-dir';
 
 let base: string;
 beforeEach(() => {
@@ -12,7 +13,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   chmodRecursive(base);
-  rmSync(base, { recursive: true, force: true });
+  removeTempDir(base);
 });
 function chmodRecursive(dir: string) {
   try {
@@ -86,6 +87,12 @@ it('names an ambiguous parent with several clones as not a checkout', () => {
 });
 
 it('explains a ZIP download, which has the files but no git history', () => {
+  const root = freshClone(join(base, 'VoiceStudio-main'), { git: false });
+  expect(inspectSourceCheckout(root)).toEqual({ ok: false, reason: 'not_git' });
+});
+
+it('explains a ZIP download even if it was extracted inside an unrelated repository', () => {
+  mkdirSync(join(base, '.git'));
   const root = freshClone(join(base, 'VoiceStudio-main'), { git: false });
   expect(inspectSourceCheckout(root)).toEqual({ ok: false, reason: 'not_git' });
 });

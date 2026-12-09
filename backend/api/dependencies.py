@@ -13,8 +13,10 @@ Currently exposed:
 - `require_native_access`: true-loopback-only access to the host filesystem;
   unlike `require_loopback`, it is never bypassed by server mode.
 - `ws_remote_authorized`: whether a WebSocket handshake from a non-loopback
-  client carries the remote API key (Wave 2.3) — used by WS endpoints that
-  keep their own inline loopback guards.
+  client carries the remote API key (Wave 2.3).
+- `require_ws_access`: the shared WebSocket admission gate every WS endpoint
+  awaits before `accept()` — cross-site origin rejection, then the
+  loopback/trusted-network/remote-credential check.
 """
 
 import os
@@ -31,9 +33,52 @@ from core.auth import (
     remote_api_key,
 )
 from core.browser_guard import reject_cross_site_get
-from core.csrf import SAFE_HTTP_METHODS, cookie_csrf_allowed
+from core.csrf import SAFE_HTTP_METHODS, cookie_csrf_allowed, origin_allowed
 
 _TRUTHY = frozenset({"1", "true", "yes", "on"})
+
+#: Header the MCP server stamps on the in-process requests it makes on behalf
+#: of an HTTP MCP caller (``mcp_server.py``) without proven admin credentials.
+#: The caller or a separate HTTP backend may itself use loopback; that address
+#: alone must not make the delegated request an administrator. It only *reduces*
+#: privilege — it makes this gate skip its loopback short-circuit — so a client
+#: that sends it by hand gains nothing (#4128).
+DELEGATED_CALLER_HEADER = "x-omnivoice-delegated"
+
+
+def _is_delegated_caller(request) -> bool:
+    """Whether the MCP server marked this request as a remote caller's errand.
+
+    Read through ``headers`` so the gate keeps working with the minimal request
+    stubs the tests use; a missing or blank header is the privileged default.
+    """
+    headers = getattr(request, "headers", None) or {}
+    getter = getattr(headers, "get", None)
+    if not callable(getter):
+        return False
+    value = getter(DELEGATED_CALLER_HEADER, "")
+    return str(value or "").strip().lower() in _TRUTHY
+
+
+def _delegated_presents_admin_credential(request, *, side_effectful_get: bool = False) -> bool:
+    """Credential check for a delegated request, ignoring its peer address.
+
+    :func:`_request_presents_admin_credential` reads the canonical principal,
+    which resolves a loopback peer to ``LOOPBACK`` before any credential is
+    looked at — so it can never approve the MCP bridge's forged 127.0.0.1 peer.
+    For a delegated request use the credential's own capability and transport,
+    including cookie CSRF for mutations, rather than the forged peer's trust.
+    """
+    from core.auth import credential_principal
+
+    principal = credential_principal(request)
+    if principal is None:
+        return False
+    if (principal.transport in {CredentialTransport.COOKIE, CredentialTransport.LEGACY_COOKIE}
+            and (side_effectful_get
+                 or str(getattr(request, "method", "GET")).upper() not in SAFE_HTTP_METHODS)):
+        return cookie_csrf_allowed(request, side_effectful_get=side_effectful_get)
+    return True
 
 
 def _server_mode() -> bool:
@@ -117,19 +162,43 @@ def _request_presents_admin_credential(
     return True
 
 
-def require_consumer(request: Request) -> None:
-    """Allow metadata access to local clients and authenticated remote consumers."""
+def _require_consumer(request: Request, *, allow_bare_server: bool) -> None:
     principal = principal_for(request)
     if not principal.allows("consume"):
         # Explicit bare-server deployments delegate consumption to their port
         # mapping. Preserve browser export history without granting admin/native.
-        if (_server_mode() and not _admin_credential_configured(request)
+        if (allow_bare_server and _server_mode() and not _admin_credential_configured(request)
                 and principal.transport == CredentialTransport.NONE):
             return
         raise HTTPException(status_code=403, detail="authenticated consumer required")
     if principal.transport in {CredentialTransport.COOKIE, CredentialTransport.LEGACY_COOKIE}:
         if request.method.upper() not in SAFE_HTTP_METHODS and not cookie_csrf_allowed(request):
             raise HTTPException(status_code=403, detail="CSRF validation failed")
+
+
+def require_consumer(request: Request) -> None:
+    """Allow metadata access to local clients and authenticated remote consumers."""
+    _require_consumer(request, allow_bare_server=True)
+
+
+async def require_consumer_credential(request: Request) -> None:
+    """The consumption tier for surfaces that return stored user content.
+
+    Same tiers as `require_consumer` — loopback, admin session, API key, share
+    PIN, trusted network — minus the credential-free server-mode exemption. That
+    exemption exists so the operator's own browser behind Docker's NAT is not
+    refused, and it cannot tell that browser from an anonymous LAN peer: in a
+    bare `docker run` (server mode, no API key, no PIN) every request looks
+    anonymous. Reads that hand back recorded audio, transcripts or stored job
+    rows therefore require a real tier, which a Docker deployment satisfies
+    with the API key its compose file already requires, or with a share PIN.
+
+    ``async`` on purpose, like `require_admin`: the check is pure in-memory work,
+    and a sync dependency is dispatched through the shared worker pool, where the
+    blocking sync dub reads on these same routers can queue it behind them
+    (#2594 class).
+    """
+    _require_consumer(request, allow_bare_server=False)
 
 
 def require_loopback(request: Request) -> None:
@@ -166,7 +235,12 @@ def require_loopback(request: Request) -> None:
       docs/api-auth.md (#1213).
     """
     host = request.client.host if request.client else None
-    if is_loopback(host):
+    # A loopback peer can be the in-process MCP bridge re-entering with its
+    # original HTTP peer preserved (#4128). `check_admin` never grants admin
+    # rights to such a caller on the strength of that address, and neither may
+    # these guards.
+    delegated = _is_delegated_caller(request)
+    if is_loopback(host) and not delegated:
         return
     if _server_mode():
         method = str(getattr(request, "method", "GET")).upper()
@@ -178,7 +252,11 @@ def require_loopback(request: Request) -> None:
             return
         if not _admin_credential_configured(request):
             return
-        if _request_presents_admin_credential(request):
+        if (
+            _delegated_presents_admin_credential(request)
+            if delegated
+            else _request_presents_admin_credential(request)
+        ):
             return
     raise HTTPException(status_code=403, detail="loopback origin required")
 
@@ -266,16 +344,26 @@ def check_admin(request: Request) -> None:
     Read-only requests retain the bare-Docker bootstrap behaviour until an API
     key is configured. Share PINs and trusted CIDRs are consumption credentials;
     neither authorizes this gate.
+
+    MCP re-entry preserves the original HTTP peer in-process, but HTTP callers
+    or a separate HTTP backend can themselves use loopback. Requests without
+    proven administrator credentials carry :data:`DELEGATED_CALLER_HEADER`
+    so that address cannot confer implicit administrator rights (#4128).
     """
     host = request.client.host if request.client else None
-    if is_loopback(host):
+    delegated = _is_delegated_caller(request)
+    if is_loopback(host) and not delegated:
         return
     if _server_mode():
         method = str(getattr(request, "method", "GET")).upper()
         read_only = method in SAFE_HTTP_METHODS
         if read_only and not _admin_credential_configured(request):
             return
-        if _request_presents_admin_credential(request):
+        if (
+            _delegated_presents_admin_credential(request)
+            if delegated
+            else _request_presents_admin_credential(request)
+        ):
             return
     _admin_gate_403()
 
@@ -290,11 +378,17 @@ def require_admin_action(request: Request) -> None:
     """
     reject_cross_site_get(request)
     host = request.client.host if request.client else None
-    if is_loopback(host):
+    # A loopback peer can be the in-process MCP bridge re-entering with its
+    # original HTTP peer preserved (#4128). `check_admin` never grants admin
+    # rights to such a caller on the strength of that address, and neither may
+    # these guards.
+    delegated = _is_delegated_caller(request)
+    if is_loopback(host) and not delegated:
         return
-    if _server_mode() and _request_presents_admin_credential(
-        request,
-        side_effectful_get=True,
+    if _server_mode() and (
+        _delegated_presents_admin_credential(request, side_effectful_get=True)
+        if delegated
+        else _request_presents_admin_credential(request, side_effectful_get=True)
     ):
         return
     _admin_gate_403()
@@ -312,7 +406,48 @@ def require_admin_media_action(request: Request) -> None:
     """
     reject_cross_site_get(request)
     host = request.client.host if request.client else None
-    if is_loopback(host):
+    # A loopback peer can be the in-process MCP bridge re-entering with its
+    # original HTTP peer preserved (#4128). `check_admin` never grants admin
+    # rights to such a caller on the strength of that address, and neither may
+    # these guards.
+    delegated = _is_delegated_caller(request)
+    if is_loopback(host) and not delegated:
+        return
+    if _server_mode() and presents_valid_credential(request):
+        return
+    _admin_gate_403()
+
+
+async def require_admin_diagnostics(request: Request) -> None:
+    """Admin gate for the runtime-log and crash-diagnostic family.
+
+    :func:`check_admin` deliberately keeps *read-only* requests open in server
+    mode while no credential is configured, so an operator can finish the bare
+    Docker bootstrap. That exemption is about discovery, not about the runtime
+    log: these routes return host paths, log contents, recent errors and crash
+    records, and ``docs/install/docker.md`` already tells users that
+    diagnostics require the administrator API key. This gate therefore keeps no
+    bare-server read exemption.
+
+    Shaped like :func:`require_admin_media_action` on purpose:
+    ``/system/logs/stream`` is consumed by an ``EventSource``, which cannot
+    attach the CSRF marker header, so genuine loopback passes and every other
+    peer must present a valid credential (API key or admin session). A share PIN
+    is a consumption credential and does not satisfy this.
+
+    ``async`` for the same reason as :func:`require_admin`: the work is pure
+    in-memory checks, and a sync dependency would be dispatched through the
+    shared worker pool, where a saturated pool delays the log stream behind
+    whatever blocked sync route filled it (#2594 class).
+    """
+    reject_cross_site_get(request)
+    host = request.client.host if request.client else None
+    # A loopback peer can be the in-process MCP bridge re-entering with its
+    # original HTTP peer preserved (#4128). `check_admin` never grants admin
+    # rights to such a caller on the strength of that address, and neither may
+    # these guards.
+    delegated = _is_delegated_caller(request)
+    if is_loopback(host) and not delegated:
         return
     if _server_mode() and presents_valid_credential(request):
         return
@@ -327,9 +462,8 @@ def require_desktop(request: Request) -> None:
     strictly loopback-only even when server mode is enabled.
     """
     host = request.client.host if request.client else None
-    if is_loopback(host):
-        return
-    raise HTTPException(status_code=403, detail="desktop origin required")
+    if _is_delegated_caller(request) or not is_loopback(host):
+        raise HTTPException(status_code=403, detail="desktop origin required")
 
 
 def require_local(request: Request) -> None:
@@ -358,7 +492,9 @@ def require_native_access(request: Request) -> None:
     arbitrary path on the backend host, even with the server API key.
     """
     host = request.client.host if request.client else None
-    if not is_loopback(host):
+    # The delegated marker only ever removes implicit trust, so a loopback peer
+    # that is really the MCP bridge cannot borrow the desktop's filesystem access.
+    if _is_delegated_caller(request) or not is_loopback(host):
         raise HTTPException(status_code=403, detail="native filesystem access requires loopback origin")
 
 
@@ -368,3 +504,42 @@ def ws_remote_authorized(websocket) -> bool:
         PrincipalKind.API_KEY,
         PrincipalKind.ADMIN_SESSION,
     }
+
+
+async def require_ws_access(websocket) -> bool:
+    """The shared admission check every WebSocket endpoint awaits before accept().
+
+    Returns True when the handshake may be accepted; on refusal the socket is
+    already closed with code 1008 (policy violation) and the caller returns.
+
+    The share PIN never covers WebSockets (its gate is HTTP-only) and the API-key
+    middleware is inert without ``OMNIVOICE_API_KEY``, so this protocol-level
+    guard is what actually protects a stream — a browser on any page can reach
+    loopback regardless of that page's own origin.
+
+    Order matters, and neither step may be reordered:
+
+    1. Cross-site rejection. If the handshake carries an ``Origin`` it must be
+       this backend's own origin, the desktop renderer, or an entry in
+       ``OMNIVOICE_ALLOWED_ORIGINS``. Native clients (no ``Origin``) and
+       configured/same-origin browser UIs keep working (``core.csrf``).
+    2. Loopback/trusted/credential check. Refuse anything not from
+       127.0.0.1/::1/localhost or a configured trusted network, unless the
+       handshake proves a remote credential. Wave 2.3 (remote backend): a
+       non-loopback client presenting ``OMNIVOICE_API_KEY`` (bearer, session, or
+       legacy query/cookie) is the thin-client dictation case — the mic lives on
+       the user's machine, the GPU here — and is allowed through.
+
+    Deliberately a plain function, not a ``Depends(...)``: FastAPI's WebSocket
+    dependency injection differs across versions, and the check must run before
+    ``accept()`` so a refusal is a close frame rather than an accepted socket.
+    """
+    origin = websocket.headers.get("origin")
+    if origin and not origin_allowed(websocket):
+        await websocket.close(code=1008, reason="browser origin not allowed")
+        return False
+    host = websocket.client.host if websocket.client else None
+    if not is_local_host(host) and not ws_remote_authorized(websocket):
+        await websocket.close(code=1008, reason="loopback origin required")
+        return False
+    return True

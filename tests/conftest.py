@@ -245,6 +245,15 @@ def _isolate_persisted_settings_per_module():
 
 
 @pytest.fixture(autouse=True)
+def _reset_share_pin_guard():
+    """Wrong-PIN counts are process state; one test's guesses must not lock out the next."""
+    yield
+    guard = sys.modules.get("services.pin_guard")
+    if guard is not None:
+        guard.pin_guard.reset()
+
+
+@pytest.fixture(autouse=True)
 def _isolate_persisted_settings():
     snapshot = _settings_files_snapshot()
     yield
@@ -437,7 +446,8 @@ def neutral_asr_host(monkeypatch, request):
     monkeypatch.setattr(hip, "hip_ct2_available", lambda: False)
     targets = _asr_backend_targets(request)
     for mod in targets:
-        for name in ("_mps_available", "_cuda_reported_available", "_rocm_torch"):
+        for name in ("_mps_available", "_cuda_reported_available", "_rocm_torch",
+                     "_gpu_probe_skipped"):
             monkeypatch.setattr(mod, name, lambda: False)
         mod.release_transcription_backend(0.0, now=float("inf"))
     yield
@@ -712,10 +722,35 @@ def _no_real_endpoint_probes():
             latency_ms=50.0 if endpoint == _er.CANONICAL_ENDPOINT else 80.0,
         )
 
+    # Importing backend main turns on the process-wide sync of automatic
+    # picks (#4503); restore what it may change so no pick outlives its test.
+    env_keys = ("HF_ENDPOINT", "OMNIVOICE_HF_ENDPOINT_AUTO", "HF_HUB_DISABLE_IMPLICIT_TOKEN")
+    saved_env = {key: os.environ.get(key) for key in env_keys}
+    hub = sys.modules.get("huggingface_hub.constants")
+    hub_keys = ("ENDPOINT", "HUGGINGFACE_CO_URL_TEMPLATE", "HF_HUB_DISABLE_IMPLICIT_TOKEN")
+    saved_hub = {key: getattr(hub, key) for key in hub_keys} if hub is not None else {}
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(_er, "probe_endpoint", _fake_probe)
         mp.setattr(_er, "throughput_probe", lambda endpoint, timeout=None: None)
+        mp.setattr(_er, "_process_sync", False)
         yield
+    for key, value in saved_env.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
+    for key, value in saved_hub.items():
+        setattr(hub, key, value)
+    imported = sys.modules.get("huggingface_hub.constants") if hub is None else None
+    if imported is not None:
+        # First imported during the test, possibly under an automatic mirror:
+        # reset it to what a fresh import under the restored environment reads.
+        endpoint = (os.environ.get("HF_ENDPOINT") or "https://huggingface.co").rstrip("/")
+        imported.ENDPOINT = endpoint
+        imported.HUGGINGFACE_CO_URL_TEMPLATE = endpoint + "/{repo_id}/resolve/{revision}/{filename}"
+        imported.HF_HUB_DISABLE_IMPLICIT_TOKEN = (
+            os.environ.get("HF_HUB_DISABLE_IMPLICIT_TOKEN", "").strip().upper() in {"1", "ON", "YES", "TRUE"}
+        )
     # The decision cache lives in prefs; `_isolate_persisted_settings` restores
     # it, so one test's auto pick cannot leak into another's preflight.
 

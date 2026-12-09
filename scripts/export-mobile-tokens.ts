@@ -218,14 +218,14 @@ const tokens = {
     sm: radius - 4,
     md: radius - 2,
     lg: radius,
-    xl: Math.round(radius * 1.4 * 100) / 100,
-    '2xl': Math.round(radius * 1.8 * 100) / 100,
+    xl: radius + 4,
+    '2xl': radius + 8,
     control: rem(light.get('--control-radius')!),
   },
   spacing: { gap: rem(light.get('--workspace-gap')!), inset: rem(light.get('--workspace-inset')!) },
   ios: {
-    cardRadius: rem(light.get('--ios-card-radius')!),
-    fieldRadius: rem(light.get('--ios-field-radius')!),
+    cardRadius: rem(light.get('--studio-panel-radius')!),
+    fieldRadius: rem(light.get('--studio-field-radius')!),
     homeWordmarkSize: rem(light.get('--ios-home-wordmark-size')!),
   },
 };

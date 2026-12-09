@@ -42,6 +42,8 @@ import {
   type StepStatus,
 } from './twilio-parts';
 import './twilio-setup.css';
+import { relaxWhenBackendBusy } from '@/lib/status-polling';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 export const TWILIO_DOCS =
   'https://github.com/debpalash/VoiceStudio/blob/main/docs/integrations/twilio.md';
@@ -229,7 +231,7 @@ export function TwilioSetup({ hero, rail }: IntegrationPanelProps) {
   const state = useQuery({
     queryKey: QUERY_KEY,
     queryFn: ({ signal }) => apiJson<TwilioState>(STATE_PATH, { signal }),
-    refetchInterval: (query) => (query.state.data?.enabled ? 5000 : false),
+    refetchInterval: (query) => (query.state.data?.enabled ? relaxWhenBackendBusy(5000) : false),
   });
   const enabled = Boolean(state.data?.enabled);
   const callsSettings = useQuery({
@@ -245,7 +247,7 @@ export function TwilioSetup({ hero, rail }: IntegrationPanelProps) {
     queryFn: ({ signal }) =>
       optionalJson<ReadinessItem[] | { checklist?: ReadinessItem[] }>(CALLS_READINESS_PATH, signal),
     retry: false,
-    refetchInterval: enabled ? 5000 : false,
+    refetchInterval: () => (enabled ? relaxWhenBackendBusy(5000) : false),
   });
   const profiles = useProfiles();
   const engines = useEngines();
@@ -273,7 +275,7 @@ export function TwilioSetup({ hero, rail }: IntegrationPanelProps) {
   }, [callsSettings.data, callsDraft, t]);
   useEffect(
     () => () => {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+      if (previewRef.current) revokeObjectUrl(previewRef.current);
     },
     [],
   );
@@ -974,7 +976,7 @@ export function TwilioSetup({ hero, rail }: IntegrationPanelProps) {
         }),
       });
       const url = URL.createObjectURL(await res.blob());
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+      if (previewRef.current) revokeObjectUrl(previewRef.current);
       previewRef.current = url;
       setPreview(url);
     } catch (reason) {

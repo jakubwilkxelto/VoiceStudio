@@ -48,7 +48,7 @@ export function GithubStar() {
             href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={t('support.star_github')}
+            aria-description={t('support.star_github')}
             className="github-star-shortcut app-no-drag inline-flex shrink-0 items-stretch text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring"
             onClick={(event) => {
               const bridge = getBridge();
@@ -61,7 +61,7 @@ export function GithubStar() {
       >
         <span className="github-star-label">
           <StarIcon aria-hidden="true" className="size-3.5" />
-          <span>{t('support.star_short')}</span>
+          <span className="sr-only">{t('support.star_short')}</span>
         </span>
         <span className="github-star-count">{formatCount.format(stars.data ?? BUNDLED_STARS)}</span>
       </TooltipTrigger>

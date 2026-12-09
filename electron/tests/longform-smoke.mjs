@@ -84,10 +84,7 @@ try {
   const base = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902';
   await page.goto(base + '/#/audiobook');
   assert(await page.getByRole('button', { name: 'Create audiobook', exact: true }).isDisabled());
-  await page
-    .locator('[data-slot=secondary-sidebar]')
-    .getByRole('button', { name: 'Narrator fixture', exact: true })
-    .click();
+  await pickNarrator(page);
   await page
     .getByRole('textbox', { name: 'Script', exact: true })
     .fill('# Chapter one\n[voice:Mara] Hello from this book.');
@@ -125,7 +122,7 @@ try {
     .getByRole('textbox', { name: 'Script', exact: true })
     .fill('# Chapter one\n[voice:Mara] Hello from this book.');
   await page.getByRole('button', { name: 'Create audiobook', exact: true }).click();
-  await page.getByRole('heading', { name: 'Audiobook ready', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Last completed render', exact: true }).waitFor();
   assert.equal(bodies[0].default_voice, 'voice');
   assert.equal(bodies[0].seed, 0);
   assert.deepEqual(bodies[0].voice_map, { Mara: 'actor' });
@@ -140,7 +137,7 @@ try {
   });
   assert.equal(bodies.length, 1);
   await page.reload();
-  await page.getByRole('heading', { name: 'Audiobook ready', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Last completed render', exact: true }).waitFor();
   assert.equal(
     await page.getByRole('textbox', { name: 'Script', exact: true }).inputValue(),
     '# Chapter one\n[voice:Mara] Hello from this book.',
@@ -180,10 +177,7 @@ try {
     .getByRole('button', { name: 'Stories', exact: true })
     .click();
   await page.getByRole('dialog').getByRole('link', { name: 'Stories', exact: true }).click();
-  await page
-    .locator('[data-slot=secondary-sidebar]')
-    .getByRole('button', { name: 'Narrator fixture', exact: true })
-    .click();
+  await pickNarrator(page);
   await page.getByRole('button', { name: 'Add First Line', exact: true }).click();
   await page.getByRole('textbox', { name: /Enter dialogue/ }).fill('A story line [pause 0.5s]');
   await page.locator('aside summary').filter({ hasText: /^Cast/ }).click();
@@ -194,8 +188,8 @@ try {
     .filter({ has: page.getByLabel('Character name', { exact: true }) });
   await character.getByRole('button', { name: 'Voice: Default', exact: true }).click();
   await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Actor fixture', exact: true })
+    .getByRole('listbox', { name: 'Voice: Mara', exact: true })
+    .getByRole('option', { name: /^Actor fixture/ })
     .click();
   // Each script line carries one row of chips; the speaker chip opens a picker.
   await page
@@ -209,10 +203,12 @@ try {
     .getByRole('textbox', { name: /Enter dialogue/ })
     .last()
     .fill('Second line');
+  // A line's actions open from its ⋯ button.
+  await page.getByRole('button', { name: 'Line actions', exact: true }).last().click();
   await page.getByRole('button', { name: 'Move up', exact: true }).last().click();
-  await page.locator('summary').filter({ hasText: 'Auto-cast' }).click();
+  await page.locator('summary').filter({ hasText: 'Add lines from text' }).click();
   await page
-    .getByRole('textbox', { name: 'Auto-cast', exact: true })
+    .getByRole('textbox', { name: 'Add lines from text', exact: true })
     .fill('[Mara] Hello.\n[Guest] Welcome.');
   await page.getByRole('button', { name: 'Auto-cast', exact: true }).click();
   assert.equal(await page.getByRole('textbox', { name: /Enter dialogue/ }).count(), 4);
@@ -221,13 +217,14 @@ try {
     mimeType: 'text/plain',
     buffer: Buffer.from('1\n00:00:01,000 --> 00:00:02,000\nImported cue'),
   });
-  await page.getByRole('textbox', { name: 'Auto-cast', exact: true }).waitFor();
+  await page.getByRole('textbox', { name: 'Add lines from text', exact: true }).waitFor();
   assert.equal(
-    await page.getByRole('textbox', { name: 'Auto-cast', exact: true }).inputValue(),
+    await page.getByRole('textbox', { name: 'Add lines from text', exact: true }).inputValue(),
     'Imported cue',
   );
   await page.getByRole('button', { name: 'Split into lines', exact: true }).click();
   assert.equal(await page.getByRole('textbox', { name: /Enter dialogue/ }).count(), 5);
+  await page.getByRole('button', { name: 'Line actions', exact: true }).first().click();
   await page.getByRole('button', { name: 'Preview this line', exact: true }).first().click();
   // The line audition renders its own player; it does not autoplay.
   await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -257,14 +254,44 @@ try {
   assert.ok(bytes.length > 44);
 
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await page.getByRole('heading', { name: 'Audiobook ready', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Last completed render', exact: true }).waitFor();
   assert.equal(bodies[1].chapters[0].spans[1].pause_ms_after, 500);
   assert.equal(bodies[1].chapters[0].spans[0].text, 'Second line');
   assert.equal(bodies[1].chapters[0].spans[1].voice_id, 'actor');
+  // A failed retry leaves the earlier playable file in the result panel.
+  await page.route('**/api/longform/render', (route) =>
+    route.fulfill({
+      contentType: 'text/event-stream',
+      body: 'data: {"type":"error","reason":"Generation timed out"}\n\n',
+    }),
+  );
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  await page.getByText('Generation timed out', { exact: true }).first().waitFor();
+  const earlier = page.getByRole('heading', { name: 'Last completed render', exact: true });
+  await earlier.waitFor({ timeout: 5000 });
+  assert.equal(await page.getByRole('heading', { name: 'Audiobook ready' }).count(), 0);
+  const previousOutput = page.locator('section').filter({ has: earlier }).last();
+  const saved = page.waitForEvent('download');
+  await previousOutput.getByRole('button', { name: 'Download', exact: true }).click();
+  const previousFile = await saved;
+  assert.equal(previousFile.suggestedFilename(), 'longform-fixture.m4b');
+  assert.deepEqual(await readFile(await previousFile.path()), Buffer.from(wave));
   assert.deepEqual(errors, []);
   console.log(
     'PASS: audiobook and story rendering, voice guard, shared pause parser, independent playback and reload persistence',
   );
 } finally {
   await browser.close();
+}
+
+// The sidebar's narrator is a picker: open it, then choose the voice from its list.
+async function pickNarrator(page) {
+  await page
+    .locator('[data-slot=secondary-sidebar]')
+    .getByRole('button', { name: 'Voice: Choose a voice', exact: true })
+    .click();
+  await page
+    .getByRole('listbox', { name: 'Voice', exact: true })
+    .getByRole('option', { name: /^Narrator fixture/ })
+    .click();
 }

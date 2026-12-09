@@ -7,6 +7,7 @@ export function AgentDockFrame({
   expanded = true,
   resizable = false,
   resizeStorageKey = 'voicestudio.agent-dock-height',
+  initialHeight,
   className,
   children,
 }: {
@@ -14,10 +15,15 @@ export function AgentDockFrame({
   expanded?: boolean;
   resizable?: boolean;
   resizeStorageKey?: string;
+  initialHeight?: number;
   className?: string;
   children: ReactNode;
 }) {
-  const resize = useDockResize({ storageKey: resizeStorageKey, enabled: resizable });
+  const resize = useDockResize({
+    storageKey: resizeStorageKey,
+    enabled: resizable && expanded,
+    initial: initialHeight,
+  });
   return (
     <section
       ref={resize.host}
@@ -33,10 +39,8 @@ export function AgentDockFrame({
         <div
           {...resize.separatorProps}
           aria-label={label}
-          className="group absolute inset-x-0 -top-1 z-20 h-2 cursor-row-resize touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="absolute top-1/2 left-1/2 h-0.5 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sidebar-border opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
-        </div>
+          className="workspace-resize-handle absolute inset-x-0 -top-1.5 z-20 h-3 cursor-row-resize touch-none outline-none"
+        />
       )}
       {children}
     </section>

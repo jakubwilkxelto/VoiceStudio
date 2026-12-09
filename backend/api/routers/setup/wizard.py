@@ -18,6 +18,7 @@ import sys
 
 from fastapi import APIRouter, Depends
 
+from api.dependencies import require_consumer
 from api.schemas import SetupStatusResponse, PreflightResponse
 from core.device_caps import KERNEL_RISK_MARKER, is_windows_on_arm
 # MIN_FREE_GB + disk_free_bytes are single-sourced in ``.models`` (the lowest
@@ -261,6 +262,38 @@ def _detect_gpu() -> dict:
         except Exception:
             pass
         return info
+
+    # A CUDA build of PyTorch that already drives a device settles it, whatever
+    # else the board carries. nvidia-smi can be missing or slow (a hybrid
+    # laptop whose GPU is asleep, a .deb without the userland tools), and the
+    # Radeon iGPU of a Ryzen would then be reported as "ROCm not configured"
+    # and the user told to move the whole install to ROCm (#4279).
+    try:
+        import torch
+
+        if (
+            getattr(torch.version, "cuda", None)
+            and not getattr(torch.version, "hip", None)
+            and torch.cuda.is_available()
+        ):
+            info.update({"vendor": "nvidia", "backend": "cuda", "available": True,
+                         "torch_build": "cuda", "driver_meets_floor": True})
+            try:
+                info["device_name"] = torch.cuda.get_device_name(0)
+            except Exception:
+                info["device_name"] = "NVIDIA GPU"
+            try:
+                from core.device_caps import arch_unsupported, cuda_forced
+
+                mismatch = arch_unsupported(torch)
+                if mismatch is not None and not cuda_forced():
+                    info["kernels_missing"] = mismatch[0]
+            except Exception:
+                logger.debug("CUDA kernel-support check failed", exc_info=True)
+            return info
+    except Exception:
+        # No usable CUDA build: fall through to the AMD and CPU probes below.
+        logger.debug("CUDA build probe failed", exc_info=True)
 
     # AMD. rocm-smi only exists where a ROCm userspace is installed - never on
     # a stock Windows box - so fall back to the OS adapter inventory (registry /
@@ -643,6 +676,14 @@ def preflight():
     # ── GPU
     gpu = _detect_gpu()
     legacy_gpu = False
+    from core.device_caps import cuda_forced
+    from core.gpu_self_test import failure_reason
+
+    gpu_failure = (
+        failure_reason()
+        if gpu["available"] and gpu["backend"] in ("cuda", "rocm")
+        else None
+    )
     if gpu["vendor"] == "apple" and gpu["available"]:
         gpu_status, gpu_fix = "pass", None
         gpu_detail = f"{gpu['device_name']} — Metal (MPS) ready"
@@ -664,14 +705,15 @@ def preflight():
                 f"{gpu['device_name']} ({gpu['kernels_missing']}) — an older NVIDIA GPU "
                 "this PyTorch build no longer supports; PyTorch engines run on CPU"
             )
-            gpu_fix = (
-                "A driver update will not help, and neither will another CUDA build. Use a Vulkan engine "
-                "(audio.cpp, CosyVoice GGUF, OmniVoice GGUF) to run on this GPU, or "
-                "continue on CPU (slower)."
-            )
+            from core.device_caps import legacy_cuda_repair_advice
+
+            gpu_fix = legacy_cuda_repair_advice()
     elif gpu["vendor"] == "nvidia" and gpu["available"]:
         gpu_status, gpu_fix = "pass", None
-        gpu_detail = f"{gpu['device_name']} (driver {gpu['driver']}) — CUDA ready"
+        gpu_detail = (
+            f"{gpu['device_name']} (driver {gpu['driver']}) — CUDA ready"
+            if gpu["driver"] else f"{gpu['device_name']} — CUDA ready"
+        )
     elif gpu["vendor"] == "nvidia" and not gpu["available"]:
         # Acceleration is optional: CPU wheels or an unusable driver must not
         # block CPU-capable engines. Active-engine compatibility is checked below.
@@ -753,6 +795,18 @@ def preflight():
             "small Whisper model in the Model Catalogue. If you have an "
             "NVIDIA/AMD card, check drivers are installed."
         )
+    if gpu_failure is not None:
+        gpu_status = "warn"
+        if gpu.get("kernels_missing"):
+            # Keep the known missing-architecture remedy and legacy_gpu flag;
+            # a driver update cannot put absent kernels into the installed wheel.
+            gpu_detail += f" {gpu_failure}"
+        else:
+            gpu_detail = f"{gpu['device_name'] or 'GPU'} — {gpu_failure} " + (
+                "GPU use is explicitly forced by OMNIVOICE_FORCE_CUDA for loaders that honor it."
+                if cuda_forced() else "Loaders using this self-test are running on CPU."
+            )
+            gpu_fix = "Update your GPU driver and restart the app, or choose CPU (slower)."
     checks.append({
         "id": "gpu", "label": "GPU acceleration",
         "status": gpu_status, "detail": gpu_detail, "fix": gpu_fix,
@@ -785,9 +839,10 @@ def preflight():
                 "or choose a lighter engine.")
         elif _rs == "cpu_fallback" and KERNEL_RISK_MARKER in (_why or ""):
             # The wheel lacks this GPU's architecture (#3067): the driver is fine.
+            from core.device_caps import legacy_cuda_repair_advice as _legacy_repair_advice
+
             r_status, r_detail, r_fix = "warn", f"{_eng} runs on CPU here: {_why}", (
-                "A driver update will not help, and neither will another CUDA build. Use a Vulkan "
-                "engine (audio.cpp, CosyVoice GGUF, OmniVoice GGUF), or continue on CPU (slower)."
+                _legacy_repair_advice()
                 if legacy_gpu else
                 "The installed PyTorch build has no kernels for this GPU's "
                 "architecture, so a driver update will not help. Install a "
@@ -856,7 +911,11 @@ def preflight():
 
 # ── Warmup ─────────────────────────────────────────────────────────────────
 
-@router.post("/setup/warmup")
+# The event loop keeps only weak references to tasks: hold each warmup until it
+# finishes, or it can be garbage-collected partway through loading the model.
+_warmup_tasks: set[asyncio.Task] = set()
+
+@router.post("/setup/warmup", dependencies=[Depends(require_consumer)])
 async def setup_warmup():
     """Trigger a model load in the background so the first dub doesn't pay
     the cold-start tax."""
@@ -874,5 +933,7 @@ async def setup_warmup():
                 return
             logger.warning("setup/warmup: model load failed: %s", e)
 
-    loop.create_task(_do_warmup())
+    task = loop.create_task(_do_warmup())
+    _warmup_tasks.add(task)
+    task.add_done_callback(_warmup_tasks.discard)
     return {"status": "warmup_started"}

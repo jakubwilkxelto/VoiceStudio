@@ -1,8 +1,8 @@
 import { DictationDemo } from '@/components/dictation-demo';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { KeyboardIcon } from 'lucide-react';
+import { KeyboardIcon, ArrowRightIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { apiJson } from '@/lib/api/client';
@@ -25,6 +25,7 @@ export function ShortcutSettings() {
     queryFn: () => api!.getShortcut(),
   });
   const [recording, setRecording] = useState(false);
+  const recordButton = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState('');
   const [rejected, setRejected] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,6 +46,12 @@ export function ShortcutSettings() {
       setRejected(false);
     };
     const key = (event: KeyboardEvent) => {
+      const button = recordButton.current;
+      // The disclosure closes before the browser dispatches its toggle event.
+      if (!button || button.closest('details')?.open === false) {
+        cancel();
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       if (event.key === 'Escape') {
@@ -119,10 +126,16 @@ export function ShortcutSettings() {
   return (
     <>
       <DictationDemo />
-      <SettingsSection icon={KeyboardIcon} title={t('settings.shortcut')}>
+      <SettingsSection
+        collapsible
+        icon={KeyboardIcon}
+        title={t('settings.shortcut')}
+        onCollapse={() => setRecording(false)}
+      >
         <SettingsRow
           id="dictation-mode"
           title={t('voicePanel.mode_label')}
+          descriptionOnDemand
           description={t('voicePanel.mode_sub')}
         >
           {(['toggle', 'hold'] as const).map((value) => (
@@ -141,6 +154,7 @@ export function ShortcutSettings() {
         <SettingsRow
           id="dictation-prompt"
           title={t('voicePanel.prompt_label')}
+          descriptionOnDemand
           description={t('voicePanel.prompt_sub')}
         >
           <Textarea
@@ -168,54 +182,61 @@ export function ShortcutSettings() {
         </SettingsRow>
         {api && (
           <>
-            <SettingsRow id="dictation-shortcut" title={t('capture.active_shortcut')}>
-              <kbd className="text-xs">{shortcut.data?.accelerator || t('common.loading')}</kbd>
-              <span className="text-xs text-muted-foreground">
-                {t(
-                  !shortcut.data?.active
-                    ? 'demo.dictation_status_warn'
-                    : verifiedShortcut === shortcut.data.accelerator
-                      ? 'demo.dictation_status_ok'
-                      : 'demo.dictation_status_pending',
+            {/* The shortcut, its check and the buttons that change it share one row. */}
+            <SettingsRow
+              id="dictation-shortcut"
+              title={t('capture.active_shortcut')}
+              description={t(
+                !shortcut.data?.active
+                  ? 'demo.dictation_status_warn'
+                  : verifiedShortcut === shortcut.data.accelerator
+                    ? 'demo.dictation_status_ok'
+                    : 'demo.dictation_status_pending',
+              )}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {/* The registered key stays shown: the status describes it, not a draft. */}
+                <kbd className="text-xs">{shortcut.data?.accelerator || t('common.loading')}</kbd>
+                {pending && (
+                  <>
+                    <ArrowRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    <kbd data-slot="shortcut-draft" className="text-xs">
+                      {pending}
+                    </kbd>
+                    <Button size="sm" disabled={busy} onClick={() => void save(pending)}>
+                      {t('common.save')}
+                    </Button>
+                  </>
                 )}
-              </span>
+                <Button
+                  ref={recordButton}
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    setRecording(!recording);
+                    setPending('');
+                    setRejected(false);
+                  }}
+                >
+                  <KeyboardIcon />
+                  {t(recording ? 'common.cancel' : 'capture.record_shortcut')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy || recording}
+                  onClick={() => void save('CmdOrCtrl+Shift+Space')}
+                >
+                  {t('settings.shortcut_reset')}
+                </Button>
+                {recording && (
+                  <span role="status" className="text-xs text-muted-foreground">
+                    {t(rejected ? 'capture.needs_modifier' : 'capture.press_key')}
+                  </span>
+                )}
+              </div>
             </SettingsRow>
-            <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => {
-                  setRecording(!recording);
-                  setPending('');
-                  setRejected(false);
-                }}
-              >
-                <KeyboardIcon />
-                {t(recording ? 'common.cancel' : 'capture.record_shortcut')}
-              </Button>
-              {pending && (
-                <>
-                  <kbd className="text-xs">{pending}</kbd>
-                  <Button size="sm" disabled={busy} onClick={() => void save(pending)}>
-                    {t('common.save')}
-                  </Button>
-                </>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy || recording}
-                onClick={() => void save('CmdOrCtrl+Shift+Space')}
-              >
-                {t('settings.shortcut_reset')}
-              </Button>
-              {recording && (
-                <span role="status" className="text-xs text-muted-foreground">
-                  {t(rejected ? 'capture.needs_modifier' : 'capture.press_key')}
-                </span>
-              )}
-            </div>
             {(shortcut.data?.error || shortcut.isError || error) && (
               <div
                 role="alert"

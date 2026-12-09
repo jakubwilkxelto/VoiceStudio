@@ -109,6 +109,15 @@ describe('parseSrt', () => {
       '00:00:01.000 --> 00:00:02.000\nSpoken text\n';
     expect(parseSrt(vtt)).toBe('Spoken text');
   });
+  it('imports only cue blocks with a timing line after an optional identifier', () => {
+    const vtt =
+      'WEBVTT\n\n00:01.000 --> 00:02.000\nFirst cue\n\n' +
+      'Orphaned text\n\n' +
+      'broken-id\n00:03.000 --> invalid\nMalformed cue text\n\n' +
+      'Unknown metadata\nExtra metadata\n00:04.000 --> 00:05.000\nNot a cue\n\n' +
+      'last-id\n00:06.000 --> 00:07.000\nLast cue\n';
+    expect(parseSrt(vtt)).toBe('First cue\nLast cue');
+  });
   it('lets a timing line in position two outrank a STYLE or REGION identifier', () => {
     for (const identifier of ['STYLE', 'REGION']) {
       expect(parseSrt(`WEBVTT\n\n${identifier}\n00:01.000 --> 00:02.000\nSpoken text\n`)).toBe(
@@ -131,6 +140,32 @@ describe('parseSrt', () => {
         'next\n00:00:03.000 --> 00:00:04.000\nStill here.\n';
       expect(parseSrt(vtt)).toBe('Hello world.\nStill here.');
     }
+  });
+  it('keeps a cue whose identifier starts with WEBVTT', () => {
+    for (const identifier of ['WEBVTT', 'WEBVTT intro', 'WEBVTT\tname']) {
+      const vtt =
+        `WEBVTT\n\n${identifier}\n00:00:01.000 --> 00:00:02.000\nFirst cue\n\n` +
+        'second\n00:00:02.000 --> 00:00:03.000\nSecond cue\n';
+      expect(parseSrt(vtt)).toBe('First cue\nSecond cue');
+    }
+    expect(parseSrt('WEBVTT\n00:00:01.000 --> 00:00:02.000\nHello\n')).toBe('Hello');
+  });
+  it('keeps the first cue when the header runs into it without a blank line', () => {
+    for (const header of ['WEBVTT', 'WEBVTT\nKind: captions', 'WEBVTT\nKind: captions\nLanguage: en']) {
+      const vtt =
+        `${header}\nWEBVTT intro\n00:00:01.000 --> 00:00:02.000\nFirst cue\n\n` +
+        '00:00:02.000 --> 00:00:03.000\nSecond cue\n';
+      expect(parseSrt(vtt)).toBe('First cue\nSecond cue');
+    }
+  });
+  it('still drops a WebVTT header that carries metadata and no cue timing', () => {
+    for (const header of ['WEBVTT', 'WEBVTT Kind: captions', 'WEBVTT\tKind: captions']) {
+      const vtt = `${header}\nLanguage: en\n\n00:00:01.000 --> 00:00:02.000\nHello\n`;
+      expect(parseSrt(vtt)).toBe('Hello');
+    }
+    expect(parseSrt('WEBVTT Kind: captions\n\n00:00:01.000 --> 00:00:02.000\nHello\n')).toBe(
+      'Hello',
+    );
   });
   it('keeps NOTE when it is the spoken dialogue', () => {
     expect(
@@ -174,5 +209,12 @@ describe('importToText', () => {
       'WEBVTT\n\n00:00:00.160 --> 00:00:02.310 align:start position:0%\nhey<00:00:00.480><c> everyone</c>\n';
     expect(importToText('captions.vtt', vtt)).toBe('hey everyone');
     expect(importToText('captions.VTT', vtt)).toBe('hey everyone');
+  });
+  it('keeps a WEBVTT cue identifier for .vtt and .srt filenames', () => {
+    const vtt =
+      'WEBVTT\n\nWEBVTT intro\n00:00:01.000 --> 00:00:02.000\nFirst cue\n\n' +
+      'second\n00:00:02.000 --> 00:00:03.000\nSecond cue\n';
+    expect(importToText('captions.vtt', vtt)).toBe('First cue\nSecond cue');
+    expect(importToText('captions.srt', vtt)).toBe('First cue\nSecond cue');
   });
 });

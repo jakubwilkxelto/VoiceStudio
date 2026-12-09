@@ -42,26 +42,24 @@ export function WorkspacePane({
       data-layout={layout}
       style={{ width, maxWidth: 'calc(100% - 3rem)' }}
       className={cn(
-        'workspace-pane relative flex h-full min-h-0 shrink-0 flex-col border-l border-border/55 bg-[color-mix(in_oklab,var(--muted)_13%,var(--background))] shadow-[inset_1px_0_0_color-mix(in_oklab,var(--foreground)_2%,transparent)]',
+        'workspace-pane relative flex h-full min-h-0 shrink-0 flex-col',
         className,
       )}
     >
       <div
         {...separatorProps}
         aria-label={title}
-        className="group/resize absolute inset-y-0 -left-1 z-20 flex w-2 cursor-col-resize touch-none items-center justify-center outline-none"
-      >
-        <span className="h-10 w-px rounded-full bg-border/0 transition-[height,background-color,box-shadow] duration-150 group-hover/resize:h-16 group-hover/resize:bg-primary/45 group-hover/resize:shadow-[0_0_8px_var(--primary)] group-focus-visible/resize:h-16 group-focus-visible/resize:bg-primary" />
-      </div>
+        className="workspace-resize-handle absolute inset-y-0 -left-1.5 z-20 w-3 cursor-col-resize touch-none outline-none"
+      />
       <header
         className={cn(
-          'workspace-titlebar flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/45 bg-background/30 px-3 shadow-[0_1px_0_color-mix(in_oklab,var(--foreground)_2%,transparent)] backdrop-blur-xl',
+          'workspace-titlebar flex h-12 shrink-0 items-center justify-between gap-2 px-3',
           !isMac() && 'native-controls-right',
         )}
       >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {Icon && (
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-background/50 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/7%)]">
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-card text-primary">
               <Icon aria-hidden="true" className="size-4" />
             </span>
           )}

@@ -2,6 +2,7 @@ import errno
 import hashlib
 import io
 import os
+import re
 from pathlib import Path
 import time
 import zipfile
@@ -153,6 +154,31 @@ def test_runtime_pin_supports_drama3_and_keeps_the_previous_pin_as_fallback():
     assert "v0.7.4" in bootstrap.LEGACY_VERSIONS
 
 
+def test_drama3_minimum_is_one_version_across_guards_and_docs():
+    # Drama 3 (``fish_drama3``) first ships in audio.cpp v0.9.3 (#3129). The
+    # guards, the docstrings and the user docs must all name that one minimum.
+    def parse(tag: str) -> tuple[int, ...]:
+        return tuple(int(part) for part in tag.removeprefix("v").split("."))
+
+    minimum = (0, 9, 3)
+    assert set(bootstrap.PRE_DRAMA3_VERSIONS) == {
+        tag for tag in bootstrap.LEGACY_VERSIONS if parse(tag) < minimum
+    }
+    root = Path(__file__).resolve().parents[1]
+    texts = [
+        (root / "docs" / "engines" / "audio-cpp.md").read_text(encoding="utf-8"),
+        (root / "backend" / "engines" / "audiocpp" / "__init__.py").read_text(encoding="utf-8"),
+        (root / "backend" / "engines" / "audiocpp" / "bootstrap.py").read_text(encoding="utf-8"),
+    ]
+    stated = {
+        match
+        for text in texts
+        for match in re.findall(r"v(\d+\.\d+\.\d+) or newer|>= v(\d+\.\d+\.\d+)", text)
+    }
+    versions = {a or b for a, b in stated}
+    assert versions == {"0.9.3"}
+
+
 def test_documented_runtime_checksums_match_the_pins():
     doc = (Path(__file__).resolve().parents[1] / "docs" / "engines" / "audio-cpp.md").read_text(
         encoding="utf-8"
@@ -169,6 +195,7 @@ def test_failed_self_check_reports_clearly_and_keeps_the_old_runtime(monkeypatch
 
     class FailedProbe:
         returncode = 3
+        stderr = b""
 
     monkeypatch.setattr(installer.subprocess, "run", lambda *_a, **_k: FailedProbe())
     monkeypatch.setattr(installer, "status", lambda: {"installed": False, "supported": True})
@@ -182,6 +209,23 @@ def test_failed_self_check_reports_clearly_and_keeps_the_old_runtime(monkeypatch
     assert "exit code 3" in job["error"]
     assert (target / "previous").read_bytes() == b"kept"
     installer.reset_job_for_tests()
+
+
+def test_self_check_names_an_outdated_system_library_without_paths():
+    probe = installer.subprocess.CompletedProcess(
+        [],
+        1,
+        b"",
+        b"/home/someone/engines/audiocpp_server: /usr/lib/x86_64-linux-gnu/libm.so.6: "
+        b"version `GLIBC_2.43' not found (required by /home/someone/engines/audiocpp_server)",
+    )
+    reason = installer._probe_failure(probe)
+    assert "GLIBC_2.43 is missing" in reason
+    assert "/home/" not in reason
+    assert installer._probe_failure(installer.subprocess.CompletedProcess([], 3, b"", b"")) == (
+        "device check exit code 3"
+    )
+
 
 
 def test_self_check_that_cannot_start_is_reported(monkeypatch, tmp_path):

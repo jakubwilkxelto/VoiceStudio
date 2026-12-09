@@ -14,6 +14,7 @@ import {
   FocusIcon,
   GaugeIcon,
   LayersIcon,
+  ListPlusIcon,
   PlayIcon,
   LoaderCircleIcon,
   RotateCcwIcon,
@@ -23,7 +24,6 @@ import {
   ThermometerIcon,
   TimerIcon,
   XIcon,
-  type LucideIcon,
 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,9 +34,8 @@ import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { isMac } from '@/components/bridge';
 import { Label } from '@/components/ui/label';
 import { ProgressIndicator, ProgressTrack } from '@/components/ui/progress';
-import { Slider } from '@/components/ui/slider';
-import { Switch } from '@/components/ui/switch';
 import { useGenerateClone } from '@/hooks/use-generate';
+import { GenerationElapsed } from '@/components/generation-elapsed';
 import {
   resetVoiceControls,
   setCloneSetting,
@@ -46,26 +45,16 @@ import {
 } from '@/lib/store/clone-settings';
 import { cn } from '@/lib/utils';
 import { EngineLanguagePicker } from './engine-language-picker';
+import { JoinControls, SliderRow, SwitchRow, type SliderSpec } from './voice-control-rows';
 import { PresetVoicePicker } from './preset-voice-picker';
 import { CloneReadinessNotice } from './clone-readiness-notice';
 import { QualityControls } from './quality-controls';
 import { QualityOffer } from './quality-offer';
 import { EmotionControls } from './emotion-controls';
 import { ExpressionTip } from './expression-tip';
+import { GenerationQueue } from './generation-queue';
 import { CloneDemoAction } from './clone-demo';
 import { useCloneDemo } from '@/hooks/use-clone-demo';
-
-type NumericKey = 'cfg' | 'speed' | 'tShift' | 'posTemp' | 'classTemp' | 'layerPenalty';
-
-interface SliderSpec {
-  key: NumericKey;
-  labelKey: string;
-  icon: LucideIcon;
-  min: number;
-  max: number;
-  step: number;
-  suffix?: string;
-}
 
 const SLIDERS: SliderSpec[] = [
   {
@@ -119,73 +108,6 @@ const SLIDERS: SliderSpec[] = [
   },
 ];
 
-function decimals(step: number): number {
-  const text = String(step);
-  const dot = text.indexOf('.');
-  return dot === -1 ? 0 : text.length - dot - 1;
-}
-
-interface SliderRowProps {
-  spec: SliderSpec;
-  value: number;
-}
-
-function SliderRow({ spec, value }: SliderRowProps) {
-  const { t } = useTranslation();
-  const labelId = useId();
-  const Icon = spec.icon;
-  return (
-    <div className="flex min-w-0 flex-col gap-2 px-1 py-2">
-      <div className="flex items-center justify-between gap-2">
-        <span id={labelId} className="inline-flex items-center gap-1.5 text-xs font-medium">
-          <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          {t(spec.labelKey)}
-        </span>
-        <output className="text-xs text-primary tabular-nums">
-          {value.toFixed(decimals(spec.step))}
-          {spec.suffix ?? ''}
-        </output>
-      </div>
-      <Slider
-        thumbProps={{ 'aria-labelledby': labelId }}
-        min={spec.min}
-        max={spec.max}
-        step={spec.step}
-        value={[value]}
-        onValueChange={(next) => {
-          const n = Array.isArray(next) ? next[0] : next;
-          if (typeof n === 'number') setCloneSetting(spec.key, n);
-        }}
-      />
-    </div>
-  );
-}
-
-interface SwitchRowProps {
-  settingKey: 'denoise' | 'postprocess';
-  labelKey: string;
-  icon: LucideIcon;
-  checked: boolean;
-}
-
-function SwitchRow({ settingKey, labelKey, icon: Icon, checked }: SwitchRowProps) {
-  const { t } = useTranslation();
-  const id = useId();
-  return (
-    <div className="flex items-center justify-between gap-3 px-1 py-1.5">
-      <Label htmlFor={id} className="gap-1.5 text-xs font-medium">
-        <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        {t(labelKey)}
-      </Label>
-      <Switch
-        id={id}
-        checked={checked}
-        onCheckedChange={(next) => setCloneSetting(settingKey, next)}
-      />
-    </div>
-  );
-}
-
 interface OverridesProps {
   settings: CloneSettings;
 }
@@ -231,6 +153,7 @@ function Overrides({ settings }: OverridesProps) {
           checked={settings.postprocess}
         />
       </div>
+      <JoinControls settings={settings} />
       <details className="group border-t border-border/50 pt-2.5">
         <summary className="flex cursor-pointer list-none items-center justify-between rounded px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           {t('voiceControls.advanced')}
@@ -326,7 +249,6 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
     generate,
     cancel,
     isGenerating,
-    elapsedSeconds,
     progress,
     stage,
     modelStage,
@@ -335,6 +257,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
     errorTopic,
     clearError,
     cloneBlocker: blocker,
+    queuedCount,
   } = useGenerateClone();
   const generationLabel = isGenerating
     ? t(
@@ -357,12 +280,19 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
   const script = useCloneSetting('text');
 
   return (
-    <section className="@container/composer">
+    <section className="@container/composer min-w-0 p-2.5">
       {needsSetup ? (
         <EngineSetupStatus setup={setup} id={readinessId} />
       ) : (
         blocker &&
-        !isGenerating && <CloneReadinessNotice id={readinessId} blocker={blocker} demo={demo} />
+        !isGenerating && (
+          <CloneReadinessNotice
+            id={readinessId}
+            blocker={blocker}
+            demo={demo}
+            emptyEditor={!script}
+          />
+        )
       )}
       {error && (
         <PipelineFailure
@@ -373,30 +303,30 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           onDismiss={clearError}
         />
       )}
-      {!demo && !isGenerating && <ExpressionTip />}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1 rounded-lg bg-background/50 p-1 ring-1 ring-border/50">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-0.5">
           <EngineLanguagePicker />
-          <PresetVoicePicker disabled={isGenerating} />
+          <PresetVoicePicker />
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-          <QualityControls disabled={isGenerating} />
+          <QualityControls />
           <VoiceControls />
-          <EmotionControls disabled={isGenerating} />
+          <EmotionControls />
+          {!demo && !isGenerating && <ExpressionTip />}
         </div>
 
-        <div className="relative ml-auto flex shrink-0 gap-2">
+        <div className="relative ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-2">
           {demo ? (
             <CloneDemoAction />
           ) : needsSetup ? (
             <EngineSetupButton
               setup={setup}
               primary
-              className="h-10 w-60 max-w-full shrink-0 rounded-lg px-4 shadow-sm"
+              className="h-10 w-auto max-w-80 min-w-0 shrink rounded-lg px-4 shadow-sm"
             />
           ) : (
             <Button
               size="lg"
-              className="h-10 w-60 max-w-full shrink-0 justify-between overflow-hidden rounded-lg ps-4 pe-2.5 shadow-sm transition-colors"
+              className="h-10 w-60 max-w-full min-w-0 gap-3 justify-between overflow-hidden rounded-lg ps-4 pe-2.5 shadow-sm transition-colors"
               onClick={() => void generate()}
               disabled={isGenerating || blocker !== null}
               aria-describedby={blocker ? readinessId : undefined}
@@ -416,14 +346,20 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
               </span>
               {isGenerating ? (
                 <span className="shrink-0 text-xs font-normal tabular-nums opacity-80">
-                  {`${modelProgress != null && stage === 'loading' ? `${Math.round(modelProgress)}% · ` : ''}${elapsedSeconds.toFixed(1)}s`}
+                  <GenerationElapsed
+                    prefix={
+                      modelProgress != null && stage === 'loading'
+                        ? `${Math.round(modelProgress)}% · `
+                        : ''
+                    }
+                  />
                 </span>
               ) : (
                 <KbdGroup aria-hidden="true" className="shrink-0">
                   {[mac ? '⌘' : 'Ctrl', '↵'].map((key) => (
                     <Kbd
                       key={key}
-                      className="h-5 min-w-5 rounded-[5px] bg-primary-foreground/15 px-1 text-[11px] text-primary-foreground/85 shadow-[inset_0_-1px_0_rgb(0_0_0/18%)]"
+                      className="h-5 min-w-5 rounded-[5px] bg-current/10 px-1 text-[11px] text-inherit shadow-[inset_0_-1px_0_rgb(0_0_0/18%)]"
                     >
                       {key}
                     </Kbd>
@@ -434,11 +370,31 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           )}
           {isGenerating && !demo ? (
             <Button
+              size="lg"
+              className="h-10 shrink-0 gap-2 rounded-lg px-3"
+              variant="outline"
+              onClick={() => void generate()}
+              disabled={blocker !== null}
+              title={t('generationQueue.add_hint')}
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+            >
+              <ListPlusIcon data-icon="inline-start" />
+              {t('generationQueue.add')}
+              {queuedCount > 0 && (
+                <span className="rounded-full bg-primary/10 px-1.5 text-xs tabular-nums text-primary">
+                  {queuedCount}
+                </span>
+              )}
+            </Button>
+          ) : null}
+          {isGenerating && !demo ? (
+            <Button
               size="icon-lg"
               className="size-10 shrink-0"
               variant="outline"
               onClick={() => cancel()}
               aria-label={t('clone.cancel_generation')}
+              title={t('clone.cancel_generation')}
             >
               <XIcon data-icon="inline-start" />
             </Button>
@@ -461,6 +417,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           ) : null}
         </div>
       </div>
+      {!demo && <GenerationQueue className="mt-4" />}
       {!demo && !needsSetup && (
         <QualityOffer text={script} isGenerating={isGenerating} className="mt-2 justify-end" />
       )}

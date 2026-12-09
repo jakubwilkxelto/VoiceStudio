@@ -50,6 +50,8 @@ RULES: list[tuple[str, str, RouteClass]] = [
 
     # ── No sign-in needed: health, startup progress, the SPA shell, demo audio.
     ("GET", "/health", P),
+    # Describes the caller's own principal, content-free (upstream v0.6.0).
+    ("GET", "/api/auth/whoami", U),
     ("GET", "/startup/progress", P),
     ("GET", "/.well-known/voicestudio-speech", P),
     (_ANY, "/demo_audio/*", P),
@@ -94,6 +96,10 @@ RULES: list[tuple[str, str, RouteClass]] = [
     (_ANY, "/docs", A),
     (_ANY, "/openapi.json", A),
     (_ANY, "/watermark/settings", A),
+    # Fetches the demo videos from GitHub onto the server (v0.6.0).
+    (_ANY, "/demo/dubbing/*", A),
+    # The ElevenLabs-compatible API (v0.6.0) stays admin-only until reviewed.
+    (_ANY, "/elevenlabs/*", A),
 
     # ── Shared catalogues: everyone reads and imports, the admin curates.
     # Saving a gallery voice as a profile fetches remote audio onto the
@@ -107,6 +113,9 @@ RULES: list[tuple[str, str, RouteClass]] = [
     ("POST", "/marketplace/publish/*", A),
     ("DELETE", "/marketplace/*", A),
     (_ANY, "/marketplace/*", U),
+    # Using a community voice downloads its clip onto the server; upstream
+    # made it admin-only (v0.6.0), like gallery to-profile above.
+    ("POST", "/community/items/*/use", A),
     (_ANY, "/community/*", U),
     (_ANY, "/pronunciation*", R),
     (_ANY, "/personalities", U),
@@ -121,9 +130,37 @@ RULES: list[tuple[str, str, RouteClass]] = [
         "/projects*", "/project-bundles*", "/glossary*", "/export/*", "/batch/*",
         "/audiobook*", "/longform/*", "/stories/*", "/personas*", "/dictation/*",
         "/tasks/*", "/jobs*", "/tools/*", "/watermark/*", "/v1/*", "/ws/*",
-        "/api/sfx/*",
+        "/api/sfx/*", "/audio-peaks/*",
     )),
 ]
+
+# Routes upstream gates with ``require_admin`` (v0.6.0, #4124) that stay USER
+# here. Upstream keeps a shared installation's paired phones from editing its
+# content; in multi-user mode every user owns isolated data, and the gate has
+# already checked that what the request names is the caller's. For these routes
+# install.py lets a user through upstream's admin gate as a consumer. Every
+# other ``require_admin`` route keeps upstream's check.
+USER_OVER_UPSTREAM_ADMIN: frozenset[str] = frozenset({
+    "PUT /history/{history_id}/starred",
+    "DELETE /history",
+    "DELETE /history/{history_id}",
+    "DELETE /dub/history",
+    "DELETE /dub/history/{history_id}",
+    "POST /dub/cleanup-segments/{job_id}",
+    "POST /dub/fork/{job_id}",
+    "POST /dub/from-srt",
+    "POST /dub/import-paired-srt/{job_id}",
+    "POST /dub/import-srt/{job_id}",
+    "POST /dub/stems/{job_id}",
+    "POST /dub/sync-transcript/{job_id}",
+    "POST /dub/use-downloaded-captions/{job_id}",
+    "POST /dub/validate-srt",
+    "POST /archetypes/{archetype_id}/use",
+    "POST /tools/direction",
+    "POST /tools/normalize-speech",
+    "POST /tools/rate-fit",
+    "POST /tools/video-context/{job_id}",
+})
 
 
 class Owner(str, Enum):
@@ -147,6 +184,7 @@ PATH_OWNERS: list[tuple[str, str, Owner]] = [
     (_ANY, "/audio/*", Owner.FILE),
     (_ANY, "/voice_audio/*", Owner.FILE),
     (_ANY, "/preview/*", Owner.FILE),
+    (_ANY, "/audio-peaks/*", Owner.FILE),
     # get_job checks dub owners too, but not every /dub route goes through it,
     # and a delete removes the job's directory whether or not the row is visible.
     (_ANY, "/dub/*", Owner.DUB),
@@ -179,6 +217,8 @@ BODY_OWNERS: dict[tuple[str, str], tuple[str, Owner]] = {
     # Creates DUB_DIR/<job_id> and the prep task for an id the client picks.
     ("POST", "/dub/ingest-url"): ("job_id", Owner.DUB),
     ("POST", "/dub/translate"): ("job_id", Owner.DUB),
+    # The new job the fork creates: DUB_DIR/<job_id>, like ingest-url.
+    ("POST", "/dub/fork/{job_id}"): ("job_id", Owner.DUB),
 }
 
 # Body or query ids that need no gate check: the handler looks them up only
@@ -192,7 +232,8 @@ BODY_IDS_VIA_VIEWS: dict[tuple[str, str], str] = {
     ("POST", "/batch/enqueue"): "voice_id",
     ("POST", "/convert"): "profile_id",
     ("POST", "/generate"): "profile_id",
-    ("POST", "/dub/generate/{job_id}"): "segment_ids",
+    ("POST", "/dub/generate/{job_id}"): "segment_ids,caption_segment_ids",
+    ("POST", "/dub/plan/{job_id}"): "segment_ids,caption_segment_ids",
     ("POST", "/dub/preview-segment/{job_id}"): "profile_id,segment_id",
     ("POST", "/profiles/{profile_id}/lock"): "history_id",
     ("POST", "/project-bundles/export"): "project_id",

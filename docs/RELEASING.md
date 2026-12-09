@@ -3,6 +3,11 @@
 Electron is the only maintained desktop distribution. Tauri ended at v0.5.3;
 its signed updater feeds and installers are immutable compatibility assets.
 
+Electron release retries replace same-named assets with `gh release upload
+--clobber`. The workflow checks the resulting draft with
+`scripts/check_electron_release_assets.py --foreign-feeds` to reject stale feeds;
+keep the retired Tauri cleanup path removed.
+
 Shared store inputs and platform handoffs are defined in
 [`STORE-PUBLISHING.md`](STORE-PUBLISHING.md). Microsoft Store, Snap Store and
 Mac App Store are not maintained release channels until each has completed its
@@ -71,7 +76,9 @@ Tauri release can be audited. The Tauri release workflow has been removed; every
 new version ships through `electron-release.yml`. `TAURI_SUNSET_TAG` must continue to identify v0.5.3 so Electron releases
 can copy the final signed `latest.json` and `latest-user.json` feeds unchanged.
 Those feeds must always point to immutable v0.5.3 Tauri assets; old Tauri clients
-must never receive an Electron installer.
+must never receive an Electron installer. A repository that has no v0.5.3
+release (a fork, for example) has no Tauri clients reading its feeds, so the
+copy step logs a notice and skips.
 
 ## Versioning
 
@@ -104,7 +111,8 @@ version only after validation.
    check alone is not evidence that runtime installation works.
 3. Verify a packaged launch and managed backend startup on the changed platforms.
 4. Fold the `changelog.d/` fragments into `## [Unreleased]` (`scripts/release.py` does this and deletes them; by hand: `uv run python scripts/changelog_fragments.py`), then rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] — YYYY-MM-DD`.
-   Lead with the largest user-visible change, keep Highlights to 3–5 bullets,
+   Open the section with its **Highlights** (3–5 bullets, the largest user-visible
+   change first; the workflow puts the Download table above them),
    include migration steps and real screenshots when relevant, and verify human
    contributors and bug reporters from the tag comparison and included PRs. The
    release workflow adds a `### Contributors` block to the GitHub Release notes
@@ -124,6 +132,14 @@ version only after validation.
    `scripts/cla_audit.py` are on `main`. The audit aborts if Git cannot read
    any file’s history; restore access to missing objects and rerun before
    treating its contributor list as complete.
+   The unsigned count includes only contributors required to sign by the existing
+   checker. Exempt account IDs attributed through tool/placeholder commits keep
+   a separate provenance-review row; no signature is invented for them. JSON
+   reports `signature_present`, `signing_required` and
+   `provenance_review_required`; legacy `signed` means actual signature-store
+   presence only. Review other unsigned and unresolved identities independently.
+   A successful audit exit means the inventory completed, not that every
+   signature or provenance question is resolved.
 7. Confirm the version matches the intended tag.
 8. [Rehearse the release](#rehearse-a-release) from the commit you will tag.
 
@@ -160,6 +176,16 @@ It does not prove the publishing steps themselves, the Android repository update
 release-signed Android or App Store builds, SignPath release approval, or Docker
 images (`docker.yml` builds those on `main`).
 
+Android download notes use the mobile job's APK signature-verification report,
+bound to the collected APK's SHA256. Rehearsals show an explicit warning rather
+than release-signing proof. A failed rehearsal verification is **unverified**,
+not proof of an absent signature: corrupt packages and verifier failures can
+also fail the check. A missing, unsigned, unverified or mismatched APK report
+stops tagged release notes. AAB links identify the Play upload bundle, whose signature
+is not verified by the APK check. Existing release-keystore requirements remain
+mandatory. Verification runs inline in the workflow, so recovery builds from
+`main` can still check out older tags without needing a new helper in that tag.
+
 ## Build a release draft
 
 ```bash
@@ -192,15 +218,26 @@ only the workflow definition comes from `main`.
 
 ## Publish
 
+Only on the owner's decision, `phones_later=true` stages a release: desktop
+publishes first and dispatches Docker, and the phone build is skipped. Then
+dispatch `mobile-release.yml` with `release_ref=vX.Y.Z` and upload its APK, AAB
+and unsigned IPA to the same release as `VoiceStudio-X.Y.Z-android.apk`,
+`-android.aab` and `-ios-unsigned.ipa`. Then run the Android repository
+update. The release is not complete until the phone files are attached.
+
 Dispatch `electron-release.yml` for the exact tag with `publish=true`. Signing
 and notarization are required by default. The owner may explicitly set
 `allow_unsigned=true`. Never select that exception without the owner's decision.
 Every build, published or not, verifies what each platform leg actually ships
-and the release notes open with an **Installer signing** table built from those
-checks (✅ signed and notarized, ⚠️ unsigned or ad hoc, with what users will
-see). A macOS bundle with an invalid signature always fails, and a platform
+and the release notes open with one **Download** table: every desktop and phone
+download with its signing, built from those checks (✅ signed and notarized, ⚠️
+unsigned or ad hoc, with what users will see). The changelog section follows
+it, starting with its **Highlights**, so it needs no download table of its own. A macOS bundle with an invalid signature always fails, and a platform
 whose signing credentials are configured fails if its installers are not signed
 with them, even with `allow_unsigned=true`.
+In particular, configured macOS releases still run the Gatekeeper assessment
+when the unsigned exception is needed for Windows; that exception does not
+skip macOS signature or notarization verification.
 The owner can delegate it: accounts listed in the `UNSIGNED_RELEASE_PUBLISHERS`
 Actions variable (comma-separated logins, Settings → Secrets and variables →
 Actions → Variables; only admins can edit it) may also dispatch or re-run an
@@ -263,7 +300,7 @@ type the tag name.
   its password) and, for any platform without them, stops unless you explicitly
   accept shipping that platform unsigned. The dispatch's `allow_unsigned` flag
   only accepts platforms without credentials: a platform with signing configured
-  must still produce signed installers, and the notes' **Installer signing**
+  must still produce signed installers, and the notes' **Download**
   table shows each platform's measured result.
 - `--publish vX.Y.Z[-beta.N]` (`make release-publish TAG=…`) publishes an existing
   draft build later.
@@ -401,14 +438,14 @@ Do not move or recreate an existing tag.
 
 ## Merge queue (maintainers)
 
-GitHub's merge queue is available only to repositories owned by an organization. This repository is owned by a user account, so the queue cannot be turned on. The current setup instead:
+[GitHub's merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) is available only to repositories owned by an organization. This repository is owned by a user account, so the queue cannot be turned on. The current setup instead:
 
-- The `main` ruleset does **not** require branches to be up to date before merging, so a merge to `main` does not put every other open PR behind.
+- The `main` ruleset requires branches to be up to date before merging. Merge current `main` into a stale PR and wait for its checks again; green checks against an older base do not prove the combined result.
 - **Auto-merge** is on: `gh pr merge N --auto --merge` merges a PR once its required checks pass.
-- The only required CI status is **Tests (backend + frontend)**, which waits for every job in `ci.yml` (Python tests, platform smokes, Electron tests, renderer smokes, UI crawler, Desktop UI, Linux native package, installer contracts and the release smoke). A failure in any of them blocks the merge without listing each job in the ruleset.
-- A PR's CI tests it merged with `main` as `main` stood when the run started. Without the up-to-date requirement, `main` can move before the PR merges, so two PRs that each pass can still break `main` together. `ci.yml` runs in full on every push to `main`; when that run fails, fixing `main` comes before the next merge.
+- The required aggregate CI status is **Tests (backend + frontend)**, which waits for every job in `ci.yml` (Python tests, platform smokes, Electron tests, renderer smokes, UI crawler, Desktop UI, Linux native package, installer contracts and the release smoke). A failure in any of them blocks the merge without listing each job in the ruleset. The **CLA** and **Commit identity policy** statuses are also required; every 15 minutes the CLA and commit-identity checks set them on each pull request that changed since its last result (and retry a `pending` or `error` one), or at once when a maintainer runs them on the pull request (see `docs/maintainers/repository-settings.md` → Running the pull request checks).
+- A PR's CI tests it merged with `main` as `main` stood when the run started. The up-to-date requirement prevents accepting that result after the base changes. After every merge, wait for that exact `main` commit's post-merge workflows; when a run fails, fixing `main` comes before the next merge.
 
-Moving the repository to an organization would make the queue available, and the workflow support for it stays in place. The workflows are ready: `ci.yml` runs on `merge_group`, and `merge-queue-checks.yml` reports the PR-level required checks ("CLA gate", "Commit identities", "CLA", "Commit identity policy") on the queue's commit, because they cannot run there. `tests/test_merge_queue.py` keeps those names equal to the ruleset's required list; change both together.
+Moving the repository to an organization would make the queue available, and the workflow support for it stays in place. The workflows are ready: `ci.yml` runs on `merge_group`, and `merge-queue-checks.yml` reports the PR-level required statuses ("CLA", "Commit identity policy") on the queue's commit, because they cannot run there. `tests/test_merge_queue.py` keeps those names equal to the ruleset's required list; change both together.
 
 On the queue commit, `ci.yml` compares the commit with its base to decide the documentation-only and Electron scopes, as it does for a pull request. The pass cache (see `.github/CONTRIBUTING.md` → Quality gates) lets a queued job skip when its inputs match a green run on `main`, so jobs whose inputs the queued pull requests did not touch do not run again. Pushes to `main` always run in full.
 

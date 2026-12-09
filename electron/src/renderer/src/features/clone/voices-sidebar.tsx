@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { PlayInDockButton } from '@/components/now-playing-dock';
-import { takePlaybackKind } from '@/lib/audio/playback-kind';
+import { SaveAudioButton } from '@/components/save-audio-button';
+import { isVoiceWorkspaceTake, takePlaybackKind } from '@/lib/audio/playback-kind';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { setWorkspace } from '@/lib/store/workspace';
 import { openTake, reuseTake, useSelectedTake } from '@/lib/store/takes';
@@ -32,12 +33,14 @@ import {
 } from '@/hooks/use-history';
 import { useDeleteProfile, useProfiles } from '@/hooks/use-profiles';
 import { audioUrl } from '@/lib/api/client';
+import { fullTake } from '@/lib/api/history';
 import type { HistoryItem, Profile } from '@/lib/api/types';
 import { setCloneSetting, useCloneSetting } from '@/lib/store/clone-settings';
 import { selectCloneProfile } from '@/lib/store/reference';
 import { cn } from '@/lib/utils';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { ConfirmDialog } from './confirm-dialog';
+import { reuseWithFeedback } from './reuse-feedback';
 import { displayTitle, formatRelative } from './format';
 import {
   DESIGN_DRAFT_EVENT,
@@ -387,10 +390,6 @@ function TakeRow({ item, onStar, onReuse, onDelete }: TakeRowProps) {
   const selected = useSelectedTake();
   const isDesign = item.mode === 'design';
   const workspaceLabel = isDesign ? t('designWorkspace.title') : t('clone.title');
-  const reopen = async () => {
-    await onReuse(item);
-    await navigate({ to: isDesign ? '/design' : '/clone' });
-  };
   return (
     <div
       className={cn(
@@ -425,16 +424,21 @@ function TakeRow({ item, onStar, onReuse, onDelete }: TakeRowProps) {
         )}
         <span className="truncate">{displayTitle(item.text)}</span>
       </button>
-      <div className="pointer-events-none absolute right-1 z-10 flex items-center gap-0.5 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-        {item.audio_path && (
-          <PlayInDockButton
-            src={audioUrl(item.audio_path)}
-            source={'take-' + item.id}
-            title={displayTitle(item.text)}
-            kind={takePlaybackKind(item.mode)}
-            duration={item.duration_seconds}
-          />
+      {item.audio_path && (
+        <PlayInDockButton
+          src={audioUrl(item.audio_path)}
+          source={'take-' + item.id}
+          title={displayTitle(item.text)}
+          kind={takePlaybackKind(item.mode)}
+          duration={item.duration_seconds}
+        />
+      )}
+      <div
+        className={cn(
+          'pointer-events-none absolute z-10 flex items-center gap-0.5 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100',
+          item.audio_path ? 'end-9' : 'end-1',
         )}
+      >
         <Button
           variant="ghost"
           size="icon-xs"
@@ -450,10 +454,18 @@ function TakeRow({ item, onStar, onReuse, onDelete }: TakeRowProps) {
           size="icon-xs"
           aria-label={t('clone.history_reuse')}
           title={t('clone.history_reuse')}
-          onClick={() => void reopen()}
+          onClick={() => void onReuse(item)}
         >
           <Redo2Icon data-icon="inline-start" />
         </Button>
+        {item.audio_path && (
+          <SaveAudioButton
+            url={audioUrl(item.audio_path)}
+            suggestedName={`voicestudio-${item.id}.wav`}
+            label={t('projects.export')}
+            iconOnly
+          />
+        )}
         <Button
           variant="ghost"
           size="icon-xs"
@@ -508,6 +520,7 @@ interface RecentTakesProps {
 }
 
 function RecentTakes({ scrollRef }: RecentTakesProps) {
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const history = useHistory();
   const deleteItem = useDeleteHistoryItem();
@@ -517,9 +530,7 @@ function RecentTakes({ scrollRef }: RecentTakesProps) {
   const [confirmClear, setConfirmClear] = useState(false);
 
   const items = useMemo(() => {
-    const all = (history.data ?? []).filter(
-      (item) => !item.mode || item.mode === 'clone' || item.mode === 'design',
-    );
+    const all = (history.data ?? []).filter(isVoiceWorkspaceTake);
     if (filter === 'starred') return all.filter((item) => Boolean(item.starred));
     if (filter === 'clone') return all.filter((item) => !item.mode || item.mode === 'clone');
     if (filter === 'design') return all.filter((item) => item.mode === 'design');
@@ -528,15 +539,17 @@ function RecentTakes({ scrollRef }: RecentTakesProps) {
 
   const rowProps: Omit<TakeRowProps, 'item'> = {
     onStar: (item) => toggleStarred.mutate({ id: item.id, starred: !item.starred }),
-    onReuse: async (item) => {
-      if (item.mode === 'design') {
-        writeDraft(designDraftFromTake(item));
-        setCloneSetting('language', item.language || 'Auto');
-        openTake(null);
-        return;
-      }
-      await reuseTake(item);
-    },
+    onReuse: (item) =>
+      reuseWithFeedback(async () => {
+        if (item.mode === 'design') {
+          writeDraft(designDraftFromTake(await fullTake(item)));
+          setCloneSetting('language', item.language || 'Auto');
+          openTake(null);
+          await navigate({ to: '/design' });
+          return;
+        }
+        if (await reuseTake(item)) await navigate({ to: '/clone' });
+      }, t),
     onDelete: (item) => deleteItem.mutate(item.id),
   };
 
@@ -653,12 +666,12 @@ export function VoicesSidebar({
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <div className="px-2 py-2">
-          <TabsList className="flex w-full min-w-0 gap-1 bg-transparent p-0">
+          <TabsList variant="line" className="flex w-full min-w-0 justify-start gap-1 border-b border-border bg-transparent p-0">
             <TabsTrigger
               value="voices"
               title={t('clone.saved_profiles')}
               aria-label={t('clone.saved_profiles')}
-              className="min-w-0 flex-1 rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent/50 data-active:bg-[var(--sidebar-row-active)] data-active:text-sidebar-foreground dark:data-active:border-transparent dark:data-active:bg-[var(--sidebar-row-active)] dark:data-active:text-sidebar-foreground"
+              className="min-w-0 flex-initial rounded-md px-2 text-muted-foreground hover:text-foreground after:inset-x-2! after:bottom-0! after:rounded-full data-active:text-sidebar-foreground"
             >
               <UsersRoundIcon aria-hidden="true" />
               <span className="min-w-0 truncate">{t('clone.savedTab')}</span>
@@ -666,8 +679,8 @@ export function VoicesSidebar({
             <TabsTrigger
               value="takes"
               title={t('clone.history_title')}
-              aria-label={t('clone.history_title')}
-              className="min-w-0 flex-1 rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent/50 data-active:bg-[var(--sidebar-row-active)] data-active:text-sidebar-foreground dark:data-active:border-transparent dark:data-active:bg-[var(--sidebar-row-active)] dark:data-active:text-sidebar-foreground"
+              aria-description={t('clone.history_title')}
+              className="min-w-0 flex-initial rounded-md px-2 text-muted-foreground hover:text-foreground after:inset-x-2! after:bottom-0! after:rounded-full data-active:text-sidebar-foreground"
             >
               <HistoryIcon aria-hidden="true" />
               <span className="min-w-0 truncate">{t('clone.recentsTab')}</span>

@@ -61,7 +61,7 @@ sudo apt-get install -y \
 ```
 
 See the [Linux source-build guide](../docs/install/linux.md#building-from-source)
-for Fedora and Arch packages.
+for Fedora, openSUSE and Arch packages.
 
 ### Clone & Run
 
@@ -197,7 +197,7 @@ VoiceStudio/
 │       ├── main/            # Electron main process (IPC, updater, runtime)
 │       ├── preload/         # Narrow renderer bridges
 │       ├── renderer/src/    # App shell, features, shadcn ui/, i18n catalog
-│       └── shared/          # Pages, components, hooks, Zustand store/, i18n
+│       └── shared/          # Legacy modules the renderer still imports (being retired, #2603)
 ├── native/                  # Rust desktop helper used by Electron
 ├── deploy/                  # Dockerfile, compose, install worker
 ├── docs/                    # User, install, release and design docs
@@ -220,9 +220,18 @@ Open an [issue](https://github.com/debpalash/VoiceStudio/issues/new) with:
 
 ### Pull Requests
 
-1. **Fork** the repo and create a branch from `main`
-2. **Keep PRs focused** — one feature or fix per PR
-3. **Run tests** before pushing:
+**At most two open pull requests per contributor.** Unless you are the owner, a
+member or a collaborator, keep no more than two pull requests open at once.
+Within about 15 minutes the limit check keeps your two oldest open pull requests
+and closes any newer one with a comment (`.github/workflows/pr-limit.yml`);
+reopen or resubmit it once one of your open pull requests is merged or closed.
+Batch related small fixes into one pull request rather than opening many.
+
+1. **Fork** the repo and create a branch from the latest `main`. In a clone of your fork, add this repository once with `git remote add upstream https://github.com/debpalash/VoiceStudio.git`, then `git fetch upstream` and `git switch -c <branch> upstream/main`
+2. **Keep it current with `main`**: merge the latest `main` into your branch right before every push. `main` requires branches to be up to date, so a PR that is behind can't merge and has to run CI again once it's updated
+3. **Keep PRs focused** — one feature or fix per PR. Keep **at most 2 PRs open at a time** (enforced, see above); open the next one when one lands. Every PR uses CI resources and gets read before merge
+4. **Prefer user-facing fixes**: bugs with an open issue or a reproducible failure come first. For new meta-tests, CI policy or tooling-only changes, open an issue first so maintainers can say whether they want them
+5. **Run tests** before pushing:
    ```bash
    # Packaging tests use Electron dependencies, including electron-builder.
    bun install --frozen-lockfile
@@ -232,12 +241,15 @@ Open an [issue](https://github.com/debpalash/VoiceStudio/issues/new) with:
    uv run pytest tests/ -q -n auto
    uv run pytest backend/tests/ -q
 
+   # Python lint and type check (Ruff and ty, as CI runs them)
+   bun run lint:py
+
    # Frontend build check
    bun run check:electron
    ```
-4. **Write a clear PR title** — it becomes the squash-merge commit message
-5. **Add a changelog fragment** if users will notice the change: one line in `changelog.d/<PR#>.<type>.md` (see [`changelog.d/README.md`](../changelog.d/README.md)). Don't edit `CHANGELOG.md` directly, so your PR never conflicts with others
-5. **Don't include** local machine stats, file paths, or private system info in PR descriptions
+6. **Write a clear PR title** — it becomes the squash-merge commit message
+7. **Add a changelog fragment** if users will notice the change: one line in `changelog.d/<PR#>.<type>.md` (see [`changelog.d/README.md`](../changelog.d/README.md)). Don't edit `CHANGELOG.md` directly, so your PR never conflicts with others
+8. **Don't include** local machine stats, file paths, or private system info in PR descriptions
 
 ### Adding a New TTS Engine
 
@@ -275,8 +287,10 @@ class MyEngineBackend(TTSBackend):
    an engine that lives in its own `backend/engines/<name>` module goes in
    `_LAZY_REGISTRY` as `"id": ("engines.<name>", "ClassName")`
 4. Add the same id under `tts_engines` in `docs/features.yaml` with its README
-   string (`readme:`) or a doc page (`doc:`) — the daily docs-drift job
-   (`python scripts/check-docs-drift.py`) flags registry ids missing from it
+   string (`readme:`) or a doc page (`doc:`) — the Python suite and relevant
+   documentation PRs run `python scripts/check-docs-drift.py` to flag missing
+   registry ids in a read-only job; only the daily/manual maintenance job gets
+   issue-write permission to maintain the rolling docs-drift issue
 5. It then appears in Settings → TTS Engine
 
 ---
@@ -285,6 +299,15 @@ class MyEngineBackend(TTSBackend):
 
 ### Python (Backend)
 
+- **Lint and types**: `bun run lint:py` runs [Ruff](https://docs.astral.sh/ruff/)
+  and [ty](https://docs.astral.sh/ty/), pinned in the `dev` group of
+  `pyproject.toml`, exactly as CI does. Ruff checks the rules that catch
+  runtime bugs (undefined names, f-strings without fields, dropped asyncio
+  tasks); `bun run fix:py` applies its safe fixes. ty fails on any type error
+  in a rule the code already passes; rules with a backlog are listed as
+  warnings in `[tool.ty.rules]`, so fix a few when you touch nearby code and
+  delete a rule's line once it is clean. Editor extensions: Ruff
+  (`charliermarsh.ruff`) and ty (`astral-sh.ty`) read the same settings.
 - **Formatter**: We don't enforce one globally — match the style of the file you're editing
 - **Logging**: Use `logger.warning()` / `logger.error()`, never bare `print()`
 - **Exceptions**: Avoid bare `except: pass` — catch specific exceptions
@@ -312,15 +335,15 @@ one. The rules:
 
 - **Size caps:** **soft 300 lines**, **hard 500 lines** per component file
   (`.jsx`/`.tsx`). Anything over 500 lines must be split.
-- **Pages are thin orchestrators.** A file in `electron/src/shared/pages/` is just
-  layout + routing + state wiring that composes feature components — no inline
-  sub-component over ~50 lines.
-- **One component per file.** Co-locate `Foo.jsx` + `Foo.test.jsx` together in a
-  per-page feature folder under `electron/src/shared/components/` (e.g.
-  `components/settings/`, `components/dub/`). Style with utilities + shadcn
-  first (see the CSS rule above).
-- **Shared bits go in a `primitives/` folder** inside the feature folder
-  (`components/settings/primitives/` is the existing example).
+- **Pages are thin orchestrators.** A page in `electron/src/renderer/src/features/<feature>/`
+  (routed from `electron/src/renderer/src/routes/`) is just layout + routing + state
+  wiring that composes feature components — no inline sub-component over ~50 lines.
+- **One component per file.** Co-locate `foo.tsx` + `foo.test.tsx` together in the
+  feature folder under `electron/src/renderer/src/features/` (e.g. `features/settings/`,
+  `features/dub/`). Style with utilities + shadcn first (see the CSS rule above).
+- **Shared bits go in a subfolder** inside the feature folder, or in
+  `electron/src/renderer/src/components/` when several features use them.
+  New UI never goes in `electron/src/shared/`.
 - **Enforced in review, not by lint:** `bun run lint` (oxlint) has no
   `max-lines` rule, so reviewers apply the caps.
 
@@ -424,6 +447,12 @@ The first run downloads container images and dependencies (as CI does); after
 that your code and results stay on your machine. CI is unchanged: `ci.yml`
 stays the gate.
 
+The module has its own dependency lockfile, `.dagger/uv.lock`; the root Python
+lockfile does not update it. When refreshing module dependencies, use the SDK
+matching `dagger.json`'s engine version and keep the generated `.dagger/sdk/`
+directory untracked. `tests/test_dependency_security_floors.py` checks both
+lockfiles against reviewed security fixes.
+
 ```bash
 dagger call check             # all of the above, in parallel
 dagger call check --git=.git  # also run tests that read real git history
@@ -465,8 +494,9 @@ for an AI agent, no "Generated with …" line, no agent session or share links
 `commit-identity` check fails PRs that carry them. Co-authors who are people
 are welcome, including people with first names that also name an agent, such
 as Claude, Jules, or Devin. Known agent email addresses remain blocked. The
-identity workflow runs the base branch's policy and publishes `Commit identity
-policy`; changing the checker or workflow in your PR does not bypass it.
+identity workflow runs `main`'s policy (within about 15 minutes of a change,
+or when a maintainer starts it) and publishes `Commit identity policy`; changing the checker or workflow in your PR
+does not bypass it.
 
 Keep one open PR per head commit. CLA checks reject duplicate heads because
 GitHub commit statuses are shared by SHA, even when PR descriptions or authors
@@ -497,10 +527,10 @@ opener has not signed the CLA (see [Contribution licensing](#contribution-licens
 test-only PR. Docker Hub overview edits still publish through the small
 `dockerhub-description.yml` workflow without rebuilding images.
 
-- **Gallery pin:** a PR that changes the `omnivoice-gallery` submodule must
+- **Gallery pin:** a PR that changes the `voicestudio-gallery` submodule must
   move it forward along the gallery's `main` (`.github/workflows/gallery-pin.yml`).
   If it fails on a PR that never meant to touch the gallery, the checkout had a
-  stale submodule: run `git submodule update omnivoice-gallery` and drop that
+  stale submodule: run `git submodule update voicestudio-gallery` and drop that
   change from the commit.
 - **First CI run from a fork:** a pull request from a fork waits for a
   maintainer to approve it (the `external-pr` environment) before CI starts.
@@ -515,6 +545,13 @@ test-only PR. Docker Hub overview edits still publish through the small
   and bundle signature checks, the packaged startup smoke test (on Linux through
   the `voicestudio` entry, as the AppImage starts it) and
   `electron/tests/cli-bundle-smoke.mjs`.
+- **Install smoke:** the three-OS install (`install-smoke.yml`, 6-10 minutes per system) runs on a
+  pull request only when it touches a file that affects installation: manifests and lockfiles,
+  the installer scripts, Electron packaging, the runtime setup code (`electron/src/main/` setup,
+  runtime, wheel-prefetch and pypi-mirror modules; `backend/services/sidecar_*.py`, `media_tools.py`,
+  `endpoint_race.py`), `deploy/install-worker/` or the workflow itself, and not for documentation or
+  test-only changes. Pushes to `main` use the same path list and the documentation/test-only skip;
+  manual runs always run it. A newer push cancels the superseded pull-request run. `tests/test_install_smoke_workflow.py` keeps the path list complete.
 - **CI scope:** the Electron-only jobs (UI crawler, Desktop UI, Linux native
   package, release smoke, `Tests (Electron)` and `Electron renderer smokes`) are skipped on a
   pull request whose every changed file is an *edit or addition* under `backend/`
@@ -530,6 +567,20 @@ test-only PR. Docker Hub overview edits still publish through the small
   `docs/RELEASING.md` → Merge queue), a queue run applies the same rule to the
   queue commit against its base (300 files or more run everything). The rule is
   the `changes` job in `.github/workflows/ci.yml`.
+- **Nix build scope:** the optional flake workflow uses the shared
+  `.github/scripts/ci_scope.py` detector on pull requests, main pushes and merge
+  groups. Documentation and test-only edits, including inline tests and
+  `docs/install/nix.md`, produce an explicit successful skip. Runtime/mixed
+  changes, flake/config/lockfiles, bundled logos, license data and the shared
+  runtime CI harness still build; unknown, failed or truncated change detection
+  runs the build. Merge groups retain the package's mobile and unrelated
+  `.github/` exclusions; the Nix workflow itself always qualifies. Explicit
+  manual/release events remain full, and the existing unsigned-CLA hold remains.
+- **Mobile artifacts:** uploads retry once after ten seconds when the first
+  attempt fails and the run is not cancelled. Both attempts use the same
+  artifact name and inputs; a failed retry still fails the job, and pass-cache
+  markers remain after the terminal upload. Native tests are never skipped
+  because an upload failed.
 - **Pass cache:** the heavy jobs in `ci.yml` (Python tests, the Electron jobs,
   UI crawler, Desktop UI, release smoke, smokes) and in `mobile.yml` (iOS, Android and their
   inference tests) skip their steps, and still pass, when their exact inputs
@@ -541,27 +592,71 @@ test-only PR. Docker Hub overview edits still publish through the small
   `main`'s runs save the markers pull requests reuse. Each job lists its
   inputs next to its `ci-pass` step; when a job starts reading a new file
   outside them, add it there. To force a full run, use **Run workflow** on the
-  branch. `tests/test_ci_pass_cache.py` checks the gating.
+  branch. `tests/test_ci_pass_cache.py` checks the gating. Mobile pass keys also
+  include the shared diagnostics policy, destination and golden event fixture.
+  The two iOS pass keys exclude only Android implementation/build subtrees;
+  iOS, shared contracts, native pins and resource-generator inputs still
+  invalidate them. This reuses a prior green result only for pull-request and
+  merge-group runs; the cache never skips main pushes, manual verification or
+  release builds. The iOS screenshot tour waits for a hittable native tab,
+  its selected state and its destination before capturing a screen. A failed
+  navigation records a test failure and stops that tour, rather than collecting
+  screenshots of the previous page; it never retries the tap.
   The `Security` workflow works the same way: CodeQL, bandit and the dependency
   audits are skipped for a PR that only edits files under `docs/` or `mobile/` or
   Markdown, while the secret scan always runs (rule: its own `changes` job).
   The Docker image build on `main` skips merges that only touch `docs/`, `mobile/`,
   `changelog.d/` or `CHANGELOG.md`.
-- **Closed PRs stop their CI:** merging or closing a PR cancels its queued and
-  running pull-request workflows (`.github/workflows/cancel-closed-pr-runs.yml`);
-  the repository is capped at 20 concurrent jobs, so they would only delay others.
-  Maintainers can run the same cleanup for the whole repository from the Actions
-  tab (`cancel-closed-pr-runs`, dry run by default).
+- **Closed PRs stop their CI:** every 15 minutes a sweep cancels the queued and
+  running pull-request workflows of merged or closed PRs
+  (`.github/workflows/cancel-closed-pr-runs.yml`; maintainers can also run it
+  from the Actions tab, dry run by default); the repository is capped at 20
+  concurrent jobs, so they would only delay others. Like the CLA, commit
+  identity and PR limit checks, it runs from `main` on a timer or by hand,
+  never on a pull request event
+  ([docs/maintainers/repository-settings.md](../docs/maintainers/repository-settings.md#running-the-pull-request-checks)). The sweep requests cancellation
+  incrementally within a four-minute work budget, leaving time for its final
+  bounded request before the five-minute job limit. Accepted requests are not
+  proof of completed cancellation; HTTP 409 refusals are reported as skipped.
+  Capped searches use a bounded 30-day recovery window. Saturated or truncated
+  discovery, lookup failures and failed cancellation requests return a nonzero result
+  after preserving eligible partial progress; no force-cancel is issued. Short
+  searches with missing rows get one bounded rescan for delayed cancellations;
+  the retry's own count must cover its reported total even when new arrivals
+  increase the combined ID count. Unresolved totals remain incomplete.
+  Each day window is checked against its own reported total, so new arrivals
+  elsewhere cannot hide a truncated window; its retry counts toward the window
+  budget. Both close-event cleanup and the repository sweep freshly paginate
+  the repository's open PRs before each otherwise eligible cancellation: the
+  commit-association API can omit an open PR whose SHA is already on the default
+  branch. An open head/merge SHA, associated PR number, or matching head repository
+  and branch keeps the run, including a reopened PR whose head has advanced.
+  Each refresh needs two consecutive complete matching ownership inventories,
+  bounded to three reads of at most ten pages each; duplicate PR numbers or an
+  unstable inventory preserve that candidate and report incomplete inspection
+  while later candidates remain inspectable. Cosmetic PR updates do not affect
+  this identity comparison. Missing ownership evidence or an incomplete
+  open/closure lookup keeps the run. A positive open-PR match can preserve a run
+  without branch metadata; otherwise its head repository and branch are required,
+  even when it lists a PR number. Cached closures never bypass this refresh.
+  A run must predate the earliest initially known associated PR closure,
+  protecting work started by either close event.
+  Direct cleanup uses the requested PR's own closure for empty commit associations
+  only when its API response explicitly says closed and `merged: false`. A merged
+  or unknown merge state cannot supply that fallback; an empty result alone never
+  authorizes repository-wide cleanup.
 - **Cross-platform parity (hard rule):** anything that ships in default mode
   must behave identically on macOS, Windows, and Linux. Platform-specific
   *implementation* is fine; platform-divergent *default behavior* is a P0.
   Platform-only features go behind an explicit opt-in (Settings toggle, env
   var, or CLI flag).
 - **i18n — every locale (hard rule):** every user-facing string goes through
-  `t('...')` and the key must exist in **every** file of the catalog the code
-  uses: `electron/src/shared/i18n/locales/` (checked by
-  `tests/test_locale_parity.py`) or `electron/src/renderer/src/i18n/locales/`
-  (checked by `bun run --cwd electron locale:check`). Translate; don't copy
+  `t('...')` and the key must exist in **every** file of the catalog:
+  `electron/src/renderer/src/i18n/locales/` (checked by
+  `tests/test_locale_parity.py` and `bun run --cwd electron locale:check`, which also fails on an
+  `en.json` key no code references; delete it from every locale, or add a
+  prefix to `ALLOWED_PREFIXES` in `electron/tests/locale-source-keys.mjs` if code
+  builds it dynamically). Translate; don't copy
   English into non-English locales. CI fails on hardcoded CJK outside the allowlist in
   `tests/test_no_hardcoded_cjk.py` (extend `_ALLOWED_FILES` with a
   justification for legitimate functional CJK).
@@ -578,7 +673,8 @@ test-only PR. Docker Hub overview edits still publish through the small
     restricted networks, skipped when the user set an endpoint
     (`backend/services/endpoint_race.py`); the dependency install's download
     of the packages pinned in `uv.lock`, from their locked URLs or the
-    regional mirror the user chose or the Auto region selected, including the
+    regional mirror the user chose or the Auto region selected (including a
+    hash-preserving PyPI failover after a confirmed transient origin failure), including the
     parallel multi-connection wheel prefetch
     (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27); the
     Auto region's speed check, which reads the start of one locked wheel from
@@ -627,8 +723,14 @@ test-only PR. Docker Hub overview edits still publish through the small
   - **Galleries the user opens or enables:** the community gallery manifest
     from jsDelivr plus its GitHub-hosted previews
     (`backend/api/routers/community.py`); the voice-preview gallery's signed
-    downloads from `omnivoice-gallery` GitHub Releases, only after it is turned
+    downloads from `voicestudio-gallery` GitHub Releases, only after it is turned
     on in Settings (`backend/services/gallery.py`).
+  - **Dubbing demo videos, only when the user clicks Download** in the Dub
+    demo card (owner-approved 2026-11-21): five ~10 MB clips, sha256- and
+    size-pinned in `backend/assets/samples/demo/dubbing/demo_assets.json`, from
+    the `dub-demo-v1` pre-release of `debpalash/voicestudio-gallery`
+    (`backend/services/demo_assets.py`). Nothing is fetched at install or
+    startup; offline, the card shows bundled poster stills.
   - **Packaged-app update checks** against GitHub Releases, and the background
     download of a found update from the same release (on by default; Settings
     → Updates → Download updates automatically turns it off, so downloads wait
@@ -664,6 +766,24 @@ test-only PR. Docker Hub overview edits still publish through the small
   - Supermetry analytics only after a yes at the first-run consent prompt, asked before
     runtime setup on a fresh install so setup stage and failure code can be counted
     (`backend/core/analytics.py`, allowlisted content-free metadata).
+  - Automatic failure reports to Supermetry's app intake
+    (`https://app.supermetry.com/api/public/v1/app-events`, or the owner-configured
+    packaged destination `https://app.voicestudio.sh/api/public/v1/app-events`,
+    owner-set 2026-11-16) when build/runtime app
+    credentials are configured, otherwise the same existing public events endpoint,
+    only after the separate **Automatic error reports** opt-in (owner-approved
+    2026-11-14). Off by default, including for existing analytics users; metadata
+    follows `config/diagnostics.json`. Electron main owns desktop uploads even
+    when setup/backend fails; source/Docker and both native phones own their
+    respective consent. Release CI receives the app ID and ingest key only from
+    GitHub Actions Secrets, never public repository variables or logged values;
+    fork builds receive no upstream app credentials.
+    `SUPERMETRY_APP_HOST` is an explicit, default-unset operator
+    override; any other production host needs owner approval and documentation.
+    The separate `diagnostics.sessionPings` build flag remains off by default and
+    still requires diagnostics consent. Withdrawal stops delivery and invalidates queued reports.
+    No audio, text, exception messages, logs, user paths, credentials, screenshots
+    or crash dumps are uploaded; see `docs/electron-privacy.md`.
   - The GitHub star count (no credentials or referrer, refreshed every 20
     minutes while shown).
 
@@ -674,7 +794,11 @@ test-only PR. Docker Hub overview edits still publish through the small
   are authorized in Electron main (native save dialog), never via HTTP params.
 - **CI supply chain:** every remote action in `.github/workflows/` is pinned
   to a full 40-char commit SHA with a trailing `# vX.Y.Z` comment
-  (`tests/test_actions_pinned.py`); Dependabot bumps the pins weekly.
+  (`tests/test_actions_pinned.py`); Dependabot bumps the pins weekly. Shape
+  checks cannot prove a pin *is* the commit its comment names, so the weekly
+  `action-pin-verify.yml` run resolves every distinct action/label pair
+  (`scripts/verify_action_pins.py`); reproduce it locally with
+  `VOICESTUDIO_VERIFY_ACTION_PINS=1 uv run pytest tests/test_workflow_action_pins.py`.
 
 ## Contribution licensing
 
@@ -700,15 +824,17 @@ and signatures remain welcome after the deadline. The timer begins when the
 reminder first detects an unsigned contributor; a deadline already shown on a
 pull request (14 days, before this changed) keeps its date.
 
-While the person who opened a pull request has not signed, the CLA check holds
-it: it converts the pull request to a draft (CodeRabbit and Greptile skip
+The CLA check runs on new and updated pull requests within about 15 minutes,
+and at once when anyone posts the signing line or `recheck`. While the person
+who opened a pull request has not signed, the CLA check holds it: it converts the pull request to a draft (CodeRabbit and Greptile skip
 drafts) and says so in its comment, with the signing step and a prompt for your
 AI coding agent. CI skips its heavy jobs, and the required
-`Tests (backend + frontend)` check reports "CLA not signed yet". The CLA, CLA
-gate, commit identity and secret scan checks still run. Once you sign, on the
+`Tests (backend + frontend)` check reports "CLA not signed yet". The secret
+scan still runs. Once you sign, on the
 pull request or the signing issue, the check marks the pull request ready for
 review (unless you made it a draft yourself) and re-runs the CI it skipped.
-Marking it ready before you sign puts it back to draft. If CI cannot be
+Marking it ready before you sign does not lift the hold: the next CLA check
+drafts it again. If CI cannot be
 restarted yet (a run still in progress), the comment says so; comment
 `recheck` later to retry. Maintainers, bots, and signed openers are never held.
 
