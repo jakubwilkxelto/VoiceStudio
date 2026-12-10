@@ -6,6 +6,7 @@
 import { SETTINGS_ENTRIES } from '@/features/settings/settings-index';
 import { useXeltoRestricted } from './session';
 import { useXeltoThemeLocked } from './theme-lock';
+import { PRO_COMMAND, useXeltoProHidden } from './pro-hidden';
 
 export const USER_SETTINGS_PAGES: ReadonlySet<string> = new Set([
   '/settings',
@@ -43,7 +44,9 @@ const THEME_COMMAND = 'theme';
 export function useXeltoCommands<T extends { id: string }>(items: T[]): T[] {
   const restricted = useXeltoRestricted();
   const themeLocked = useXeltoThemeLocked();
+  const proHidden = useXeltoProHidden();
   if (themeLocked) items = items.filter((item) => item.id !== THEME_COMMAND);
+  if (proHidden) items = items.filter((item) => item.id !== PRO_COMMAND);
   if (!restricted) return items;
   return items.filter((item) => {
     if (ADMIN_COMMANDS.has(item.id)) return false;

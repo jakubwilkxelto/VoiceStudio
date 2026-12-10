@@ -5,6 +5,9 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Tryb multiuser: ukryte VoiceStudio Pro (przycisk w nagłówku, sekcja
+  w Ustawienia → Wsparcie, polecenie w palecie) dla wszystkich zalogowanych
+  (`xelto/pro-hidden.ts`).
 - Upstream v0.6.0 w `dev` (sync ręczny, Actions w forku zablokowane).
   Dostosowanie trybu multiuser:
   - v0.6.0 (#4124) daje tylko adminowi m.in. usuwanie i gwiazdkę historii,

@@ -453,6 +453,12 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
 - `user-menu.tsx`: nazwa, odznaka admina, „Wyloguj” (kończy też sesję w Keycloaku).
 - `admin-visibility.ts`: zwykły user widzi w Ustawieniach tylko białą listę
   (Ogólne, Wygląd, Wymowa, Wsparcie); nowe strony upstreamu są domyślnie ukryte.
+- `pro-hidden.ts`: VoiceStudio Pro (płatna wersja autora upstreamu) jest ukryte
+  dla wszystkich, admina też: przycisk „Pro” w nagłówku (gwiazdka GitHub
+  zostaje), sekcja Pro w Ustawienia → Wsparcie i polecenie `pro` w palecie.
+  Trasa `/pro` zostaje (bez wejść do niej; to statyczna strona). Konto
+  VoiceStudio Cloud nie wymaga ukrywania: build web nie ma mostka Electrona,
+  więc menu konta i Ustawienia → Konto się nie pokazują.
 - Tłumaczenia: `electron/src/renderer/src/i18n/xelto/*.json` (21 języków,
   przestrzeń nazw i18next `xelto`), wywoływane przez `xt('…')`, a nie `t('…')`,
   bo `locale:check` sprawdza każde `t('…')` w katalogu upstreamu. Parytet
