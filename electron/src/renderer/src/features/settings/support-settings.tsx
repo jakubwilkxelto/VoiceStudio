@@ -31,10 +31,12 @@ import {
   X_URL,
 } from '@shared/utils/contactLinks';
 import './support-settings.css';
+import { useXeltoProHidden } from '@/xelto/pro-hidden'; // XELTO: no Pro upsell in multi-user mode
 
 export function SupportSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const proHidden = useXeltoProHidden(); // XELTO: no Pro upsell in multi-user mode
   const [amount, setAmount] = useState<number | 'custom' | null>(null);
   const sponsorGroups = [...SPONSOR_TIERS, '']
     .map((tier) => ({
@@ -136,6 +138,7 @@ export function SupportSettings() {
           </div>
         ))}
       </section>
+      {!proHidden && (/* XELTO: no Pro upsell in multi-user mode */
       <section className="support-license" aria-labelledby="support-pro-heading">
         <h2 id="support-pro-heading">{t('proPage.title')}</h2>
         <button
@@ -147,6 +150,7 @@ export function SupportSettings() {
           <ArrowUpRightIcon aria-hidden="true" className="size-3" />
         </button>
       </section>
+      )}{/* XELTO: no Pro upsell in multi-user mode */}
 
       <section className="support-contact" aria-labelledby="support-contact-heading">
         <div className="support-section-heading">

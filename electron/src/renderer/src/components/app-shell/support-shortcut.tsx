@@ -9,6 +9,7 @@ import { useAccount } from '@/features/account/use-account';
 import { isProPlan } from '@/features/account/account-format';
 import { getBridge } from '@/components/bridge';
 import { runRendererTask } from '@/lib/global-error-recovery';
+import { useXeltoProHidden } from '@/xelto/pro-hidden'; // XELTO: no Pro upsell in multi-user mode
 
 const CLASSES =
   'support-shortcut app-no-drag flex items-center gap-1.5 px-1.5 focus-visible:outline-2 focus-visible:outline-ring';
@@ -21,6 +22,7 @@ export function SupportShortcut({
 }) {
   const { t } = useTranslation();
   const { state } = useAccount();
+  const proHidden = useXeltoProHidden(); // XELTO: no Pro upsell in multi-user mode
   // Two states: a Pro account sees "Get Pro app" (dashboard download page, the
   // open-source app and VoiceStudio Pro being different builds, #4284); everyone
   // else, signed in or not, sees "Get Pro" (plans page).
@@ -29,6 +31,7 @@ export function SupportShortcut({
   const label = t(proDownload ? 'supportPlans.get_pro_app' : 'supportPlans.get_pro');
   return (
     <div className="flex shrink-0 items-center gap-0.5">
+      {!proHidden && (/* XELTO: no Pro upsell in multi-user mode */
       <Tooltip>
         <TooltipTrigger
           render={
@@ -58,6 +61,7 @@ export function SupportShortcut({
           {label}
         </TooltipContent>
       </Tooltip>
+      )}{/* XELTO: no Pro upsell in multi-user mode */}
       <GithubStar />
     </div>
   );

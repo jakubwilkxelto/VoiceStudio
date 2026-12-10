@@ -102,3 +102,5 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 | `electron/src/renderer/src/features/settings/settings-preferences.tsx` (`AppearanceSettings`) | import + `useXeltoThemeLocked()` + `{!themeLocked && …}` wokół wiersza motywu i obu `<PalettePicker>` | tryb multiuser: jeden motyw |
 | `.dockerignore` (po `node_modules/`) | komentarz + `**/node_modules/` | build obrazu z kopii roboczej (`electron/node_modules` hosta psuło `vite`) |
 | `electron/src/renderer/src/components/setup-gate.tsx` (`SetupGate`) | import + `useXeltoSetup()` + warunek w efekcie `needed` + `<XeltoSetupPending />` | tryb multiuser: kreator raz na serwer, przez admina |
+| `electron/src/renderer/src/components/app-shell/support-shortcut.tsx` (`SupportShortcut`) | import + `useXeltoProHidden()` + `{!proHidden && (…)}` wokół `<Tooltip>` z linkiem Pro | tryb multiuser: bez reklamy Pro (`xelto/pro-hidden.ts`) |
+| `electron/src/renderer/src/features/settings/support-settings.tsx` (`SupportSettings`) | import + `useXeltoProHidden()` + `{!proHidden && (…)}` wokół sekcji `support-license` | tryb multiuser: bez reklamy Pro |
