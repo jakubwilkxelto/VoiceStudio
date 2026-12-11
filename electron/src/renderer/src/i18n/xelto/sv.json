@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} kan inte klona röster, så dubbningen behåller inte talarnas röster. Välj en motor med kloning.",
     "engine_models": "Modeller",
     "engine_ask_admin": "Be en administratör att ändra det.",
-    "narration_times_edited": "Tiderna har ändrats för hand och skiljer sig från SRT-filen."
+    "narration_times_edited": "Tiderna har ändrats för hand och skiljer sig från SRT-filen.",
+    "quality_fast_hint": "En översättning per rad, utan anpassning till tidsluckan.",
+    "quality_autofit_hint": "En LLM förfinar varje rad (+2 anrop) och skriver sedan om rader tills de passar exakt i sin tidslucka (upp till 3 anrop per rad).",
+    "quality_autofit_llm_hint": "Rader som inte ryms i sin tidslucka skrivs om tills de passar exakt (upp till 3 LLM-anrop per rad).",
+    "quality_cinematic_hint": "En LLM förfinar varje rad för naturliga formuleringar (+2 anrop) och anpassar den sedan löst till sin tidslucka.",
+    "quality_cinematic_llm_hint": "LLM-översättaren formulerar redan naturligt, så bara rader som ligger långt från sin tidslucka skrivs om (upp till 3 anrop per rad).",
+    "auto_fit_inert": "Ingen effekt i det här tidsläget. Fungerar med {{concise}} och {{smart}}."
   },
   "plan": {
     "beyond_media": "slutar efter inspelningens slut ({{end}})",

@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} can't clone voices, so the dub won't keep the speakers' voices. Choose an engine with cloning.",
     "engine_models": "Models",
     "engine_ask_admin": "Ask an administrator to change it.",
-    "narration_times_edited": "Times were changed by hand and differ from the SRT."
+    "narration_times_edited": "Times were changed by hand and differ from the SRT.",
+    "quality_fast_hint": "One translation per line, no fitting to its time slot.",
+    "quality_autofit_hint": "An LLM refines each line (+2 calls), then rewrites lines until they fit their slot strictly (up to 3 calls each).",
+    "quality_autofit_llm_hint": "Lines that don't fit their slot are rewritten until they fit strictly (up to 3 LLM calls each).",
+    "quality_cinematic_hint": "An LLM refines each line for natural phrasing (+2 calls), then fits it loosely to its slot.",
+    "quality_cinematic_llm_hint": "The LLM translator already phrases naturally, so only lines far off their slot are rewritten (up to 3 calls each).",
+    "auto_fit_inert": "No effect with this timing mode. It works with {{concise}} and {{smart}}."
   },
   "plan": {
     "beyond_media": "ends after the end of the recording ({{end}})",

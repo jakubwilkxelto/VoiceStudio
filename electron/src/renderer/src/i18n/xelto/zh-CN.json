@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} 无法克隆声音，配音将无法保留说话人的声音。请选择支持克隆的引擎。",
     "engine_models": "模型",
     "engine_ask_admin": "请联系管理员更改。",
-    "narration_times_edited": "时间已手动修改，与 SRT 不同。"
+    "narration_times_edited": "时间已手动修改，与 SRT 不同。",
+    "quality_fast_hint": "每行翻译一次，不按时间段调整。",
+    "quality_autofit_hint": "LLM 先润色每一行（+2 次调用），再改写各行直到严格放入时间段（每行最多 3 次调用）。",
+    "quality_autofit_llm_hint": "放不进时间段的行会被改写，直到严格放入（每行最多 3 次 LLM 调用）。",
+    "quality_cinematic_hint": "LLM 润色每一行，使表达自然（+2 次调用），再宽松地适配时间段。",
+    "quality_cinematic_llm_hint": "LLM 翻译本身已很自然，因此只改写与时间段相差较大的行（每行最多 3 次调用）。",
+    "auto_fit_inert": "在此时间模式下无效。适用于{{concise}}和{{smart}}。"
   },
   "plan": {
     "beyond_media": "在录音结束后才结束（{{end}}）",

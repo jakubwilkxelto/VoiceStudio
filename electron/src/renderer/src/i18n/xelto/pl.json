@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} nie klonuje głosu, więc dubbing nie zachowa głosów mówców. Wybierz silnik z klonowaniem.",
     "engine_models": "Modele",
     "engine_ask_admin": "Poproś administratora o zmianę.",
-    "narration_times_edited": "Czasy zmienione ręcznie, różnią się od SRT."
+    "narration_times_edited": "Czasy zmienione ręcznie, różnią się od SRT.",
+    "quality_fast_hint": "Jedno tłumaczenie na linię, bez dopasowania do czasu.",
+    "quality_autofit_hint": "LLM poprawia każdą linię (+2 wywołania), potem przepisuje linie, aż ściśle zmieszczą się w czasie (do 3 wywołań na linię).",
+    "quality_autofit_llm_hint": "Linie, które nie mieszczą się w czasie, są przepisywane, aż zmieszczą się ściśle (do 3 wywołań LLM na linię).",
+    "quality_cinematic_hint": "LLM poprawia każdą linię, żeby brzmiała naturalnie (+2 wywołania), potem luźno dopasowuje ją do czasu.",
+    "quality_cinematic_llm_hint": "Tłumacz LLM już tłumaczy naturalnie, więc przepisywane są tylko linie mocno odbiegające od czasu (do 3 wywołań na linię).",
+    "auto_fit_inert": "Bez wpływu w tym trybie czasu. Działa w trybach {{concise}} i {{smart}}."
   },
   "plan": {
     "beyond_media": "kończy się po końcu nagrania ({{end}})",

@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} no puede clonar voces, así que el doblaje no conservará las voces de los hablantes. Elige un motor con clonación.",
     "engine_models": "Modelos",
     "engine_ask_admin": "Pide a un administrador que lo cambie.",
-    "narration_times_edited": "Los tiempos se cambiaron a mano y difieren del SRT."
+    "narration_times_edited": "Los tiempos se cambiaron a mano y difieren del SRT.",
+    "quality_fast_hint": "Una traducción por línea, sin ajustarla a su intervalo de tiempo.",
+    "quality_autofit_hint": "Un LLM refina cada línea (+2 llamadas) y después reescribe las líneas hasta que encajan estrictamente en su intervalo (hasta 3 llamadas por línea).",
+    "quality_autofit_llm_hint": "Las líneas que no caben en su intervalo se reescriben hasta que encajan estrictamente (hasta 3 llamadas al LLM por línea).",
+    "quality_cinematic_hint": "Un LLM refina cada línea para que suene natural (+2 llamadas) y después la ajusta de forma flexible a su intervalo.",
+    "quality_cinematic_llm_hint": "El traductor LLM ya redacta de forma natural, así que solo se reescriben las líneas muy alejadas de su intervalo (hasta 3 llamadas por línea).",
+    "auto_fit_inert": "No tiene efecto con este modo de tiempo. Funciona con {{concise}} y {{smart}}."
   },
   "plan": {
     "beyond_media": "termina después del final de la grabación ({{end}})",

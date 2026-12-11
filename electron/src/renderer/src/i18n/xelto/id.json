@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} tidak bisa mengkloning suara, jadi sulih suara tidak akan mempertahankan suara pembicara. Pilih mesin yang mendukung kloning.",
     "engine_models": "Model",
     "engine_ask_admin": "Minta administrator untuk mengubahnya.",
-    "narration_times_edited": "Waktu diubah secara manual dan berbeda dari SRT."
+    "narration_times_edited": "Waktu diubah secara manual dan berbeda dari SRT.",
+    "quality_fast_hint": "Satu terjemahan per baris, tanpa penyesuaian ke slot waktunya.",
+    "quality_autofit_hint": "LLM menyempurnakan setiap baris (+2 panggilan), lalu menulis ulang baris hingga pas persis di slotnya (hingga 3 panggilan per baris).",
+    "quality_autofit_llm_hint": "Baris yang tidak muat di slotnya ditulis ulang hingga pas persis (hingga 3 panggilan LLM per baris).",
+    "quality_cinematic_hint": "LLM menyempurnakan setiap baris agar terdengar alami (+2 panggilan), lalu menyesuaikannya secara longgar ke slotnya.",
+    "quality_cinematic_llm_hint": "Penerjemah LLM sudah menulis secara alami, jadi hanya baris yang jauh dari slotnya yang ditulis ulang (hingga 3 panggilan per baris).",
+    "auto_fit_inert": "Tidak berpengaruh dalam mode waktu ini. Berfungsi dengan {{concise}} dan {{smart}}."
   },
   "plan": {
     "beyond_media": "berakhir setelah akhir rekaman ({{end}})",

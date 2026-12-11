@@ -20,6 +20,7 @@ import { translationToggleRows } from './dub-translation-toggles';
 import { splitEngineName } from './dub-translation-panel';
 import { XeltoLlmSetupItem, xeltoEngineDetail } from '@/xelto/llm-setup'; // XELTO: fork C1/C2
 import { useXt } from '@/xelto/i18n'; // XELTO: fork C1
+import { XeltoQualityHint } from '@/xelto/quality-hints'; // XELTO: fork C4
 import {
   AGENT_ACCURACY,
   TIER_BAR,
@@ -219,6 +220,7 @@ export function DubTranslatorMenu({
             <Settings2Icon aria-hidden="true" className="size-4" />
           </Menu.Item>
         </div>
+        {!usingAgent && <XeltoQualityHint quality={session.quality} provider={activeEngine} />} {/* XELTO: fork C4 */}
         {!usingAgent && (
           <div className="flex flex-wrap gap-1">
             {toggles.map((row) => {

@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}}은(는) 음성을 복제할 수 없어 더빙에서 화자의 목소리가 유지되지 않습니다. 복제를 지원하는 엔진을 선택하세요.",
     "engine_models": "모델",
     "engine_ask_admin": "관리자에게 변경을 요청하세요.",
-    "narration_times_edited": "시간을 직접 변경하여 SRT와 다릅니다."
+    "narration_times_edited": "시간을 직접 변경하여 SRT와 다릅니다.",
+    "quality_fast_hint": "줄마다 한 번 번역하며 시간 구간에 맞추지 않습니다.",
+    "quality_autofit_hint": "LLM이 각 줄을 다듬고(+2회) 시간 구간에 정확히 맞을 때까지 다시 씁니다(줄당 최대 3회).",
+    "quality_autofit_llm_hint": "시간 구간에 맞지 않는 줄을 정확히 맞을 때까지 다시 씁니다(줄당 LLM 호출 최대 3회).",
+    "quality_cinematic_hint": "LLM이 각 줄을 자연스럽게 다듬고(+2회) 시간 구간에 느슨하게 맞춥니다.",
+    "quality_cinematic_llm_hint": "LLM 번역기는 이미 자연스럽게 번역하므로 시간 구간에서 크게 벗어난 줄만 다시 씁니다(줄당 최대 3회).",
+    "auto_fit_inert": "이 타이밍 모드에서는 효과가 없습니다. {{concise}} 및 {{smart}}에서 작동합니다."
   },
   "plan": {
     "beyond_media": "녹음이 끝난 뒤에 끝납니다({{end}})",

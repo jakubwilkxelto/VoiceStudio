@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} kann keine Stimmen klonen, daher behält die Synchronisation die Stimmen der Sprecher nicht. Wähle eine Engine mit Klonen.",
     "engine_models": "Modelle",
     "engine_ask_admin": "Bitte einen Administrator, sie zu ändern.",
-    "narration_times_edited": "Die Zeiten wurden von Hand geändert und weichen von der SRT ab."
+    "narration_times_edited": "Die Zeiten wurden von Hand geändert und weichen von der SRT ab.",
+    "quality_fast_hint": "Eine Übersetzung pro Zeile, ohne Anpassung an ihr Zeitfenster.",
+    "quality_autofit_hint": "Ein LLM überarbeitet jede Zeile (+2 Aufrufe) und schreibt Zeilen dann um, bis sie genau in ihr Zeitfenster passen (bis zu 3 Aufrufe pro Zeile).",
+    "quality_autofit_llm_hint": "Zeilen, die nicht in ihr Zeitfenster passen, werden umgeschrieben, bis sie genau passen (bis zu 3 LLM-Aufrufe pro Zeile).",
+    "quality_cinematic_hint": "Ein LLM überarbeitet jede Zeile für natürliche Formulierungen (+2 Aufrufe) und passt sie dann locker an ihr Zeitfenster an.",
+    "quality_cinematic_llm_hint": "Der LLM-Übersetzer formuliert bereits natürlich, daher werden nur Zeilen umgeschrieben, die weit vom Zeitfenster abweichen (bis zu 3 Aufrufe pro Zeile).",
+    "auto_fit_inert": "Hat in diesem Timing-Modus keine Wirkung. Funktioniert mit {{concise}} und {{smart}}."
   },
   "plan": {
     "beyond_media": "endet nach dem Ende der Aufnahme ({{end}})",

@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} không nhân bản được giọng nói, nên bản lồng tiếng sẽ không giữ giọng của người nói. Hãy chọn engine có nhân bản.",
     "engine_models": "Mô hình",
     "engine_ask_admin": "Hãy nhờ quản trị viên thay đổi.",
-    "narration_times_edited": "Thời gian đã được chỉnh tay và khác với SRT."
+    "narration_times_edited": "Thời gian đã được chỉnh tay và khác với SRT.",
+    "quality_fast_hint": "Mỗi dòng một bản dịch, không khớp với khung thời gian.",
+    "quality_autofit_hint": "LLM tinh chỉnh từng dòng (+2 lần gọi), rồi viết lại các dòng cho đến khi khớp chặt khung thời gian (tối đa 3 lần gọi mỗi dòng).",
+    "quality_autofit_llm_hint": "Các dòng không vừa khung thời gian được viết lại cho đến khi khớp chặt (tối đa 3 lần gọi LLM mỗi dòng).",
+    "quality_cinematic_hint": "LLM tinh chỉnh từng dòng cho tự nhiên (+2 lần gọi), rồi khớp lỏng với khung thời gian.",
+    "quality_cinematic_llm_hint": "Trình dịch LLM vốn đã dịch tự nhiên, nên chỉ những dòng lệch xa khung thời gian mới được viết lại (tối đa 3 lần gọi mỗi dòng).",
+    "auto_fit_inert": "Không có tác dụng ở chế độ thời gian này. Hoạt động với {{concise}} và {{smart}}."
   },
   "plan": {
     "beyond_media": "kết thúc sau khi bản ghi kết thúc ({{end}})",

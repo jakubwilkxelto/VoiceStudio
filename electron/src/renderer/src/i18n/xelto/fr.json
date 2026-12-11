@@ -30,7 +30,13 @@
     "engine_no_clone": "{{engine}} ne sait pas cloner les voix : le doublage ne conservera pas les voix des intervenants. Choisissez un moteur avec clonage.",
     "engine_models": "Modèles",
     "engine_ask_admin": "Demandez à un administrateur de le changer.",
-    "narration_times_edited": "Les temps ont été modifiés à la main et diffèrent du SRT."
+    "narration_times_edited": "Les temps ont été modifiés à la main et diffèrent du SRT.",
+    "quality_fast_hint": "Une traduction par ligne, sans ajustement à son créneau.",
+    "quality_autofit_hint": "Un LLM affine chaque ligne (+2 appels), puis réécrit les lignes jusqu'à ce qu'elles tiennent strictement dans leur créneau (jusqu'à 3 appels par ligne).",
+    "quality_autofit_llm_hint": "Les lignes qui ne tiennent pas dans leur créneau sont réécrites jusqu'à tenir strictement (jusqu'à 3 appels au LLM par ligne).",
+    "quality_cinematic_hint": "Un LLM affine chaque ligne pour une formulation naturelle (+2 appels), puis l'ajuste souplement à son créneau.",
+    "quality_cinematic_llm_hint": "Le traducteur LLM formule déjà naturellement, donc seules les lignes très éloignées de leur créneau sont réécrites (jusqu'à 3 appels par ligne).",
+    "auto_fit_inert": "Sans effet avec ce mode de minutage. Fonctionne avec {{concise}} et {{smart}}."
   },
   "plan": {
     "beyond_media": "se termine après la fin de l’enregistrement ({{end}})",
