@@ -4276,6 +4276,7 @@ _LAZY_REGISTRY: dict[str, tuple[str, str]] = {
     "audiocpp-drama3": ("engines.audiocpp", "AudioCPPDrama3Backend"),
     # Community CosyVoice.cpp GGUF server, explicitly installed and isolated.
     "cosyvoice-gguf": ("engines.cosyvoice_gguf", "CosyVoiceGGUFBackend"),
+    "wilga": ("engines.wilga", "WilgaBackend"),  # XELTO: Wilga TTS (backend/engines/wilga/)
 }
 
 
@@ -4386,6 +4387,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "audiocpp-dots": "download the matching audio.cpp v0.9.7 prebuilt (Model Catalogue installs it) + explicitly install dots.tts SOAR in Model Catalogue → Models  (native CPU/Vulkan/CUDA/Metal GGUF on Windows, macOS and Linux; multilingual voice cloning; ~3 GB; Apache-2.0)",
     "audiocpp-drama3": "install audio.cpp v0.9.7 (Model Catalogue installs it) + Drama 3 Q3_K_S GGUF in Model Catalogue → Models  (native Vulkan/CUDA/Metal GGUF; 35B MoE multilingual clone + inline/scoped tags; ~18.93 GiB, 24 GB+ GPU recommended; Built with Fish Audio — Fish Audio Community License v1.0)",
     "cosyvoice-gguf": "Build Lourdle/cosyvoice.cpp at the documented pinned revision with Vulkan enabled; set OMNIVOICE_COSYVOICE_GGUF_DIR and install its GGUF/ONNX model assets from Model Catalogue (native Vulkan/CPU; no automatic runtime download).",
+    "wilga": "pip install wilga  (ONNX, CPU-only, ~25 MB per language; CC BY-NC 4.0)",  # XELTO: Wilga TTS
 }
 
 
@@ -4439,6 +4441,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "audiocpp-drama3":      "docs/engines/audio-cpp.md",
     "cosyvoice-gguf":       "docs/engines/cosyvoice-gguf.md",
     "qwen3-tts":            "docs/engines/mlx-audio.md",
+    "wilga":                "docs/fork/wilga.md",  # XELTO: Wilga TTS
 }
 
 

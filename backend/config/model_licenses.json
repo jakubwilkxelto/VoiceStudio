@@ -3833,6 +3833,64 @@
       "artifacts": [],
       "required_components": [],
       "upstream_access": "unknown"
+    },
+    {
+      "id": "lion-ai/wilga",
+      "license": "CC-BY-NC-4.0",
+      "commercial_use": false,
+      "review_status": "noncommercial",
+      "credit": "Wilga — lion-ai (builds on tiny-voca, Apache-2.0)",
+      "source_url": "https://huggingface.co/lion-ai/wilga",
+      "evidence_url": "https://huggingface.co/lion-ai/wilga/blob/21dc156d4550354d88b2d47da02da6f18b86a87c/README.md",
+      "revision": "21dc156d4550354d88b2d47da02da6f18b86a87c",
+      "engines": [
+        "wilga"
+      ],
+      "configured_at": "backend/engines/wilga/constants.py",
+      "notes": "XELTO fork engine (docs/fork/wilga.md). The model card and the wilga 0.3.0 PyPI package declare CC-BY-NC-4.0 for the weights; English voices derive from Hi-Fi TTS (CC BY 4.0) speakers, Polish voices are synthetic. Non-commercial use only without the authors' permission.",
+      "runtime_revision": "21dc156d4550354d88b2d47da02da6f18b86a87c",
+      "runtime_pin_scope": "external",
+      "runtime_pin_source": "backend/engines/wilga/constants.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "restricted",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "noncommercial",
+          "scope": "Selected weight/component; all required components and intended use must be assessed.",
+          "summary": "Model card and wilga 0.3.0 package metadata declare CC-BY-NC-4.0 for the ONNX weights (pl/model.onnx, en/model.onnx)."
+        },
+        "output_terms": {
+          "status": "not_specifically_granted_in_reviewed_material",
+          "summary": "No express output ownership grant identified; non-commercial weights cannot be described as authorizing commercial generation.",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [
+          {
+            "url": "https://huggingface.co/lion-ai/wilga",
+            "checked_at": "2026-12-10",
+            "method": "read_primary_source"
+          },
+          {
+            "url": "https://pypi.org/project/wilga/0.3.0/",
+            "checked_at": "2026-12-10",
+            "method": "read_primary_source"
+          }
+        ],
+        "open_questions": [
+          "Commercial licence from the authors for company use",
+          "Attribution/NOTICE duties of the bundled tiny-voca and Hi-Fi TTS components"
+        ],
+        "identified_components": [
+          "pl/model.onnx + pl/config.json",
+          "en/model.onnx + en/config.json",
+          "wilga 0.3.0 Python package (phonemizer, CC-BY-NC-4.0)"
+        ]
+      }
     }
   ],
   "dynamic_assets": [

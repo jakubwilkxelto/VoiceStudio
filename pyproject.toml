@@ -141,6 +141,7 @@ dependencies = [
     # false — `cryptography` is not on the install path today).
     "cryptography>=41",
     "pyjwt[crypto]>=2.10",  # XELTO: multi-user sign-in (backend/xelto/oidc.py)
+    "wilga>=0.3,<0.4",  # XELTO: Wilga TTS engine (backend/engines/wilga/)
     "mcp>=1.28.1,<2",
     # Fast model downloads (FDL plan). huggingface_hub arrives transitively via
     # transformers, but we pin it directly so the Xet fast-download path can't

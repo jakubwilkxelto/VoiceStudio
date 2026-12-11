@@ -5,6 +5,9 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Nowy silnik TTS **Wilga** (lion-ai/wilga): polski i angielski, 10 gotowych
+  głosów, CPU, licencja CC BY-NC 4.0 z bramką akceptacji
+  (`backend/engines/wilga/`, `docs/fork/wilga.md`).
 - Tryb multiuser: ukryte VoiceStudio Pro (przycisk w nagłówku, sekcja
   w Ustawienia → Wsparcie, polecenie w palecie) dla wszystkich zalogowanych
   (`xelto/pro-hidden.ts`).
