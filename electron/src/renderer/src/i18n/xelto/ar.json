@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "هذه الخطوة مسودة ولا يمكن تشغيلها بعد. احذفها لتشغيل سير العمل."
+  },
+  "engine": {
+    "weights_label": "تنزيل أوزان النموذج",
+    "weights_bytes": "تم تنزيل {{done}}",
+    "weights_of": "{{done}} من {{total}}",
+    "weights_files": "{{done}} من {{total}} ملفات"
   }
 }

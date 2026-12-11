@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Ten krok to szkic i jeszcze się nie wykona. Usuń go, żeby uruchomić workflow."
+  },
+  "engine": {
+    "weights_label": "Pobieranie wag modelu",
+    "weights_bytes": "Pobrano {{done}}",
+    "weights_of": "{{done}} z {{total}}",
+    "weights_files": "pliki: {{done}} z {{total}}"
   }
 }

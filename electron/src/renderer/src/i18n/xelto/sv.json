@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Det här steget är ett utkast och kan inte köras än. Ta bort det för att köra arbetsflödet."
+  },
+  "engine": {
+    "weights_label": "Nedladdning av modellvikter",
+    "weights_bytes": "{{done}} nedladdat",
+    "weights_of": "{{done}} av {{total}}",
+    "weights_files": "{{done}} av {{total}} filer"
   }
 }

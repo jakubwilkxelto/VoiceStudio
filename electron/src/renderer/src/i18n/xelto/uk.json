@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Цей крок — чернетка і поки не виконується. Видаліть його, щоб запустити процес."
+  },
+  "engine": {
+    "weights_label": "Завантаження ваг моделі",
+    "weights_bytes": "Завантажено {{done}}",
+    "weights_of": "{{done}} з {{total}}",
+    "weights_files": "файлів: {{done}} з {{total}}"
   }
 }

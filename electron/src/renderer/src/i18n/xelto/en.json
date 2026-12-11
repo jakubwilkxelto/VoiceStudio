@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "This step is a draft and can't run yet. Remove it to run the workflow."
+  },
+  "engine": {
+    "weights_label": "Model weights download",
+    "weights_bytes": "{{done}} downloaded",
+    "weights_of": "{{done}} of {{total}}",
+    "weights_files": "{{done}} of {{total}} files"
   }
 }

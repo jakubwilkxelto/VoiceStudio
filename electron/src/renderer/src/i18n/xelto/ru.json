@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Этот шаг — черновик и пока не выполняется. Удалите его, чтобы запустить процесс."
+  },
+  "engine": {
+    "weights_label": "Загрузка весов модели",
+    "weights_bytes": "Загружено {{done}}",
+    "weights_of": "{{done}} из {{total}}",
+    "weights_files": "файлов: {{done}} из {{total}}"
   }
 }

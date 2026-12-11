@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Bước này là bản nháp và chưa chạy được. Hãy xóa nó để chạy quy trình."
+  },
+  "engine": {
+    "weights_label": "Tải trọng số mô hình",
+    "weights_bytes": "Đã tải {{done}}",
+    "weights_of": "{{done}} / {{total}}",
+    "weights_files": "{{done}} / {{total}} tệp"
   }
 }

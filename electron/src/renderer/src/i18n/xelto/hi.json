@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "यह चरण अभी ड्राफ़्ट है और चल नहीं सकता। वर्कफ़्लो चलाने के लिए इसे हटाएँ।"
+  },
+  "engine": {
+    "weights_label": "मॉडल वेट्स डाउनलोड",
+    "weights_bytes": "{{done}} डाउनलोड हुआ",
+    "weights_of": "{{total}} में से {{done}}",
+    "weights_files": "{{total}} में से {{done}} फ़ाइलें"
   }
 }

@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Esta etapa é um rascunho e ainda não pode ser executada. Remova-a para executar o fluxo."
+  },
+  "engine": {
+    "weights_label": "Download dos pesos do modelo",
+    "weights_bytes": "{{done}} baixados",
+    "weights_of": "{{done}} de {{total}}",
+    "weights_files": "{{done}} de {{total}} arquivos"
   }
 }

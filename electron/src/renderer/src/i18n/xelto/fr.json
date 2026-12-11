@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Cette étape est un brouillon et ne peut pas encore s'exécuter. Retirez-la pour lancer le workflow."
+  },
+  "engine": {
+    "weights_label": "Téléchargement des poids du modèle",
+    "weights_bytes": "{{done}} téléchargés",
+    "weights_of": "{{done}} sur {{total}}",
+    "weights_files": "{{done}} fichiers sur {{total}}"
   }
 }

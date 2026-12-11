@@ -63,6 +63,7 @@ from typing import Callable, Iterable, NamedTuple, Optional
 
 from core.config import DATA_DIR, get_engines_dir
 from core.contained_subprocess import OwnedPopen, WindowsJobPopen, spawn_owned
+from xelto.weights_progress import WeightsProgress as _XeltoWeightsProgress  # XELTO: fork D4
 
 logger = logging.getLogger("omnivoice.sidecar_install")
 
@@ -2225,6 +2226,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
             pass  # progress mirroring is advisory — never break the download
 
     listener_id = hf_progress.register_listener(_listener)
+    _xelto_progress = _XeltoWeightsProgress(job, wdir)  # XELTO: fork D4, byte progress from disk
     repo_token = hf_progress.current_repo_id.set(spec.weights_repo_id)
     try:
         # Tracks the repo's default branch on purpose (same policy as every
@@ -2258,6 +2260,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         # (offline, restricted mirror) is not proof either, so the size floor
         # below remains the documented fallback.
         expected = hf_revisions.fetch_revision_files(**kwargs)
+        _xelto_progress.expect(expected)  # XELTO: fork D4
         for attempt in range(2):
             try:
                 snapshot_download(**kwargs)  # nosec B615 — deliberate default-branch policy, see above
@@ -2284,6 +2287,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
                 ) from exc
     finally:
         hf_progress.unregister_listener(listener_id)
+        _xelto_progress.stop()  # XELTO: fork D4
         hf_progress.current_repo_id.reset(repo_token)
 
     missing = _missing_weight_files(wdir, expected) if expected else []

@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Questo passaggio è una bozza e non può ancora essere eseguito. Rimuovilo per eseguire il workflow."
+  },
+  "engine": {
+    "weights_label": "Download dei pesi del modello",
+    "weights_bytes": "{{done}} scaricati",
+    "weights_of": "{{done}} di {{total}}",
+    "weights_files": "{{done}} file su {{total}}"
   }
 }

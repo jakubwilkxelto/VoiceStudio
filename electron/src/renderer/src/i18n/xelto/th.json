@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "ขั้นตอนนี้เป็นฉบับร่างและยังเรียกใช้ไม่ได้ ลบออกเพื่อเรียกใช้เวิร์กโฟลว์"
+  },
+  "engine": {
+    "weights_label": "ดาวน์โหลดน้ำหนักโมเดล",
+    "weights_bytes": "ดาวน์โหลดแล้ว {{done}}",
+    "weights_of": "{{done}} จาก {{total}}",
+    "weights_files": "{{done}} จาก {{total}} ไฟล์"
   }
 }

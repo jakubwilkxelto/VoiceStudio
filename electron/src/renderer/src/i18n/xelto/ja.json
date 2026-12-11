@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "このステップは下書きのため、まだ実行できません。ワークフローを実行するには削除してください。"
+  },
+  "engine": {
+    "weights_label": "モデルの重みのダウンロード",
+    "weights_bytes": "{{done}} ダウンロード済み",
+    "weights_of": "{{done}} / {{total}}",
+    "weights_files": "{{done}} / {{total}} ファイル"
   }
 }

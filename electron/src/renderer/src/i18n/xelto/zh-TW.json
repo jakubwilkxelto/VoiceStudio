@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "此步驟為草稿，暫時無法執行。刪除它即可執行工作流程。"
+  },
+  "engine": {
+    "weights_label": "模型權重下載",
+    "weights_bytes": "已下載 {{done}}",
+    "weights_of": "{{done}} / {{total}}",
+    "weights_files": "{{done}} / {{total}} 個檔案"
   }
 }

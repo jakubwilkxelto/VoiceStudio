@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Este paso es un borrador y aún no se puede ejecutar. Quítalo para ejecutar el flujo."
+  },
+  "engine": {
+    "weights_label": "Descarga de los pesos del modelo",
+    "weights_bytes": "{{done}} descargados",
+    "weights_of": "{{done}} de {{total}}",
+    "weights_files": "{{done}} de {{total}} archivos"
   }
 }

@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Langkah ini masih draf dan belum bisa dijalankan. Hapus untuk menjalankan alur kerja."
+  },
+  "engine": {
+    "weights_label": "Unduhan bobot model",
+    "weights_bytes": "{{done}} terunduh",
+    "weights_of": "{{done}} dari {{total}}",
+    "weights_files": "{{done}} dari {{total}} berkas"
   }
 }

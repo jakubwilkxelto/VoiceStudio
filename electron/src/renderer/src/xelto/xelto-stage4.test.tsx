@@ -6,6 +6,7 @@ import { XELTO_LOCALES, XELTO_NS } from './i18n';
 import type { DubSession } from '@/features/dub/dub-session';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
 import { XeltoTranslationOptions, estimateLlmCalls } from './translation-options';
+import { XeltoEngineInstallProgress, xeltoWeightsLine } from './engine-install-progress';
 import { xeltoGuideCompleted, xeltoGuideHint } from './guide-steps';
 import { XeltoAutoFitHint, XeltoQualityHint, xeltoAutoFitInert, xeltoQualityHintKey } from './quality-hints';
 
@@ -127,5 +128,34 @@ describe('B4: the narration script completes the Text step', () => {
     const t = i18next.t.bind(i18next) as never;
     expect(xeltoGuideHint('text', xt, t)).toContain('“Merge into sentences”');
     expect(xeltoGuideHint('voice', xt, t)).toBeNull();
+  });
+});
+
+describe('D4: weight download progress', () => {
+  const xt = ((key: string, options?: Record<string, unknown>) =>
+    i18next.t(key, { ns: XELTO_NS, ...options })) as never;
+  const progress = {
+    bytes_done: 1.5 * 1024 ** 3,
+    total_bytes: 3 * 1024 ** 3,
+    pct: 0.5,
+    files_done: 2,
+    files_total: 5,
+  };
+
+  it('describes bytes and files, or bytes alone without a total', () => {
+    expect(xeltoWeightsLine(progress, xt)).toBe('1.5 GB of 3.0 GB · 2 of 5 files');
+    expect(
+      xeltoWeightsLine({ bytes_done: 5 * 1024 ** 2, total_bytes: null, pct: null, files_done: null, files_total: null }, xt),
+    ).toBe('5 MB downloaded');
+  });
+
+  it('shows a progress bar only while the install runs', () => {
+    const { rerender } = render(<XeltoEngineInstallProgress running progress={progress} />);
+    expect(screen.getByRole('progressbar', { name: 'Model weights download' })).toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByText('50% · 1.5 GB of 3.0 GB · 2 of 5 files')).toBeInTheDocument();
+    rerender(<XeltoEngineInstallProgress running={false} progress={progress} />);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    rerender(<XeltoEngineInstallProgress running progress={null} />);
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 });

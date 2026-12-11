@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Bu adım bir taslak ve henüz çalıştırılamaz. İş akışını çalıştırmak için kaldırın."
+  },
+  "engine": {
+    "weights_label": "Model ağırlıkları indiriliyor",
+    "weights_bytes": "{{done}} indirildi",
+    "weights_of": "{{done}} / {{total}}",
+    "weights_files": "{{done}} / {{total}} dosya"
   }
 }

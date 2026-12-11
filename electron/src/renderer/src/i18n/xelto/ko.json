@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "이 단계는 초안이라 아직 실행할 수 없습니다. 워크플로를 실행하려면 삭제하세요."
+  },
+  "engine": {
+    "weights_label": "모델 가중치 다운로드",
+    "weights_bytes": "{{done}} 다운로드됨",
+    "weights_of": "{{done}} / {{total}}",
+    "weights_files": "파일 {{done}} / {{total}}"
   }
 }

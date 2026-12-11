@@ -74,5 +74,11 @@
   },
   "workflow_run": {
     "invalid_draft": "Deze stap is een concept en kan nog niet worden uitgevoerd. Verwijder hem om de workflow uit te voeren."
+  },
+  "engine": {
+    "weights_label": "Download van modelgewichten",
+    "weights_bytes": "{{done}} gedownload",
+    "weights_of": "{{done}} van {{total}}",
+    "weights_files": "{{done}} van {{total}} bestanden"
   }
 }
