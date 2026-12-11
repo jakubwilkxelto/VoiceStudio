@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Baris yang tidak muat di slotnya ditulis ulang hingga pas persis (hingga 3 panggilan LLM per baris).",
     "quality_cinematic_hint": "LLM menyempurnakan setiap baris agar terdengar alami (+2 panggilan), lalu menyesuaikannya secara longgar ke slotnya.",
     "quality_cinematic_llm_hint": "Penerjemah LLM sudah menulis secara alami, jadi hanya baris yang jauh dari slotnya yang ditulis ulang (hingga 3 panggilan per baris).",
-    "auto_fit_inert": "Tidak berpengaruh dalam mode waktu ini. Berfungsi dengan {{concise}} dan {{smart}}."
+    "auto_fit_inert": "Tidak berpengaruh dalam mode waktu ini. Berfungsi dengan {{concise}} dan {{smart}}.",
+    "llm_calls": "Sekitar {{base}} panggilan LLM.",
+    "llm_calls_range": "Sekitar {{base}} panggilan LLM, hingga {{max}} jika baris perlu disesuaikan.",
+    "llm_calls_upto": "Hingga {{max}} panggilan LLM jika baris perlu disesuaikan."
   },
   "plan": {
     "beyond_media": "berakhir setelah akhir rekaman ({{end}})",

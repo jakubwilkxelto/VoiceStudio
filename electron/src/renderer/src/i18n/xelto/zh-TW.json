@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "放不進時間段的行會被改寫，直到嚴格放入（每行最多 3 次 LLM 呼叫）。",
     "quality_cinematic_hint": "LLM 潤飾每一行，使表達自然（+2 次呼叫），再寬鬆地配合時間段。",
     "quality_cinematic_llm_hint": "LLM 翻譯本身已很自然，因此只改寫與時間段相差較大的行（每行最多 3 次呼叫）。",
-    "auto_fit_inert": "在此時間模式下無效。適用於{{concise}}和{{smart}}。"
+    "auto_fit_inert": "在此時間模式下無效。適用於{{concise}}和{{smart}}。",
+    "llm_calls": "約 {{base}} 次 LLM 呼叫。",
+    "llm_calls_range": "約 {{base}} 次 LLM 呼叫，需要配合行時最多 {{max}} 次。",
+    "llm_calls_upto": "需要配合行時最多 {{max}} 次 LLM 呼叫。"
   },
   "plan": {
     "beyond_media": "在錄音結束後才結束（{{end}}）",

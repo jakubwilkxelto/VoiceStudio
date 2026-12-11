@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Las líneas que no caben en su intervalo se reescriben hasta que encajan estrictamente (hasta 3 llamadas al LLM por línea).",
     "quality_cinematic_hint": "Un LLM refina cada línea para que suene natural (+2 llamadas) y después la ajusta de forma flexible a su intervalo.",
     "quality_cinematic_llm_hint": "El traductor LLM ya redacta de forma natural, así que solo se reescriben las líneas muy alejadas de su intervalo (hasta 3 llamadas por línea).",
-    "auto_fit_inert": "No tiene efecto con este modo de tiempo. Funciona con {{concise}} y {{smart}}."
+    "auto_fit_inert": "No tiene efecto con este modo de tiempo. Funciona con {{concise}} y {{smart}}.",
+    "llm_calls": "Unas {{base}} llamadas al LLM.",
+    "llm_calls_range": "Unas {{base}} llamadas al LLM, hasta {{max}} si hay que ajustar líneas.",
+    "llm_calls_upto": "Hasta {{max}} llamadas al LLM si hay que ajustar líneas."
   },
   "plan": {
     "beyond_media": "termina después del final de la grabación ({{end}})",

@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Regels die niet in hun tijdvak passen worden herschreven tot ze precies passen (tot 3 LLM-aanroepen per regel).",
     "quality_cinematic_hint": "Een LLM verfijnt elke regel voor natuurlijke formulering (+2 aanroepen) en past hem daarna losjes aan zijn tijdvak aan.",
     "quality_cinematic_llm_hint": "De LLM-vertaler formuleert al natuurlijk, dus alleen regels die ver van hun tijdvak afwijken worden herschreven (tot 3 aanroepen per regel).",
-    "auto_fit_inert": "Geen effect in deze timingmodus. Werkt met {{concise}} en {{smart}}."
+    "auto_fit_inert": "Geen effect in deze timingmodus. Werkt met {{concise}} en {{smart}}.",
+    "llm_calls": "Ongeveer {{base}} LLM-aanroepen.",
+    "llm_calls_range": "Ongeveer {{base}} LLM-aanroepen, tot {{max}} als regels moeten worden aangepast.",
+    "llm_calls_upto": "Tot {{max}} LLM-aanroepen als regels moeten worden aangepast."
   },
   "plan": {
     "beyond_media": "eindigt na het einde van de opname ({{end}})",

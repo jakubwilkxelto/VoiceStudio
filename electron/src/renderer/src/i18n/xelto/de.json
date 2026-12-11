@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Zeilen, die nicht in ihr Zeitfenster passen, werden umgeschrieben, bis sie genau passen (bis zu 3 LLM-Aufrufe pro Zeile).",
     "quality_cinematic_hint": "Ein LLM überarbeitet jede Zeile für natürliche Formulierungen (+2 Aufrufe) und passt sie dann locker an ihr Zeitfenster an.",
     "quality_cinematic_llm_hint": "Der LLM-Übersetzer formuliert bereits natürlich, daher werden nur Zeilen umgeschrieben, die weit vom Zeitfenster abweichen (bis zu 3 Aufrufe pro Zeile).",
-    "auto_fit_inert": "Hat in diesem Timing-Modus keine Wirkung. Funktioniert mit {{concise}} und {{smart}}."
+    "auto_fit_inert": "Hat in diesem Timing-Modus keine Wirkung. Funktioniert mit {{concise}} und {{smart}}.",
+    "llm_calls": "Etwa {{base}} LLM-Aufrufe.",
+    "llm_calls_range": "Etwa {{base}} LLM-Aufrufe, bis zu {{max}}, wenn Zeilen angepasst werden müssen.",
+    "llm_calls_upto": "Bis zu {{max}} LLM-Aufrufe, wenn Zeilen angepasst werden müssen."
   },
   "plan": {
     "beyond_media": "endet nach dem Ende der Aufnahme ({{end}})",

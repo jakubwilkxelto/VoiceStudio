@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Le righe che non rientrano nel loro intervallo vengono riscritte finché non rientrano esattamente (fino a 3 chiamate LLM per riga).",
     "quality_cinematic_hint": "Un LLM rifinisce ogni riga perché suoni naturale (+2 chiamate), poi la adatta in modo flessibile al suo intervallo.",
     "quality_cinematic_llm_hint": "Il traduttore LLM formula già in modo naturale, quindi vengono riscritte solo le righe molto lontane dal loro intervallo (fino a 3 chiamate per riga).",
-    "auto_fit_inert": "Nessun effetto con questa modalità di temporizzazione. Funziona con {{concise}} e {{smart}}."
+    "auto_fit_inert": "Nessun effetto con questa modalità di temporizzazione. Funziona con {{concise}} e {{smart}}.",
+    "llm_calls": "Circa {{base}} chiamate LLM.",
+    "llm_calls_range": "Circa {{base}} chiamate LLM, fino a {{max}} se le righe vanno adattate.",
+    "llm_calls_upto": "Fino a {{max}} chiamate LLM se le righe vanno adattate."
   },
   "plan": {
     "beyond_media": "termina dopo la fine della registrazione ({{end}})",

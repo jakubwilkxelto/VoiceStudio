@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Các dòng không vừa khung thời gian được viết lại cho đến khi khớp chặt (tối đa 3 lần gọi LLM mỗi dòng).",
     "quality_cinematic_hint": "LLM tinh chỉnh từng dòng cho tự nhiên (+2 lần gọi), rồi khớp lỏng với khung thời gian.",
     "quality_cinematic_llm_hint": "Trình dịch LLM vốn đã dịch tự nhiên, nên chỉ những dòng lệch xa khung thời gian mới được viết lại (tối đa 3 lần gọi mỗi dòng).",
-    "auto_fit_inert": "Không có tác dụng ở chế độ thời gian này. Hoạt động với {{concise}} và {{smart}}."
+    "auto_fit_inert": "Không có tác dụng ở chế độ thời gian này. Hoạt động với {{concise}} và {{smart}}.",
+    "llm_calls": "Khoảng {{base}} lần gọi LLM.",
+    "llm_calls_range": "Khoảng {{base}} lần gọi LLM, tối đa {{max}} nếu cần khớp các dòng.",
+    "llm_calls_upto": "Tối đa {{max}} lần gọi LLM nếu cần khớp các dòng."
   },
   "plan": {
     "beyond_media": "kết thúc sau khi bản ghi kết thúc ({{end}})",

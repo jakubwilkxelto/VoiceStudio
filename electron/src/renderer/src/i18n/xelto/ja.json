@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "時間枠に収まらない行を、厳密に収まるまで書き直します（1 行あたり LLM 呼び出し最大 3 回）。",
     "quality_cinematic_hint": "LLM が各行を自然な表現に改善し（+2 回）、時間枠に緩やかに合わせます。",
     "quality_cinematic_llm_hint": "LLM 翻訳はすでに自然な表現なので、時間枠から大きく外れた行だけを書き直します（1 行あたり最大 3 回）。",
-    "auto_fit_inert": "このタイミングモードでは効果がありません。{{concise}} と {{smart}} で機能します。"
+    "auto_fit_inert": "このタイミングモードでは効果がありません。{{concise}} と {{smart}} で機能します。",
+    "llm_calls": "LLM 呼び出しは約 {{base}} 回です。",
+    "llm_calls_range": "LLM 呼び出しは約 {{base}} 回、行の調整が必要な場合は最大 {{max}} 回です。",
+    "llm_calls_upto": "行の調整が必要な場合、LLM 呼び出しは最大 {{max}} 回です。"
   },
   "plan": {
     "beyond_media": "録音の終了後に終わっています（{{end}}）",

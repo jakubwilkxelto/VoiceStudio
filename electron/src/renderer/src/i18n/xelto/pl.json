@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Linie, które nie mieszczą się w czasie, są przepisywane, aż zmieszczą się ściśle (do 3 wywołań LLM na linię).",
     "quality_cinematic_hint": "LLM poprawia każdą linię, żeby brzmiała naturalnie (+2 wywołania), potem luźno dopasowuje ją do czasu.",
     "quality_cinematic_llm_hint": "Tłumacz LLM już tłumaczy naturalnie, więc przepisywane są tylko linie mocno odbiegające od czasu (do 3 wywołań na linię).",
-    "auto_fit_inert": "Bez wpływu w tym trybie czasu. Działa w trybach {{concise}} i {{smart}}."
+    "auto_fit_inert": "Bez wpływu w tym trybie czasu. Działa w trybach {{concise}} i {{smart}}.",
+    "llm_calls": "Około {{base}} wywołań LLM.",
+    "llm_calls_range": "Około {{base}} wywołań LLM, do {{max}}, jeśli linie trzeba dopasować.",
+    "llm_calls_upto": "Do {{max}} wywołań LLM, jeśli linie trzeba dopasować."
   },
   "plan": {
     "beyond_media": "kończy się po końcu nagrania ({{end}})",

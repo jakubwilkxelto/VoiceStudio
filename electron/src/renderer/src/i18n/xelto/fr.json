@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Les lignes qui ne tiennent pas dans leur créneau sont réécrites jusqu'à tenir strictement (jusqu'à 3 appels au LLM par ligne).",
     "quality_cinematic_hint": "Un LLM affine chaque ligne pour une formulation naturelle (+2 appels), puis l'ajuste souplement à son créneau.",
     "quality_cinematic_llm_hint": "Le traducteur LLM formule déjà naturellement, donc seules les lignes très éloignées de leur créneau sont réécrites (jusqu'à 3 appels par ligne).",
-    "auto_fit_inert": "Sans effet avec ce mode de minutage. Fonctionne avec {{concise}} et {{smart}}."
+    "auto_fit_inert": "Sans effet avec ce mode de minutage. Fonctionne avec {{concise}} et {{smart}}.",
+    "llm_calls": "Environ {{base}} appels au LLM.",
+    "llm_calls_range": "Environ {{base}} appels au LLM, jusqu'à {{max}} si des lignes doivent être ajustées.",
+    "llm_calls_upto": "Jusqu'à {{max}} appels au LLM si des lignes doivent être ajustées."
   },
   "plan": {
     "beyond_media": "se termine après la fin de l’enregistrement ({{end}})",

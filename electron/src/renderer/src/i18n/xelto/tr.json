@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Zaman aralığına sığmayan satırlar tam sığana kadar yeniden yazılır (satır başına en fazla 3 LLM çağrısı).",
     "quality_cinematic_hint": "Bir LLM her satırı doğal ifade için iyileştirir (+2 çağrı), ardından zaman aralığına esnek biçimde uydurur.",
     "quality_cinematic_llm_hint": "LLM çevirmeni zaten doğal ifade kullanır, bu yüzden yalnızca zaman aralığından çok sapan satırlar yeniden yazılır (satır başına en fazla 3 çağrı).",
-    "auto_fit_inert": "Bu zamanlama modunda etkisi yok. {{concise}} ve {{smart}} ile çalışır."
+    "auto_fit_inert": "Bu zamanlama modunda etkisi yok. {{concise}} ve {{smart}} ile çalışır.",
+    "llm_calls": "Yaklaşık {{base}} LLM çağrısı.",
+    "llm_calls_range": "Yaklaşık {{base}} LLM çağrısı, satırların uydurulması gerekirse en fazla {{max}}.",
+    "llm_calls_upto": "Satırların uydurulması gerekirse en fazla {{max}} LLM çağrısı."
   },
   "plan": {
     "beyond_media": "kaydın bitişinden sonra bitiyor ({{end}})",

@@ -36,7 +36,10 @@
     "quality_autofit_llm_hint": "Rader som inte ryms i sin tidslucka skrivs om tills de passar exakt (upp till 3 LLM-anrop per rad).",
     "quality_cinematic_hint": "En LLM förfinar varje rad för naturliga formuleringar (+2 anrop) och anpassar den sedan löst till sin tidslucka.",
     "quality_cinematic_llm_hint": "LLM-översättaren formulerar redan naturligt, så bara rader som ligger långt från sin tidslucka skrivs om (upp till 3 anrop per rad).",
-    "auto_fit_inert": "Ingen effekt i det här tidsläget. Fungerar med {{concise}} och {{smart}}."
+    "auto_fit_inert": "Ingen effekt i det här tidsläget. Fungerar med {{concise}} och {{smart}}.",
+    "llm_calls": "Cirka {{base}} LLM-anrop.",
+    "llm_calls_range": "Cirka {{base}} LLM-anrop, upp till {{max}} om rader behöver anpassas.",
+    "llm_calls_upto": "Upp till {{max}} LLM-anrop om rader behöver anpassas."
   },
   "plan": {
     "beyond_media": "slutar efter inspelningens slut ({{end}})",
