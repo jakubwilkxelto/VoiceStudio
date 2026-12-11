@@ -39,7 +39,8 @@
     "auto_fit_inert": "Geen effect in deze timingmodus. Werkt met {{concise}} en {{smart}}.",
     "llm_calls": "Ongeveer {{base}} LLM-aanroepen.",
     "llm_calls_range": "Ongeveer {{base}} LLM-aanroepen, tot {{max}} als regels moeten worden aangepast.",
-    "llm_calls_upto": "Tot {{max}} LLM-aanroepen als regels moeten worden aangepast."
+    "llm_calls_upto": "Tot {{max}} LLM-aanroepen als regels moeten worden aangepast.",
+    "guide_text_hint": "Vertaal of importeer de tekst in de doeltaal en controleer hem. Zet voor vertelling hier ook ‘{{merge}}’ aan."
   },
   "plan": {
     "beyond_media": "eindigt na het einde van de opname ({{end}})",

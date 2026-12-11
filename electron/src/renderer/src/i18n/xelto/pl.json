@@ -39,7 +39,8 @@
     "auto_fit_inert": "Bez wpływu w tym trybie czasu. Działa w trybach {{concise}} i {{smart}}.",
     "llm_calls": "Około {{base}} wywołań LLM.",
     "llm_calls_range": "Około {{base}} wywołań LLM, do {{max}}, jeśli linie trzeba dopasować.",
-    "llm_calls_upto": "Do {{max}} wywołań LLM, jeśli linie trzeba dopasować."
+    "llm_calls_upto": "Do {{max}} wywołań LLM, jeśli linie trzeba dopasować.",
+    "guide_text_hint": "Przetłumacz lub zaimportuj tekst docelowy i sprawdź go. Przy narracji włącz tu też „{{merge}}”."
   },
   "plan": {
     "beyond_media": "kończy się po końcu nagrania ({{end}})",

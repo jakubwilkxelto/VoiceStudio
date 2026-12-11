@@ -39,7 +39,8 @@
     "auto_fit_inert": "Nessun effetto con questa modalità di temporizzazione. Funziona con {{concise}} e {{smart}}.",
     "llm_calls": "Circa {{base}} chiamate LLM.",
     "llm_calls_range": "Circa {{base}} chiamate LLM, fino a {{max}} se le righe vanno adattate.",
-    "llm_calls_upto": "Fino a {{max}} chiamate LLM se le righe vanno adattate."
+    "llm_calls_upto": "Fino a {{max}} chiamate LLM se le righe vanno adattate.",
+    "guide_text_hint": "Traduci o importa il testo nella lingua di destinazione e controllalo. Per la narrazione, attiva qui anche «{{merge}}»."
   },
   "plan": {
     "beyond_media": "termina dopo la fine della registrazione ({{end}})",

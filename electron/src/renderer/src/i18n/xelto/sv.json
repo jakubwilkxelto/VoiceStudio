@@ -39,7 +39,8 @@
     "auto_fit_inert": "Ingen effekt i det här tidsläget. Fungerar med {{concise}} och {{smart}}.",
     "llm_calls": "Cirka {{base}} LLM-anrop.",
     "llm_calls_range": "Cirka {{base}} LLM-anrop, upp till {{max}} om rader behöver anpassas.",
-    "llm_calls_upto": "Upp till {{max}} LLM-anrop om rader behöver anpassas."
+    "llm_calls_upto": "Upp till {{max}} LLM-anrop om rader behöver anpassas.",
+    "guide_text_hint": "Översätt eller importera texten på målspråket och granska den. För berättarröst slår du också på ”{{merge}}” här."
   },
   "plan": {
     "beyond_media": "slutar efter inspelningens slut ({{end}})",

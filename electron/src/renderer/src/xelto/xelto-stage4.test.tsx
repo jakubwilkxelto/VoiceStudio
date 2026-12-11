@@ -6,6 +6,7 @@ import { XELTO_LOCALES, XELTO_NS } from './i18n';
 import type { DubSession } from '@/features/dub/dub-session';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
 import { XeltoTranslationOptions, estimateLlmCalls } from './translation-options';
+import { xeltoGuideCompleted, xeltoGuideHint } from './guide-steps';
 import { XeltoAutoFitHint, XeltoQualityHint, xeltoAutoFitInert, xeltoQualityHintKey } from './quality-hints';
 
 beforeAll(async () => {
@@ -111,5 +112,20 @@ describe('C3: options in the translation panel', () => {
     expect(document.querySelector('[data-slot="xelto-llm-calls"]')).toBeNull();
     rerender(<XeltoTranslationOptions session={session('agent')} provider={llm as TranslationEngine} locked={false} />);
     expect(screen.queryByRole('switch')).toBeNull();
+  });
+});
+
+describe('B4: the narration script completes the Text step', () => {
+  it('moves script readiness from Voice to Text', () => {
+    expect(xeltoGuideCompleted([true, true, true, false, false], false)).toEqual([true, false, true, false, false]);
+    expect(xeltoGuideCompleted([true, true, false, false, false], true)).toEqual([true, true, false, false, false]);
+  });
+
+  it('names the merge switch in the Text hint only', () => {
+    const xt = ((key: string, options?: Record<string, unknown>) =>
+      i18next.t(key, { ns: XELTO_NS, ...options })) as never;
+    const t = i18next.t.bind(i18next) as never;
+    expect(xeltoGuideHint('text', xt, t)).toContain('“Merge into sentences”');
+    expect(xeltoGuideHint('voice', xt, t)).toBeNull();
   });
 });

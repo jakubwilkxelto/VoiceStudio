@@ -39,7 +39,8 @@
     "auto_fit_inert": "Hat in diesem Timing-Modus keine Wirkung. Funktioniert mit {{concise}} und {{smart}}.",
     "llm_calls": "Etwa {{base}} LLM-Aufrufe.",
     "llm_calls_range": "Etwa {{base}} LLM-Aufrufe, bis zu {{max}}, wenn Zeilen angepasst werden müssen.",
-    "llm_calls_upto": "Bis zu {{max}} LLM-Aufrufe, wenn Zeilen angepasst werden müssen."
+    "llm_calls_upto": "Bis zu {{max}} LLM-Aufrufe, wenn Zeilen angepasst werden müssen.",
+    "guide_text_hint": "Übersetze oder importiere den Text in der Zielsprache und prüfe ihn. Für Erzählung schalte hier auch „{{merge}}“ ein."
   },
   "plan": {
     "beyond_media": "endet nach dem Ende der Aufnahme ({{end}})",

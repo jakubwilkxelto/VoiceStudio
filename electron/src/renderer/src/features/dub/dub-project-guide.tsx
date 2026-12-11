@@ -19,6 +19,8 @@ import { segmentGenInputs } from '@shared/utils/segments';
 import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { DubSession } from './dub-session';
 import { dubGenerationKey, dubExportRevision } from './dub-generation-request';
+import { xeltoGuideCompleted, xeltoGuideHint } from '@/xelto/guide-steps'; // XELTO: fork B4
+import { useXt } from '@/xelto/i18n'; // XELTO: fork B4
 
 export type DubGuideStep = 'source' | 'voice' | 'text' | 'audio' | 'export';
 const STEPS: DubGuideStep[] = ['source', 'text', 'voice', 'audio', 'export'];
@@ -89,7 +91,7 @@ export function dubGuideState(
     (!session.narrationWanted || Boolean(session.narration?.enabled)) &&
     (!session.narration?.enabled ||
       compareNarration(session.narration.captions, session.segments).every((row) => row.matches));
-  const completed = [source, text, voice && script, audio, exported];
+  const completed = xeltoGuideCompleted([source, text, voice, audio, exported], script); // XELTO: fork B4, script readiness completes Text
   const allComplete = completed.every(Boolean);
   let next = allComplete ? 4 : completed.findIndex((value) => !value);
   if (session.phase === 'generating') next = 3;
@@ -126,6 +128,7 @@ export function DubProjectGuide({
   audioActionBlocked?: boolean;
 }) {
   const { t } = useTranslation();
+  const xt = useXt(); // XELTO: fork B4
   const state = dubGuideState(session, code, staleIds);
   const done = state.completed.filter(Boolean).length;
   const progress = t('dub.guide_progress', { amount: done });
@@ -153,7 +156,7 @@ export function DubProjectGuide({
           )}
         </span>
         {/* The step's how-to is one hover, focus or tap away. */}
-        {!state.allComplete && <DubInfoTip text={t('dub.guide_' + state.nextStep + '_hint')} />}
+        {!state.allComplete && <DubInfoTip text={xeltoGuideHint(state.nextStep, xt, t) ?? t('dub.guide_' + state.nextStep + '_hint')} />}
         <span
           className="ml-auto tabular-nums text-muted-foreground"
           title={progress}

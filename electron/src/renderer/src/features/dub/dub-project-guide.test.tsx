@@ -106,8 +106,9 @@ it('prepares target text before voice and waits for an explicitly requested scri
   s.segments[0].translations = {en: 'Hello'};
   s.segments[0].profile_id = 'voice';
   s.narrationWanted = true;
-  expect(dubGuideState(s, 'en').nextStep).toBe('voice');
+  expect(dubGuideState(s, 'en').nextStep).toBe('text'); // XELTO: fork B4, the script completes Text
   expect(dubGuideState(s, 'en').scriptReady).toBe(false);
+  expect(dubGuideState(s, 'en').completed.slice(1, 3)).toEqual([false, true]); // XELTO: fork B4
 });
 
 it('does not count target-language captions as text for the media language', () => {

@@ -39,7 +39,8 @@
     "auto_fit_inert": "Tidak berpengaruh dalam mode waktu ini. Berfungsi dengan {{concise}} dan {{smart}}.",
     "llm_calls": "Sekitar {{base}} panggilan LLM.",
     "llm_calls_range": "Sekitar {{base}} panggilan LLM, hingga {{max}} jika baris perlu disesuaikan.",
-    "llm_calls_upto": "Hingga {{max}} panggilan LLM jika baris perlu disesuaikan."
+    "llm_calls_upto": "Hingga {{max}} panggilan LLM jika baris perlu disesuaikan.",
+    "guide_text_hint": "Terjemahkan atau impor teks bahasa target lalu periksa. Untuk narasi, aktifkan juga “{{merge}}” di sini."
   },
   "plan": {
     "beyond_media": "berakhir setelah akhir rekaman ({{end}})",

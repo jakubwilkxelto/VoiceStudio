@@ -39,7 +39,8 @@
     "auto_fit_inert": "このタイミングモードでは効果がありません。{{concise}} と {{smart}} で機能します。",
     "llm_calls": "LLM 呼び出しは約 {{base}} 回です。",
     "llm_calls_range": "LLM 呼び出しは約 {{base}} 回、行の調整が必要な場合は最大 {{max}} 回です。",
-    "llm_calls_upto": "行の調整が必要な場合、LLM 呼び出しは最大 {{max}} 回です。"
+    "llm_calls_upto": "行の調整が必要な場合、LLM 呼び出しは最大 {{max}} 回です。",
+    "guide_text_hint": "ターゲット言語のテキストを翻訳またはインポートして確認します。ナレーションの場合は、ここで「{{merge}}」もオンにします。"
   },
   "plan": {
     "beyond_media": "録音の終了後に終わっています（{{end}}）",

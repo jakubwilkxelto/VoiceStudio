@@ -39,7 +39,8 @@
     "auto_fit_inert": "在此時間模式下無效。適用於{{concise}}和{{smart}}。",
     "llm_calls": "約 {{base}} 次 LLM 呼叫。",
     "llm_calls_range": "約 {{base}} 次 LLM 呼叫，需要配合行時最多 {{max}} 次。",
-    "llm_calls_upto": "需要配合行時最多 {{max}} 次 LLM 呼叫。"
+    "llm_calls_upto": "需要配合行時最多 {{max}} 次 LLM 呼叫。",
+    "guide_text_hint": "翻譯或匯入目標語言文字並檢查。如需旁白，也請在此開啟「{{merge}}」。"
   },
   "plan": {
     "beyond_media": "在錄音結束後才結束（{{end}}）",

@@ -39,7 +39,8 @@
     "auto_fit_inert": "Không có tác dụng ở chế độ thời gian này. Hoạt động với {{concise}} và {{smart}}.",
     "llm_calls": "Khoảng {{base}} lần gọi LLM.",
     "llm_calls_range": "Khoảng {{base}} lần gọi LLM, tối đa {{max}} nếu cần khớp các dòng.",
-    "llm_calls_upto": "Tối đa {{max}} lần gọi LLM nếu cần khớp các dòng."
+    "llm_calls_upto": "Tối đa {{max}} lần gọi LLM nếu cần khớp các dòng.",
+    "guide_text_hint": "Dịch hoặc nhập văn bản ngôn ngữ đích rồi kiểm tra. Với lời dẫn, hãy bật cả “{{merge}}” tại đây."
   },
   "plan": {
     "beyond_media": "kết thúc sau khi bản ghi kết thúc ({{end}})",

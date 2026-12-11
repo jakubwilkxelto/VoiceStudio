@@ -39,7 +39,8 @@
     "auto_fit_inert": "No tiene efecto con este modo de tiempo. Funciona con {{concise}} y {{smart}}.",
     "llm_calls": "Unas {{base}} llamadas al LLM.",
     "llm_calls_range": "Unas {{base}} llamadas al LLM, hasta {{max}} si hay que ajustar líneas.",
-    "llm_calls_upto": "Hasta {{max}} llamadas al LLM si hay que ajustar líneas."
+    "llm_calls_upto": "Hasta {{max}} llamadas al LLM si hay que ajustar líneas.",
+    "guide_text_hint": "Traduce o importa el texto en el idioma de destino y revísalo. Para la narración, activa aquí también «{{merge}}»."
   },
   "plan": {
     "beyond_media": "termina después del final de la grabación ({{end}})",

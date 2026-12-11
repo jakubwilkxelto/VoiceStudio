@@ -39,7 +39,8 @@
     "auto_fit_inert": "No effect with this timing mode. It works with {{concise}} and {{smart}}.",
     "llm_calls": "About {{base}} LLM calls.",
     "llm_calls_range": "About {{base}} LLM calls, up to {{max}} if lines need fitting.",
-    "llm_calls_upto": "Up to {{max}} LLM calls if lines need fitting."
+    "llm_calls_upto": "Up to {{max}} LLM calls if lines need fitting.",
+    "guide_text_hint": "Translate or import the target-language text and review it. For narration, turn on “{{merge}}” here too."
   },
   "plan": {
     "beyond_media": "ends after the end of the recording ({{end}})",
