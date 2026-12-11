@@ -18,6 +18,36 @@
     "conflict": "Alur kerja ini diubah di tab lain. Versi terbaru telah dimuat."
   },
   "dub": {
-    "source_mismatch": "Rekaman berbahasa {{detected}}, tetapi bahasa sumber diatur ke {{target}}, sama dengan trek ini, jadi tidak ada yang diterjemahkan. Atur bahasa sumber, terjemahkan, lalu buat ulang."
+    "source_mismatch": "Rekaman berbahasa {{detected}}, tetapi bahasa sumber diatur ke {{target}}, sama dengan trek ini, jadi tidak ada yang diterjemahkan. Atur bahasa sumber, terjemahkan, lalu buat ulang.",
+    "auto_detected": "Otomatis (terdeteksi: {{language}})",
+    "detection_uncertain": "Bahasa lisan terdeteksi dengan keyakinan rendah. Periksa dan ubah jika salah.",
+    "change_source": "Ubah bahasa lisan",
+    "change_source_title": "Ubah bahasa lisan?",
+    "change_source_body": "Terjemahan yang ada dibuat dari bahasa sebelumnya dan akan dihapus. Terjemahkan lagi setelah perubahan.",
+    "change_source_confirm": "Ubah dan hapus terjemahan"
+  },
+  "plan": {
+    "beyond_media": "berakhir setelah akhir rekaman ({{end}})",
+    "overlap": "tumpang tindih dengan segmen {{cue}}",
+    "invalid_window": "awal dan akhir tidak membentuk rentang yang valid",
+    "too_short": "terlalu pendek untuk diucapkan",
+    "id_collision": "memiliki id yang sama dengan segmen {{cue}}",
+    "other": "masalah waktu",
+    "trim": "Pangkas ke akhir",
+    "more": "dan {{count}} lainnya"
+  },
+  "llm": {
+    "reason_disabled": "aktifkan keterampilan “Terjemahan dubbing”",
+    "reason_no_provider": "tambahkan penyedia LLM",
+    "reason_unconfigured": "selesaikan penyiapan penyedia LLM",
+    "setup_translator": "Penerjemah LLM: {{reason}}. Buka pengaturan LLM",
+    "setup_agent": "Agen memerlukan keterampilan “Terjemahan sinematik” dan “Penyesuaian slot” atau agen lokal. Buka pengaturan LLM"
+  },
+  "nav": {
+    "clone_hint": "Bacakan teks apa pun dengan suara tersimpan atau suara dari rekaman",
+    "design_hint": "Buat suara baru dari ciri-ciri, lalu gunakan di Kloning"
+  },
+  "design": {
+    "use_in_clone": "Gunakan di Kloning"
   }
 }

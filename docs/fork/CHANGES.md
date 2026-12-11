@@ -5,6 +5,18 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Dubbing: wybór języka mówionego przy imporcie z linku; po przygotowaniu
+  widać wykryty język („Auto (wykryto: polski)”), ostrzeżenie o niepewnym
+  wykryciu i można go zmienić (tłumaczenia są wtedy usuwane po potwierdzeniu).
+- Dubbing: blokada planu wymienia segmenty (numer, czas, powód) z „Przejdź”
+  i „Przytnij do końca”.
+- Dubbing: tłumacz LLM mówi, czego brakuje (umiejętność „Tłumaczenie
+  dubbingu”, dostawca LLM) zamiast „Nie zainstalowano”, z linkiem do ustawień;
+  instrukcje stylu tłumaczenia są dostępne dla każdego tłumaczenia LLM.
+- Klonuj i Projektuj: opisy w nawigacji i na stronie głównej, „Użyj w Klonuj”
+  po zapisaniu zaprojektowanego głosu.
+- Panel boczny: ręcznie rozwinięty zostaje rozwinięty na innych stronach i po
+  odświeżeniu (poniżej 900 px zawsze zwinięty).
 - Dubbing: język mówiony wykrywany głosowaniem po wszystkich fragmentach
   (pewność × czas mowy), a nie z pierwszego fragmentu. Intro po angielsku nie
   oznacza już polskiego nagrania jako angielskiego (`xelto/dub_language.py`).

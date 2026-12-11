@@ -1,6 +1,7 @@
 import { ConnectMenu } from '@/components/app-shell/connect-menu';
 import { SupportShortcut } from '@/components/app-shell/support-shortcut';
 import { EditProfile } from './edit-profile';
+import { xeltoCloneUsable } from '@/xelto/use-in-clone'; // XELTO: fork E5
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
 import { useReferenceTranscript } from '@/hooks/use-reference-transcript';
@@ -68,7 +69,7 @@ export function ClonePage() {
     skip: engineTrimsReference(activeTts, reference.durationSeconds),
   });
   const selectedVoice = profiles.data?.find(
-    (profile) => profile.id === selectedId && profile.kind === 'clone' && profile.ref_audio_path,
+    (profile) => profile.id === selectedId && xeltoCloneUsable(profile), // XELTO: fork E5, designed voices too
   );
   const hasVoice = selectedId ? Boolean(selectedVoice) : Boolean(reference.file?.size);
   const [changingVoice, setChangingVoice] = useState(false);

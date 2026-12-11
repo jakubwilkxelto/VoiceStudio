@@ -1,9 +1,12 @@
 // XELTO fork: localized text for dubbing errors the fork adds (fork plan A2).
 import i18next from 'i18next';
-import { XELTO_NS } from './i18n';
+
+// Not imported from './i18n': this module loads with the API client, before
+// (and in tests without) the i18n bootstrap that module hooks into.
+const XELTO_NS = 'xelto';
 
 function xt(key: string, options?: Record<string, unknown>): string {
-  const value: unknown = i18next.t(key, { ns: XELTO_NS, ...options });
+  const value: unknown = typeof i18next.t === 'function' ? i18next.t(key, { ns: XELTO_NS, ...options }) : undefined;
   return typeof value === 'string' && value ? value : key;
 }
 

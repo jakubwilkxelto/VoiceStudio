@@ -18,6 +18,36 @@
     "conflict": "このワークフローは別のタブで変更されました。最新のバージョンを読み込みました。"
   },
   "dub": {
-    "source_mismatch": "録音は{{detected}}ですが、ソース言語がこのトラックと同じ{{target}}に設定されているため、何も翻訳されていません。ソース言語を設定して翻訳し、もう一度生成してください。"
+    "source_mismatch": "録音は{{detected}}ですが、ソース言語がこのトラックと同じ{{target}}に設定されているため、何も翻訳されていません。ソース言語を設定して翻訳し、もう一度生成してください。",
+    "auto_detected": "自動（検出: {{language}}）",
+    "detection_uncertain": "話し言葉の検出の確信度が低いです。確認し、誤っていれば変更してください。",
+    "change_source": "話し言葉を変更",
+    "change_source_title": "話し言葉を変更しますか？",
+    "change_source_body": "既存の翻訳は前の言語から作成されたため削除されます。変更後にもう一度翻訳してください。",
+    "change_source_confirm": "変更して翻訳を削除"
+  },
+  "plan": {
+    "beyond_media": "録音の終了後に終わっています（{{end}}）",
+    "overlap": "セグメント {{cue}} と重なっています",
+    "invalid_window": "開始と終了が有効な範囲になっていません",
+    "too_short": "短すぎて読み上げられません",
+    "id_collision": "セグメント {{cue}} と同じ ID です",
+    "other": "タイミングの問題",
+    "trim": "終わりに合わせて切る",
+    "more": "ほか {{count}} 件"
+  },
+  "llm": {
+    "reason_disabled": "「吹き替え翻訳」スキルを有効にする",
+    "reason_no_provider": "LLM プロバイダーを追加する",
+    "reason_unconfigured": "LLM プロバイダーの設定を完了する",
+    "setup_translator": "LLM 翻訳: {{reason}}。LLM 設定を開く",
+    "setup_agent": "エージェントには「映画的翻訳」と「スロット調整」のスキル、またはローカルエージェントが必要です。LLM 設定を開く"
+  },
+  "nav": {
+    "clone_hint": "保存した声や録音の声で任意のテキストを読み上げます",
+    "design_hint": "特徴から新しい声を作り、クローンで使います"
+  },
+  "design": {
+    "use_in_clone": "クローンで使う"
   }
 }

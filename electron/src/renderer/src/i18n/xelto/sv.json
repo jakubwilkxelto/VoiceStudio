@@ -18,6 +18,36 @@
     "conflict": "Det här arbetsflödet ändrades i en annan flik. Den senaste versionen har lästs in."
   },
   "dub": {
-    "source_mismatch": "Inspelningen är på {{detected}}, men källspråket är inställt på {{target}}, samma som det här spåret, så inget översattes. Ange källspråket, översätt och generera igen."
+    "source_mismatch": "Inspelningen är på {{detected}}, men källspråket är inställt på {{target}}, samma som det här spåret, så inget översattes. Ange källspråket, översätt och generera igen.",
+    "auto_detected": "Auto (identifierat: {{language}})",
+    "detection_uncertain": "Det talade språket identifierades med låg säkerhet. Kontrollera och ändra om det är fel.",
+    "change_source": "Ändra talat språk",
+    "change_source_title": "Ändra talat språk?",
+    "change_source_body": "Befintliga översättningar gjordes från det tidigare språket och tas bort. Översätt igen efter ändringen.",
+    "change_source_confirm": "Ändra och ta bort översättningar"
+  },
+  "plan": {
+    "beyond_media": "slutar efter inspelningens slut ({{end}})",
+    "overlap": "överlappar segment {{cue}}",
+    "invalid_window": "start och slut bildar inget giltigt intervall",
+    "too_short": "för kort för att uttalas",
+    "id_collision": "har samma id som segment {{cue}}",
+    "other": "tidsproblem",
+    "trim": "Korta till slutet",
+    "more": "och {{count}} till"
+  },
+  "llm": {
+    "reason_disabled": "slå på färdigheten ”Dubböversättning”",
+    "reason_no_provider": "lägg till en LLM-leverantör",
+    "reason_unconfigured": "slutför inställningen av LLM-leverantören",
+    "setup_translator": "LLM-översättare: {{reason}}. Öppna LLM-inställningar",
+    "setup_agent": "Agenten behöver färdigheterna ”Filmisk översättning” och ”Platsanpassning” eller en lokal agent. Öppna LLM-inställningar"
+  },
+  "nav": {
+    "clone_hint": "Läs upp valfri text med en sparad röst eller en röst från en inspelning",
+    "design_hint": "Skapa en ny röst från egenskaper och använd den sedan i Klona"
+  },
+  "design": {
+    "use_in_clone": "Använd i Klona"
   }
 }

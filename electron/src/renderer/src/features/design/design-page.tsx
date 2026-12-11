@@ -71,6 +71,7 @@ import { queryKeys } from '@/lib/query';
 import { cn } from '@/lib/utils';
 import { cloneSettingsStore } from '@/lib/store/clone-settings';
 import type { Profile } from '@/lib/api/types';
+import { useXeltoUseInClone } from '@/xelto/use-in-clone'; // XELTO: fork E5
 import { CATEGORIES, PRESETS } from '@shared/utils/constants';
 import { mergeDescribedAttrs } from '@shared/utils/voiceInstruct';
 import { pickDesignSeed } from '@shared/utils/seed';
@@ -141,6 +142,7 @@ export function DesignPage() {
         : mapper.unmatched.length
           ? t('clone.describe_unmatched', { items: mapper.unmatched.join(', ') })
           : t('clone.describe_hint');
+  const useInClone = useXeltoUseInClone(); // XELTO: fork E5
   const save = async () => {
     if (!name.trim() || saving) return;
     setSaving(true);
@@ -159,7 +161,7 @@ export function DesignPage() {
       setDraft((current) => ({ ...current, profileId: created.id }));
       setCloneSetting('language', created.language || 'Auto');
       setName('');
-      toast.success(t('clone.saved_profile'));
+      toast.success(t('clone.saved_profile'), useInClone(created)); // XELTO: fork E5
     } catch (error) {
       setSaveError(describeError(error));
     } finally {

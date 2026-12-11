@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
+import { useXeltoNarrowViewport, xeltoSidebarPatch } from '@/xelto/sidebar-preference'; // XELTO: fork H1
 
 const SECONDARY_ROUTES = new Set([
   '/stories',
@@ -67,9 +68,9 @@ export function useWorkspaceSidebarState() {
   const context = `${pathname}:${compactViewport}`;
   const forceExpanded = layout.expandedLibraryContext === context;
   // Folding on its own needs the preference; closing it by hand does not.
-  const wantsRail = layout.autoCollapseSidebar !== false && (secondaryWorkspace || compactViewport);
+  const narrowViewport = useXeltoNarrowViewport(); // XELTO: fork H1
+  const wantsRail = (layout.autoCollapseSidebar !== false && (secondaryWorkspace || compactViewport)) || narrowViewport; // XELTO: fork H1
   const compact = !layout.libraryOpen || (wantsRail && !forceExpanded);
-  const setOpen = (open: boolean) =>
-    setWorkspace({ libraryOpen: open, expandedLibraryContext: open ? context : null });
+  const setOpen = (open: boolean) => setWorkspace(xeltoSidebarPatch(open, context)); // XELTO: fork H1
   return { compact, compactViewport, forceExpanded, secondaryWorkspace, setOpen };
 }

@@ -18,6 +18,36 @@
     "conflict": "Deze workflow is in een ander tabblad gewijzigd. De nieuwste versie is geladen."
   },
   "dub": {
-    "source_mismatch": "De opname is in het {{detected}}, maar de brontaal staat op {{target}}, dezelfde als dit spoor, dus er is niets vertaald. Stel de brontaal in, vertaal en genereer opnieuw."
+    "source_mismatch": "De opname is in het {{detected}}, maar de brontaal staat op {{target}}, dezelfde als dit spoor, dus er is niets vertaald. Stel de brontaal in, vertaal en genereer opnieuw.",
+    "auto_detected": "Auto (gedetecteerd: {{language}})",
+    "detection_uncertain": "De gesproken taal is met lage zekerheid gedetecteerd. Controleer en wijzig hem als hij fout is.",
+    "change_source": "Gesproken taal wijzigen",
+    "change_source_title": "Gesproken taal wijzigen?",
+    "change_source_body": "Bestaande vertalingen komen uit de vorige taal en worden verwijderd. Vertaal opnieuw na de wijziging.",
+    "change_source_confirm": "Wijzigen en vertalingen verwijderen"
+  },
+  "plan": {
+    "beyond_media": "eindigt na het einde van de opname ({{end}})",
+    "overlap": "overlapt segment {{cue}}",
+    "invalid_window": "begin en einde vormen geen geldig bereik",
+    "too_short": "te kort om uit te spreken",
+    "id_collision": "heeft hetzelfde id als segment {{cue}}",
+    "other": "timingprobleem",
+    "trim": "Inkorten tot het einde",
+    "more": "en nog {{count}}"
+  },
+  "llm": {
+    "reason_disabled": "zet de vaardigheid ‘Dubvertaling’ aan",
+    "reason_no_provider": "voeg een LLM-provider toe",
+    "reason_unconfigured": "rond de instelling van de LLM-provider af",
+    "setup_translator": "LLM-vertaler: {{reason}}. LLM-instellingen openen",
+    "setup_agent": "De agent heeft de vaardigheden ‘Filmische vertaling’ en ‘Slotaanpassing’ of een lokale agent nodig. LLM-instellingen openen"
+  },
+  "nav": {
+    "clone_hint": "Lees elke tekst voor met een opgeslagen stem of een stem uit een opname",
+    "design_hint": "Maak een nieuwe stem uit kenmerken en gebruik hem in Klonen"
+  },
+  "design": {
+    "use_in_clone": "Gebruiken in Klonen"
   }
 }

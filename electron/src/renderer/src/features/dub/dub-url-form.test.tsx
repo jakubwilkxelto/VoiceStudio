@@ -2,7 +2,10 @@ import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library
 import { afterEach, expect, it, vi } from 'vitest';
 import { DubUrlForm, dubLinkDraft, dubLinkMode, useDubLinkProject } from './dub-url-form';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+// XELTO: fork A3 â€” the form now holds a LanguagePicker, which reads i18n and
+// memoizes on `t`, so the mock must return the same objects on every render.
+const i18nMock = vi.hoisted(() => ({ t: (key: string) => key, i18n: { language: 'en', dir: () => 'ltr' } }));
+vi.mock('react-i18next', () => ({ useTranslation: () => i18nMock }));
 
 afterEach(() => {
   cleanup();

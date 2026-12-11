@@ -26,6 +26,8 @@ import subprocess
 import sys
 import threading
 
+from xelto.translation_reason import llm_reason as _xelto_llm_reason  # XELTO: fork C1
+
 logger = logging.getLogger("omnivoice.translation_engines")
 
 _NLLB_REPO_ID = "facebook/nllb-200-distilled-600M"
@@ -291,6 +293,7 @@ def list_engines() -> list[dict]:
                 None if configured else "Translation provider is not configured"
             ),
             "install_command": install_command(e),
+            **_xelto_llm_reason(e, configured),  # XELTO: fork C1
         }
         # LLM engines additionally need a provider/key — surface configured-ness
         # so the UI can distinguish "importable" from "actually ready to call".

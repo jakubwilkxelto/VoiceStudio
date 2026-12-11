@@ -84,7 +84,7 @@ export function DubTranslationPanel({
     (language) => language !== target && !extra.some((item) => item.lang === language),
   );
   const dialects = code && !hasVariantChoices(code) ? dialectOptionsFor(code) : [];
-  const agent = session.quality === 'agent';
+  const agent = session.quality === 'agent' || provider?.id === 'openai'; // XELTO: fork C2, style brief for every LLM translation
   return (
     <DubInspectorSection title={t('dub.target_language')}>
       <div className="space-y-2">

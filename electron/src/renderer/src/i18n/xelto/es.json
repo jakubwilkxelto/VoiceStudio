@@ -18,6 +18,36 @@
     "conflict": "Este flujo de trabajo se modificó en otra pestaña. Se ha cargado la versión más reciente."
   },
   "dub": {
-    "source_mismatch": "La grabación está en {{detected}}, pero el idioma de origen es {{target}}, el mismo que esta pista, así que no se tradujo nada. Define el idioma de origen, traduce y vuelve a generar."
+    "source_mismatch": "La grabación está en {{detected}}, pero el idioma de origen es {{target}}, el mismo que esta pista, así que no se tradujo nada. Define el idioma de origen, traduce y vuelve a generar.",
+    "auto_detected": "Auto (detectado: {{language}})",
+    "detection_uncertain": "El idioma hablado se detectó con poca confianza. Revísalo y cámbialo si es incorrecto.",
+    "change_source": "Cambiar idioma hablado",
+    "change_source_title": "¿Cambiar el idioma hablado?",
+    "change_source_body": "Las traducciones existentes se hicieron desde el idioma anterior y se eliminarán. Vuelve a traducir después del cambio.",
+    "change_source_confirm": "Cambiar y eliminar traducciones"
+  },
+  "plan": {
+    "beyond_media": "termina después del final de la grabación ({{end}})",
+    "overlap": "se superpone con el segmento {{cue}}",
+    "invalid_window": "el inicio y el final no forman un rango válido",
+    "too_short": "demasiado corto para pronunciarlo",
+    "id_collision": "tiene el mismo id que el segmento {{cue}}",
+    "other": "problema de tiempo",
+    "trim": "Recortar al final",
+    "more": "y {{count}} más"
+  },
+  "llm": {
+    "reason_disabled": "activa la habilidad «Traducción de doblaje»",
+    "reason_no_provider": "añade un proveedor LLM",
+    "reason_unconfigured": "termina de configurar el proveedor LLM",
+    "setup_translator": "Traductor LLM: {{reason}}. Abrir ajustes de LLM",
+    "setup_agent": "El agente necesita las habilidades «Traducción cinematográfica» y «Ajuste a huecos» o un agente local. Abrir ajustes de LLM"
+  },
+  "nav": {
+    "clone_hint": "Lee cualquier texto con una voz guardada o una voz de una grabación",
+    "design_hint": "Crea una voz nueva a partir de rasgos y úsala en Clonar"
+  },
+  "design": {
+    "use_in_clone": "Usar en Clonar"
   }
 }

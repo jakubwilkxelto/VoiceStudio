@@ -23,6 +23,7 @@ from services.translator import (
     script_ratio,
 )
 from api.routers.dub_core import _get_job, _save_job
+from xelto.dub_language import remember_source_language as _xelto_remember_source  # XELTO: fork A4
 
 router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
 logger = logging.getLogger("omnivoice.api")
@@ -391,6 +392,7 @@ def _resolve_source_lang(req: TranslateRequest) -> str | None:
     """Choose an explicit, job-derived, or text-inferred source language."""
     requested = getattr(req, "source_lang", None)
     if requested:
+        _xelto_remember_source(getattr(req, "job_id", None), requested, _get_job, _save_job)  # XELTO: fork A4
         return requested
 
     job_id = getattr(req, "job_id", None)

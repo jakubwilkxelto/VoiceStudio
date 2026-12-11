@@ -24,6 +24,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import './workspace-menu.css';
+import { useXeltoNavHint } from '@/xelto/nav-hints'; // XELTO: fork E5
 
 type Destination = readonly [
   to:
@@ -115,10 +116,12 @@ function NavigationLink({
   onCurrentRoute?: () => void;
 }) {
   const { t } = useTranslation();
+  const hint = useXeltoNavHint(to); // XELTO: fork E5
   const link = (
     <Link
       to={to}
       aria-label={compact ? t(label) : undefined}
+      title={compact ? undefined : hint} // XELTO: fork E5
       onClick={() => {
         activate?.();
         onCurrentRoute?.();
@@ -154,6 +157,7 @@ function NavigationLink({
       <TooltipTrigger render={link} />
       <TooltipContent side="right" sideOffset={6} surface="theme" showArrow={false}>
         {t(label)}
+        {hint && <span className="block max-w-56 text-xs opacity-75">{hint}</span>} {/* XELTO: fork E5 */}
       </TooltipContent>
     </Tooltip>
   );

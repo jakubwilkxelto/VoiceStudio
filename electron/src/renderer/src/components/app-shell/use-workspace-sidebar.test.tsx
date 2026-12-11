@@ -8,9 +8,11 @@ vi.mock('@tanstack/react-router', () => ({
 import { setWorkspace } from '@/lib/store/workspace';
 import { useWorkspaceSidebarState } from './use-workspace-sidebar';
 
-function viewport(wide: boolean) {
+// XELTO: fork H1 — a number is the window width, so the 900 px rule can be told apart.
+function viewport(wide: boolean | number) {
+  const width = typeof wide === 'number' ? wide : wide ? 1600 : 1000;
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: !wide,
+    matches: width <= Number(/max-width:\s*(\d+)px/.exec(query)?.[1] ?? Infinity),
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -36,14 +38,28 @@ it('expands an auto-collapsed rail even though the library flag is already open'
   expect(hook.result.current.compact).toBe(true);
 });
 
-it('does not carry a forced expansion to another route', () => {
+// XELTO: fork H1 — a manual expansion is a global preference (upstream: per route).
+it('carries a manual expansion to another route and keeps the preference', () => {
   const hook = state();
   act(() => hook.result.current.setOpen(true));
   expect(hook.result.current.compact).toBe(false);
   route.pathname = '/design';
   hook.rerender();
-  expect(hook.result.current.forceExpanded).toBe(false);
+  expect(hook.result.current.compact).toBe(false);
+  route.pathname = '/projects';
+  hook.rerender();
+  expect(hook.result.current.compact).toBe(false);
+  act(() => hook.result.current.setOpen(false));
+  route.pathname = '/clone';
+  hook.rerender();
   expect(hook.result.current.compact).toBe(true);
+});
+
+it('folds into the rail below 900 px whatever the preference', () => {
+  act(() => setWorkspace({ autoCollapseSidebar: false }));
+  viewport(800);
+  route.pathname = '/integrations';
+  expect(state().result.current.compact).toBe(true);
 });
 
 it.each(['/clone', '/', '/design', '/settings/appearance'])(

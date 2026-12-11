@@ -18,6 +18,36 @@
     "conflict": "Este fluxo de trabalho foi alterado noutro separador. Foi carregada a versão mais recente."
   },
   "dub": {
-    "source_mismatch": "A gravação está em {{detected}}, mas o idioma de origem está definido como {{target}}, o mesmo desta faixa, por isso nada foi traduzido. Defina o idioma de origem, traduza e gere novamente."
+    "source_mismatch": "A gravação está em {{detected}}, mas o idioma de origem está definido como {{target}}, o mesmo desta faixa, por isso nada foi traduzido. Defina o idioma de origem, traduza e gere novamente.",
+    "auto_detected": "Auto (detectado: {{language}})",
+    "detection_uncertain": "O idioma falado foi detectado com pouca confiança. Verifique e altere se estiver errado.",
+    "change_source": "Alterar idioma falado",
+    "change_source_title": "Alterar o idioma falado?",
+    "change_source_body": "As traduções existentes vieram do idioma anterior e serão removidas. Traduza novamente após a alteração.",
+    "change_source_confirm": "Alterar e remover traduções"
+  },
+  "plan": {
+    "beyond_media": "termina depois do fim da gravação ({{end}})",
+    "overlap": "sobrepõe o segmento {{cue}}",
+    "invalid_window": "início e fim não formam um intervalo válido",
+    "too_short": "curto demais para ser falado",
+    "id_collision": "tem o mesmo id que o segmento {{cue}}",
+    "other": "problema de tempo",
+    "trim": "Cortar no fim",
+    "more": "e mais {{count}}"
+  },
+  "llm": {
+    "reason_disabled": "ative a habilidade “Tradução de dublagem”",
+    "reason_no_provider": "adicione um provedor LLM",
+    "reason_unconfigured": "conclua a configuração do provedor LLM",
+    "setup_translator": "Tradutor LLM: {{reason}}. Abrir configurações de LLM",
+    "setup_agent": "O agente precisa das habilidades “Tradução cinematográfica” e “Ajuste a slots” ou de um agente local. Abrir configurações de LLM"
+  },
+  "nav": {
+    "clone_hint": "Leia qualquer texto com uma voz salva ou a voz de uma gravação",
+    "design_hint": "Crie uma nova voz a partir de traços e use-a em Clonar"
+  },
+  "design": {
+    "use_in_clone": "Usar em Clonar"
   }
 }

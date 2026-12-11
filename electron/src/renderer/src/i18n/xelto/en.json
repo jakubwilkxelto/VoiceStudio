@@ -18,6 +18,36 @@
     "conflict": "This workflow was changed in another tab. The latest version has been loaded."
   },
   "dub": {
-    "source_mismatch": "The recording is in {{detected}}, but the source language is set to {{target}}, the same as this track, so nothing was translated. Set the source language, translate, then generate again."
+    "source_mismatch": "The recording is in {{detected}}, but the source language is set to {{target}}, the same as this track, so nothing was translated. Set the source language, translate, then generate again.",
+    "auto_detected": "Auto (detected: {{language}})",
+    "detection_uncertain": "The spoken language was detected with low confidence. Check it and change it if it is wrong.",
+    "change_source": "Change spoken language",
+    "change_source_title": "Change the spoken language?",
+    "change_source_body": "Existing translations were made from the previous language and will be removed. Translate again after the change.",
+    "change_source_confirm": "Change and remove translations"
+  },
+  "plan": {
+    "beyond_media": "ends after the end of the recording ({{end}})",
+    "overlap": "overlaps segment {{cue}}",
+    "invalid_window": "start and end do not form a valid range",
+    "too_short": "too short to be spoken",
+    "id_collision": "has the same id as segment {{cue}}",
+    "other": "timing problem",
+    "trim": "Trim to the end",
+    "more": "and {{count}} more"
+  },
+  "llm": {
+    "reason_disabled": "turn on the “Dub translation” skill",
+    "reason_no_provider": "add an LLM provider",
+    "reason_unconfigured": "finish the LLM provider setup",
+    "setup_translator": "LLM translator: {{reason}}. Open LLM settings",
+    "setup_agent": "Agent needs the “Cinematic translation” and “Slot fitting” skills or a local agent. Open LLM settings"
+  },
+  "nav": {
+    "clone_hint": "Read any text aloud with a saved voice or a voice from a recording",
+    "design_hint": "Create a new voice from traits, then use it in Clone"
+  },
+  "design": {
+    "use_in_clone": "Use in Clone"
   }
 }

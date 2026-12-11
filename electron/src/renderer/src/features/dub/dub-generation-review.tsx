@@ -1,4 +1,5 @@
 import { dubCueIssues } from './dub-issue-state';
+import { XeltoPlanIssues, type XeltoPlanIssue } from '@/xelto/plan-issues'; // XELTO: fork B2
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoaderCircleIcon, RefreshCwIcon, SparklesIcon } from 'lucide-react';
@@ -20,7 +21,7 @@ export interface DubGenerationPlan {
   reuse: number;
   silence: number;
   forced: number;
-  issues?: Array<{ segment_id: string; code: string }>;
+  issues?: XeltoPlanIssue[]; // XELTO: fork B2, every field the server sends
 }
 type TargetPlan = {
   language: string;
@@ -199,7 +200,8 @@ function OpenDubGenerationReview({
       {blocked && (
         <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
           <p>{t('dub.issues_hint')}</p>
-          {onFix && issueId && (
+          <XeltoPlanIssues issues={serverIssues} onFix={onFix} /> {/* XELTO: fork B2 */}
+          {onFix && issueId && !serverIssues.length && (
             <Button size="sm" variant="outline" onClick={() => onFix(issueId)}>
               {t('dub.issue_locate')}
             </Button>
