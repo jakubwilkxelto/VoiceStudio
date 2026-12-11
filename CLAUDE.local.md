@@ -110,3 +110,7 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 | `backend/config/model_licenses.json` (koniec `models`) | rekord `lion-ai/wilga` (JSON, bez komentarza) | silnik Wilga TTS: bramka licencji CC BY-NC |
 | `tests/test_model_license_workflow.py` (`test_production_rows_never_use_synthetic_positive_fixtures`) | `75 + 1` zamiast `75` (liczba rekordów licencji) | silnik Wilga TTS; przy konflikcie: liczba upstreamu `+ 1` |
 | `docs/licensing/model-license-data.json` | plik generowany: rekord + nowy `registry_digest` | silnik Wilga TTS; przy konflikcie regeneruj (`scripts/generate_model_license_data.py`, potem LF) |
+| `electron/src/renderer/src/features/workflows/workflows-page.tsx` (`onNodesChange`) | `&& !change.dragging` w filtrze pozycji | Workflow bez lagów: pozycja do dokumentu dopiero po upuszczeniu (fork G1) |
+| `electron/src/renderer/src/features/workflows/workflows-page.tsx` (`WorkflowsPage`) | import + `<XeltoWorkflowsGate>` wokół `<WorkflowCanvas>` | tryb multiuser: workflowy na serwerze (`xelto/workflow-sync.tsx`, fork G3) |
+| `electron/src/renderer/src/features/workflows/use-workflow-library.ts` (`retryCleanup`) | zapis `localStorage` tylko przy niepustym `cleanup` | Workflow bez lagów (fork G1) |
+| `electron/src/renderer/src/features/workflows/use-workflow-library.ts` (koniec hooka) | 2 importy + `useXeltoDebouncedStorage(...)` zamiast efektu zapisu + `useXeltoWorkflowSync(...)` | Workflow bez lagów (`xelto/debounced-storage.ts`) i workflowy na serwerze (fork G1, G3) |

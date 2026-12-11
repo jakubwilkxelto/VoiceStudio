@@ -4135,6 +4135,7 @@ dependencies = [
     { name = "uvicorn" },
     { name = "websockets" },
     { name = "whisperx" },
+    { name = "wilga" },
     { name = "yt-dlp" },
 ]
 
@@ -4260,6 +4261,7 @@ requires-dist = [
     { name = "webdataset", marker = "extra == 'train'" },
     { name = "websockets" },
     { name = "whisperx", specifier = ">=3.1.0" },
+    { name = "wilga", specifier = ">=0.3,<0.4" },
     { name = "yt-dlp", specifier = ">=2026.7.4" },
     { name = "zhconv", marker = "extra == 'eval'" },
     { name = "zhon", marker = "extra == 'eval'" },
@@ -8094,6 +8096,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/7a/5b/3bb179c1116a326f4cf7ffbdd77c3f8b97073a078f95b812aa9203dda9df/whisperx-3.4.5.tar.gz", hash = "sha256:49f811377f5747e90c5330436005c2f28f37573e9a1ab68081edd203257223e6", size = 16487209, upload-time = "2026-03-25T08:40:21.322Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c1/82/2e9f389ff0444835c8fae1ebd3b4562f8b9e2a4de26e4a40c15d0ea6db82/whisperx-3.4.5-py3-none-any.whl", hash = "sha256:f67abdf116d770f755841d69a4b4d83ebc0ad157433eb5b95e1a80cbc16acb03", size = 16482856, upload-time = "2026-03-25T08:40:18.952Z" },
+]
+
+[[package]]
+name = "wilga"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "huggingface-hub" },
+    { name = "numpy", version = "2.0.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version == '3.12.*' and sys_platform == 'linux') or (python_full_version == '3.12.*' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda') or (sys_platform == 'linux' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda') or (sys_platform == 'win32' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda')" },
+    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version != '3.12.*' and sys_platform == 'linux') or (python_full_version != '3.12.*' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32') or (sys_platform == 'linux' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda') or (sys_platform == 'win32' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda')" },
+    { name = "onnxruntime" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/70/60/8e846e1370a45f7dab8c2a3272dc6d482b41c7816fcc0bae76b9840ed351/wilga-0.3.0.tar.gz", hash = "sha256:e8cd7a63756bc6281adb109ddaf7b926c340f652770283d085d9f17736f98216", size = 12050991, upload-time = "2026-12-04T12:40:30.403Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/11/3b/1c0e9fb4cedd714640bf35dbe643656b363ef0874c4df52cf2b042fc6d09/wilga-0.3.0-py3-none-any.whl", hash = "sha256:a9089f1314130bf4489b8156981b959fea1558babda2b7eabe120f05beae80dd", size = 12052663, upload-time = "2026-12-04T12:40:26.232Z" },
 ]
 
 [[package]]
