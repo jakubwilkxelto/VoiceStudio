@@ -18,6 +18,36 @@
     "conflict": "이 워크플로가 다른 탭에서 변경되었습니다. 최신 버전을 불러왔습니다."
   },
   "dub": {
-    "source_mismatch": "녹음은 {{detected}}이지만 소스 언어가 이 트랙과 같은 {{target}}(으)로 설정되어 있어 번역되지 않았습니다. 소스 언어를 설정하고 번역한 뒤 다시 생성하세요."
+    "source_mismatch": "녹음은 {{detected}}이지만 소스 언어가 이 트랙과 같은 {{target}}(으)로 설정되어 있어 번역되지 않았습니다. 소스 언어를 설정하고 번역한 뒤 다시 생성하세요.",
+    "auto_detected": "자동(감지됨: {{language}})",
+    "detection_uncertain": "음성 언어가 낮은 신뢰도로 감지되었습니다. 확인하고 틀리면 변경하세요.",
+    "change_source": "음성 언어 변경",
+    "change_source_title": "음성 언어를 변경할까요?",
+    "change_source_body": "기존 번역은 이전 언어에서 만들어져 삭제됩니다. 변경 후 다시 번역하세요.",
+    "change_source_confirm": "변경하고 번역 삭제"
+  },
+  "plan": {
+    "beyond_media": "녹음이 끝난 뒤에 끝납니다({{end}})",
+    "overlap": "세그먼트 {{cue}}와 겹칩니다",
+    "invalid_window": "시작과 끝이 올바른 범위가 아닙니다",
+    "too_short": "너무 짧아 말할 수 없습니다",
+    "id_collision": "세그먼트 {{cue}}와 같은 ID입니다",
+    "other": "타이밍 문제",
+    "trim": "끝에 맞춰 자르기",
+    "more": "외 {{count}}개"
+  },
+  "llm": {
+    "reason_disabled": "“더빙 번역” 스킬을 켜세요",
+    "reason_no_provider": "LLM 제공자를 추가하세요",
+    "reason_unconfigured": "LLM 제공자 설정을 완료하세요",
+    "setup_translator": "LLM 번역기: {{reason}}. LLM 설정 열기",
+    "setup_agent": "에이전트에는 “영화식 번역”과 “슬롯 맞춤” 스킬 또는 로컬 에이전트가 필요합니다. LLM 설정 열기"
+  },
+  "nav": {
+    "clone_hint": "저장된 목소리나 녹음의 목소리로 어떤 텍스트든 읽어 줍니다",
+    "design_hint": "특징으로 새 목소리를 만든 뒤 클론에서 사용하세요"
+  },
+  "design": {
+    "use_in_clone": "클론에서 사용"
   }
 }

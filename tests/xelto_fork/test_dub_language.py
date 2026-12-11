@@ -86,3 +86,55 @@ def test_override_equal_to_target_but_transcript_differs():
 ])
 def test_consistent_jobs_pass(job, target):
     check_source_language(job, target)
+
+
+# --- Fork A4: the language the editor translated from reaches the job -------
+
+from xelto.dub_language import remember_source_language  # noqa: E402
+
+
+def _store(job):
+    saved = []
+    return (lambda _id: job), (lambda _id, value: saved.append(dict(value))), saved
+
+
+def test_changed_source_language_is_stored_and_unblocks_generate():
+    job = {"source_lang": "en", "media_language": "pl", "source_lang_warning": {"language": "en"}}
+    get, save, saved = _store(job)
+    assert remember_source_language("j1", "pl", get, save) is True
+    assert (job["source_lang_override"], job["source_lang"]) == ("pl", "pl")
+    assert job["source_lang_warning"] is None
+    assert len(saved) == 1
+    check_source_language(job, "en")  # no longer refused
+
+
+def test_auto_sending_the_detected_language_changes_nothing():
+    job = {"source_lang": "pl", "source_lang_warning": {"language": "pl"}}
+    get, save, saved = _store(job)
+    assert remember_source_language("j1", "pl", get, save) is False
+    assert "source_lang_override" not in job and saved == []
+
+
+@pytest.mark.parametrize("code", ["", "auto", "und"])
+def test_no_language_is_not_stored(code):
+    get, save, saved = _store({"source_lang": "en"})
+    assert remember_source_language("j1", code, get, save) is False
+    assert saved == []
+
+
+def test_missing_job_is_ignored():
+    assert remember_source_language("gone", "pl", lambda _id: None, lambda *_: None) is False
+    assert remember_source_language(None, "pl", lambda _id: {}, lambda *_: None) is False
+
+
+def test_translate_request_hook_updates_the_job(monkeypatch):
+    from api.routers import dub_translate
+    from schemas.requests import TranslateRequest
+
+    job = {"source_lang": "en"}
+    saved = []
+    monkeypatch.setattr(dub_translate, "_get_job", lambda _id: job)
+    monkeypatch.setattr(dub_translate, "_save_job", lambda _id, value: saved.append(_id))
+    req = TranslateRequest(segments=[], target_lang="en", source_lang="pl", job_id="j1")
+    assert dub_translate._resolve_source_lang(req) == "pl"
+    assert job["source_lang_override"] == "pl" and saved == ["j1"]

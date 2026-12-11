@@ -1807,6 +1807,7 @@ async def _reanalyze_speakers(
             # Unknown stays unknown (None): guessing "en" would let the client
             # translate from the wrong language past the missing-source check.
             "source_lang":result.get("source_lang_override") or result.get("source_lang"),
+            "source_lang_warning": result.get("source_lang_warning"),  # XELTO: fork A4
             "full_transcript":result.get("full_transcript") or "",
             "speaker_clones":result.get("cast_sources",{}),"cast_sources":result.get("cast_sources",{}),
         })
@@ -1961,6 +1962,7 @@ async def dub_transcribe_stream(
             yield _sse_event("final", {
                 "segments": job["segments"],
                 "source_lang": job.get("source_lang_override") or job.get("source_lang"),
+                "source_lang_warning": job.get("source_lang_warning"),  # XELTO: fork A4
                 "full_transcript": job.get("full_transcript") or "",
                 "speaker_clones": job.get("cast_sources", {}),
                 "cast_sources": job.get("cast_sources", {}),
@@ -3014,6 +3016,7 @@ async def dub_transcribe_stream(
         yield _sse_event("final", {
             "segments": final_segs,
             "source_lang": job.get("source_lang") or "",
+            "source_lang_warning": job.get("source_lang_warning"),  # XELTO: fork A4
             "full_transcript": job.get("full_transcript") or "",
             # The client only needs labels and durations. Never send host
             # paths or reference transcripts through this public event.

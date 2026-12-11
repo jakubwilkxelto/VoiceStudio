@@ -18,6 +18,36 @@
     "conflict": "Quy trình làm việc này đã được thay đổi ở một thẻ khác. Đã tải phiên bản mới nhất."
   },
   "dub": {
-    "source_mismatch": "Bản ghi bằng tiếng {{detected}}, nhưng ngôn ngữ nguồn được đặt là {{target}}, giống với bản này, nên không có gì được dịch. Hãy đặt ngôn ngữ nguồn, dịch rồi tạo lại."
+    "source_mismatch": "Bản ghi bằng tiếng {{detected}}, nhưng ngôn ngữ nguồn được đặt là {{target}}, giống với bản này, nên không có gì được dịch. Hãy đặt ngôn ngữ nguồn, dịch rồi tạo lại.",
+    "auto_detected": "Tự động (phát hiện: {{language}})",
+    "detection_uncertain": "Ngôn ngữ nói được phát hiện với độ tin cậy thấp. Hãy kiểm tra và đổi nếu sai.",
+    "change_source": "Đổi ngôn ngữ nói",
+    "change_source_title": "Đổi ngôn ngữ nói?",
+    "change_source_body": "Các bản dịch hiện có được dịch từ ngôn ngữ trước và sẽ bị xóa. Hãy dịch lại sau khi đổi.",
+    "change_source_confirm": "Đổi và xóa bản dịch"
+  },
+  "plan": {
+    "beyond_media": "kết thúc sau khi bản ghi kết thúc ({{end}})",
+    "overlap": "chồng lên đoạn {{cue}}",
+    "invalid_window": "điểm đầu và cuối không tạo thành khoảng hợp lệ",
+    "too_short": "quá ngắn để đọc",
+    "id_collision": "có cùng id với đoạn {{cue}}",
+    "other": "lỗi thời gian",
+    "trim": "Cắt đến cuối",
+    "more": "và {{count}} mục khác"
+  },
+  "llm": {
+    "reason_disabled": "bật kỹ năng “Dịch lồng tiếng”",
+    "reason_no_provider": "thêm nhà cung cấp LLM",
+    "reason_unconfigured": "hoàn tất thiết lập nhà cung cấp LLM",
+    "setup_translator": "Trình dịch LLM: {{reason}}. Mở cài đặt LLM",
+    "setup_agent": "Tác tử cần kỹ năng “Dịch kiểu điện ảnh” và “Khớp khung” hoặc một tác tử cục bộ. Mở cài đặt LLM"
+  },
+  "nav": {
+    "clone_hint": "Đọc bất kỳ văn bản nào bằng giọng đã lưu hoặc giọng từ bản ghi",
+    "design_hint": "Tạo giọng mới từ đặc điểm, rồi dùng trong Nhân bản"
+  },
+  "design": {
+    "use_in_clone": "Dùng trong Nhân bản"
   }
 }

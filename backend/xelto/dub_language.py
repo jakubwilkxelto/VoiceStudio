@@ -85,6 +85,31 @@ def record(job: dict, result: tuple[str | None, float, str | None]) -> str | Non
     return language
 
 
+def remember_source_language(job_id, code, get_job, save_job) -> bool:
+    """Store the source language the editor translated from on the job (A4).
+
+    The editor sends its source language with every translation. When the
+    user changed it after preparation (wrong detection), the job must follow,
+    or the generate-time check above would still judge the old language.
+    Saves only on a real change; returns whether it changed.
+    """
+    language = str(code or "").strip()
+    if not job_id or _base(language) in ("", "auto", "und", "unknown", "none"):
+        return False
+    job = get_job(job_id)
+    if not job:
+        return False
+    # Auto keeps sending the detected language: that is no choice, so the job
+    # (and its ASR hint) stays unpinned and its warning stays visible.
+    if _base(job.get("source_lang_override") or job.get("source_lang")) == _base(language):
+        return False
+    job["source_lang_override"] = language
+    job["source_lang"] = language
+    job["source_lang_warning"] = None
+    save_job(job_id, job)
+    return True
+
+
 def check_source_language(job: dict, lang_code: str) -> None:
     """Refuse a "translated" track whose speech is still the source language (A2).
 

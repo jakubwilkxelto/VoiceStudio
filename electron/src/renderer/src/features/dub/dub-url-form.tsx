@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { isDubUrl } from './dub-session';
+import { XeltoLinkSourceLanguage } from '@/xelto/dub-link-language'; // XELTO: fork A3
 
 interface LinkDraft {
   key: string | null;
@@ -161,6 +162,7 @@ export function DubUrlForm({
           )}
         </details>
       )}
+      {url && <XeltoLinkSourceLanguage disabled={disabled} />} {/* XELTO: fork A3 */}
       {url && (
         <Button
           type="submit"

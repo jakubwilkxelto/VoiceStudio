@@ -18,6 +18,36 @@
     "conflict": "Ce workflow a été modifié dans un autre onglet. La version la plus récente a été chargée."
   },
   "dub": {
-    "source_mismatch": "L’enregistrement est en {{detected}}, mais la langue source est {{target}}, la même que cette piste : rien n’a été traduit. Définissez la langue source, traduisez, puis générez à nouveau."
+    "source_mismatch": "L’enregistrement est en {{detected}}, mais la langue source est {{target}}, la même que cette piste : rien n’a été traduit. Définissez la langue source, traduisez, puis générez à nouveau.",
+    "auto_detected": "Auto (détecté : {{language}})",
+    "detection_uncertain": "La langue parlée a été détectée avec une faible confiance. Vérifiez-la et changez-la si elle est fausse.",
+    "change_source": "Changer la langue parlée",
+    "change_source_title": "Changer la langue parlée ?",
+    "change_source_body": "Les traductions existantes viennent de l’ancienne langue et seront supprimées. Traduisez à nouveau après le changement.",
+    "change_source_confirm": "Changer et supprimer les traductions"
+  },
+  "plan": {
+    "beyond_media": "se termine après la fin de l’enregistrement ({{end}})",
+    "overlap": "chevauche le segment {{cue}}",
+    "invalid_window": "le début et la fin ne forment pas une plage valide",
+    "too_short": "trop court pour être prononcé",
+    "id_collision": "a le même identifiant que le segment {{cue}}",
+    "other": "problème de timing",
+    "trim": "Couper à la fin",
+    "more": "et {{count}} de plus"
+  },
+  "llm": {
+    "reason_disabled": "activez la compétence « Traduction de doublage »",
+    "reason_no_provider": "ajoutez un fournisseur LLM",
+    "reason_unconfigured": "terminez la configuration du fournisseur LLM",
+    "setup_translator": "Traducteur LLM : {{reason}}. Ouvrir les réglages LLM",
+    "setup_agent": "L’agent a besoin des compétences « Traduction cinématographique » et « Ajustement aux créneaux » ou d’un agent local. Ouvrir les réglages LLM"
+  },
+  "nav": {
+    "clone_hint": "Lire n’importe quel texte avec une voix enregistrée ou la voix d’un enregistrement",
+    "design_hint": "Créer une nouvelle voix à partir de traits, puis l’utiliser dans Cloner"
+  },
+  "design": {
+    "use_in_clone": "Utiliser dans Cloner"
   }
 }

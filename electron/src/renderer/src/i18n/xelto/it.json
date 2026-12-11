@@ -18,6 +18,36 @@
     "conflict": "Questo workflow è stato modificato in un’altra scheda. È stata caricata la versione più recente."
   },
   "dub": {
-    "source_mismatch": "La registrazione è in {{detected}}, ma la lingua di origine è impostata su {{target}}, la stessa di questa traccia, quindi non è stato tradotto nulla. Imposta la lingua di origine, traduci e genera di nuovo."
+    "source_mismatch": "La registrazione è in {{detected}}, ma la lingua di origine è impostata su {{target}}, la stessa di questa traccia, quindi non è stato tradotto nulla. Imposta la lingua di origine, traduci e genera di nuovo.",
+    "auto_detected": "Auto (rilevato: {{language}})",
+    "detection_uncertain": "La lingua parlata è stata rilevata con poca sicurezza. Controllala e cambiala se è errata.",
+    "change_source": "Cambia lingua parlata",
+    "change_source_title": "Cambiare la lingua parlata?",
+    "change_source_body": "Le traduzioni esistenti derivano dalla lingua precedente e verranno rimosse. Traduci di nuovo dopo la modifica.",
+    "change_source_confirm": "Cambia e rimuovi traduzioni"
+  },
+  "plan": {
+    "beyond_media": "termina dopo la fine della registrazione ({{end}})",
+    "overlap": "si sovrappone al segmento {{cue}}",
+    "invalid_window": "inizio e fine non formano un intervallo valido",
+    "too_short": "troppo breve per essere pronunciato",
+    "id_collision": "ha lo stesso id del segmento {{cue}}",
+    "other": "problema di tempo",
+    "trim": "Taglia alla fine",
+    "more": "e altri {{count}}"
+  },
+  "llm": {
+    "reason_disabled": "attiva l’abilità «Traduzione doppiaggio»",
+    "reason_no_provider": "aggiungi un provider LLM",
+    "reason_unconfigured": "completa la configurazione del provider LLM",
+    "setup_translator": "Traduttore LLM: {{reason}}. Apri impostazioni LLM",
+    "setup_agent": "L’agente richiede le abilità «Traduzione cinematografica» e «Adattamento agli slot» o un agente locale. Apri impostazioni LLM"
+  },
+  "nav": {
+    "clone_hint": "Leggi qualsiasi testo con una voce salvata o la voce di una registrazione",
+    "design_hint": "Crea una nuova voce dai tratti, poi usala in Clona"
+  },
+  "design": {
+    "use_in_clone": "Usa in Clona"
   }
 }

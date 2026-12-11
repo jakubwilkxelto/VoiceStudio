@@ -1,13 +1,13 @@
 # Plan: poprawki UI i backendu (dubbing, głos, multiuser, Workflow)
 
-Status: **propozycja; wdrożone etap 1 (A1, A2, B1, D1, G1), F2, G3** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
+Status: **propozycja; wdrożone etapy 1–2 (A1–A4, B1, B2, C1, C2, D1, E5, F2, G1, G3, H1)** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
 | Stan | Punkty |
 |---|---|
-| Wdrożone | A1, A2, B1, D1, F2, G1, G3 |
-| Otwarte | A3, A4, B2–B4, C1–C4, D2–D4, E1–E5, F1, G2, G4, H1 |
+| Wdrożone | A1–A4, B1, B2, C1, C2, D1, E5, F2, G1, G3, H1 |
+| Otwarte | B3, B4, C3, C4, D2–D4, E1–E4, F1, G2, G4 |
 
 Gałąź robocza: `fix/app-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
 `CLAUDE.local.md`: nowa logika w nowych plikach, w plikach upstreamu tylko
@@ -52,6 +52,8 @@ ale transkrypcja jest w innym języku, generowanie zatrzymuje się z komunikatem
 
 ### A3 (P2). Brak wyboru języka przy imporcie z linku
 
+**Wdrożone:** `xelto/dub-link-language.tsx` w `dub-url-form.tsx` (pod „Advanced”, nad Ingest); backend już przyjmował `source_lang`.
+
 **Objaw:** `/dub` → link → „Ingest” od razu pobiera i transkrybuje. Wybór
 języka mówionego jest tylko w kreatorze pliku (`dub-source-options.tsx`).
 
@@ -59,6 +61,8 @@ języka mówionego jest tylko w kreatorze pliku (`dub-source-options.tsx`).
 mówiony” (domyślnie Auto) wysyłany jako `source_lang_override`.
 
 ### A4 (P2). Język źródłowy nie do zmiany po przygotowaniu
+
+**Wdrożone:** „Auto (wykryto: …)”, ostrzeżenie o niskiej pewności (`source_lang_warning` w zdarzeniu `final`) i „Zmień język mówiony” z potwierdzeniem usunięcia tłumaczeń (`xelto/dub-source-language.tsx`). Bez nowego endpointu: `/dub/translate` zapisuje zmieniony `source_lang` w jobie (`remember_source_language`), więc A2 ocenia nowy język.
 
 **Objaw:** `DubSourceFacts` pokazuje „Auto” na sztywno.
 
@@ -93,6 +97,8 @@ koniec = długość mediów.
 
 ### B2 (P2). Blokada planu bez wskazania segmentu
 
+**Wdrożone:** `xelto/plan-issues.tsx` w `dub-generation-review.tsx`: numer, czas, powód, „Przejdź” i „Przytnij do końca” dla przekroczenia nagrania.
+
 **Zmiana:** baner blokady (`dub-generation-review.tsx` / `dub-issues.tsx`)
 wymienia segmenty: numer, czas, powód („kończy się po końcu nagrania”,
 „nachodzi na #12”) z przyciskiem „Przejdź” i, gdzie się da, „Napraw”.
@@ -118,6 +124,8 @@ Przenieść etykietę albo dodać podpowiedź kroku w `dub-project-guide.tsx`.
 
 ### C1 (P2). LLM „Nie zainstalowano”, choć Gemini jest gotowe
 
+**Wdrożone:** `xelto_reason` w liście silników (`backend/xelto/translation_reason.py`), opis w menu i wiersz „Otwórz ustawienia LLM” (`xelto/llm-setup.tsx`).
+
 **Objaw:** w menu tłumacza „LLM (zgodny z OpenAI)” był szary z etykietą
 „Not installed”. W rzeczywistości wyłączona była umiejętność LLM
 `dub_translation`.
@@ -127,6 +135,8 @@ dubbingu”” z linkiem do Ustawienia → LLM Umiejętności
 (`dub-translate-button.tsx`, `translation_engines.py` zwraca powód).
 
 ### C2 (P2). Pole „Instrukcje stylu tłumaczenia” widoczne tylko w trybie Agent
+
+**Wdrożone:** pole widoczne przy tłumaczu LLM (`dub-translation-panel.tsx`); szary Agent ma w menu podpowiedź o umiejętnościach z linkiem.
 
 **Objaw:** pole (`dub-translation-panel.tsx`) pokazuje się tylko przy
 `quality === 'agent'`, a Agent jest szary, dopóki nie włączy się umiejętności
@@ -226,6 +236,8 @@ skąd wziąć głos.
 silnika, który je ma), zapis głosu mówcy z dubbingu.
 
 ### E5 (P2). Nie wiadomo, gdzie „po prostu przeczytać tekst” i kiedy Klonuj, a kiedy Projektuj
+
+**Wdrożone:** opisy w nawigacji (tooltip/`title`) i na Launchpadzie (`xelto/nav-hints.ts`), „Użyj w Klonuj” w toaście po zapisie w Projektuj; Klonuj przyjmuje profile design (`xelto/use-in-clone.ts`). Bez osobnego wpisu „Mowa z tekstu”.
 
 **Objaw:** w nawigacji nie ma zakładki „Mowa z tekstu” (TTS gotowym
 głosem). Generowanie tekstu jest w Klonuj i w Projektuj, a nazwy sugerują
@@ -428,6 +440,8 @@ innych danych), z jednorazowym przeniesieniem z `localStorage`.
 ## H. Nawigacja
 
 ### H1 (P2). Panel boczny zwija się sam przy każdym wejściu
+
+**Wdrożone:** ręczne rozwinięcie = „Nie zwijaj paska bocznego”, odczyt `expandedLibraryContext` po odświeżeniu, okno < 900 px zawsze szyna (`xelto/sidebar-preference.ts`).
 
 **Objaw:** użytkownik rozwija panel boczny menu, a po przejściu na inną
 stronę albo odświeżeniu znowu jest zwinięty do paska ikon.

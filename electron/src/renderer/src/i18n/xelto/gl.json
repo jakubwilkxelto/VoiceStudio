@@ -18,6 +18,36 @@
     "conflict": "Este fluxo de traballo modificouse noutra lapela. Cargouse a versión máis recente."
   },
   "dub": {
-    "source_mismatch": "A gravación está en {{detected}}, pero a lingua de orixe é {{target}}, a mesma ca esta pista, así que non se traduciu nada. Define a lingua de orixe, traduce e xera de novo."
+    "source_mismatch": "A gravación está en {{detected}}, pero a lingua de orixe é {{target}}, a mesma ca esta pista, así que non se traduciu nada. Define a lingua de orixe, traduce e xera de novo.",
+    "auto_detected": "Auto (detectado: {{language}})",
+    "detection_uncertain": "A lingua falada detectouse con pouca confianza. Revísaa e cámbiaa se é incorrecta.",
+    "change_source": "Cambiar lingua falada",
+    "change_source_title": "Cambiar a lingua falada?",
+    "change_source_body": "As traducións existentes fixéronse desde a lingua anterior e eliminaranse. Traduce de novo despois do cambio.",
+    "change_source_confirm": "Cambiar e eliminar traducións"
+  },
+  "plan": {
+    "beyond_media": "remata despois do final da gravación ({{end}})",
+    "overlap": "solápase co segmento {{cue}}",
+    "invalid_window": "o inicio e o final non forman un intervalo válido",
+    "too_short": "demasiado curto para pronunciarse",
+    "id_collision": "ten o mesmo id que o segmento {{cue}}",
+    "other": "problema de tempo",
+    "trim": "Recortar ao final",
+    "more": "e {{count}} máis"
+  },
+  "llm": {
+    "reason_disabled": "activa a habilidade «Tradución de dobraxe»",
+    "reason_no_provider": "engade un provedor LLM",
+    "reason_unconfigured": "remata a configuración do provedor LLM",
+    "setup_translator": "Tradutor LLM: {{reason}}. Abrir axustes de LLM",
+    "setup_agent": "O axente precisa das habilidades «Tradución cinematográfica» e «Axuste a ocos» ou dun axente local. Abrir axustes de LLM"
+  },
+  "nav": {
+    "clone_hint": "Le calquera texto cunha voz gardada ou a voz dunha gravación",
+    "design_hint": "Crea unha voz nova a partir de trazos e úsaa en Clonar"
+  },
+  "design": {
+    "use_in_clone": "Usar en Clonar"
   }
 }

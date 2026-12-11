@@ -18,6 +18,36 @@
     "conflict": "Bu iş akışı başka bir sekmede değiştirildi. En son sürüm yüklendi."
   },
   "dub": {
-    "source_mismatch": "Kayıt {{detected}} dilinde, ancak kaynak dil bu parçayla aynı olan {{target}} olarak ayarlı, bu yüzden hiçbir şey çevrilmedi. Kaynak dili ayarlayın, çevirin ve yeniden oluşturun."
+    "source_mismatch": "Kayıt {{detected}} dilinde, ancak kaynak dil bu parçayla aynı olan {{target}} olarak ayarlı, bu yüzden hiçbir şey çevrilmedi. Kaynak dili ayarlayın, çevirin ve yeniden oluşturun.",
+    "auto_detected": "Otomatik (algılanan: {{language}})",
+    "detection_uncertain": "Konuşma dili düşük güvenle algılandı. Kontrol edin ve yanlışsa değiştirin.",
+    "change_source": "Konuşma dilini değiştir",
+    "change_source_title": "Konuşma dili değiştirilsin mi?",
+    "change_source_body": "Mevcut çeviriler önceki dilden yapıldı ve silinecek. Değişiklikten sonra yeniden çevirin.",
+    "change_source_confirm": "Değiştir ve çevirileri sil"
+  },
+  "plan": {
+    "beyond_media": "kaydın bitişinden sonra bitiyor ({{end}})",
+    "overlap": "{{cue}}. segmentle çakışıyor",
+    "invalid_window": "başlangıç ve bitiş geçerli bir aralık oluşturmuyor",
+    "too_short": "seslendirilemeyecek kadar kısa",
+    "id_collision": "{{cue}}. segmentle aynı kimliğe sahip",
+    "other": "zamanlama sorunu",
+    "trim": "Sona kırp",
+    "more": "ve {{count}} tane daha"
+  },
+  "llm": {
+    "reason_disabled": "“Dublaj çevirisi” becerisini açın",
+    "reason_no_provider": "bir LLM sağlayıcısı ekleyin",
+    "reason_unconfigured": "LLM sağlayıcısı kurulumunu tamamlayın",
+    "setup_translator": "LLM çevirmeni: {{reason}}. LLM ayarlarını aç",
+    "setup_agent": "Ajan, “Sinematik çeviri” ve “Slot uydurma” becerilerine ya da yerel bir ajana ihtiyaç duyar. LLM ayarlarını aç"
+  },
+  "nav": {
+    "clone_hint": "Herhangi bir metni kayıtlı bir sesle veya bir kayıttaki sesle okuyun",
+    "design_hint": "Özelliklerden yeni bir ses oluşturun, ardından Klonla’da kullanın"
+  },
+  "design": {
+    "use_in_clone": "Klonla’da kullan"
   }
 }

@@ -27,6 +27,7 @@ function read(): Layout {
       homeLibraryOpen: value?.homeLibraryOpen === true,
       libraryTab: value?.libraryTab === 'takes' ? 'takes' : 'voices',
       autoCollapseSidebar: value?.autoCollapseSidebar !== false,
+      expandedLibraryContext: typeof value?.expandedLibraryContext === 'string' ? value.expandedLibraryContext : null, // XELTO: fork H1
     };
   } catch {
     return defaults;

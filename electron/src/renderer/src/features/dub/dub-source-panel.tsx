@@ -22,6 +22,8 @@ import {
   type DubInputOptions,
 } from './dub-input-selection';
 import { DubSourceFacts } from './dub-source-facts';
+import { XeltoSourceLanguageChange, xeltoSpokenLabel } from '@/xelto/dub-source-language'; // XELTO: fork A4
+import { useXt } from '@/xelto/i18n'; // XELTO: fork A4
 import { DubSourceRow } from './dub-source-row';
 import { DubUrlForm, dubLinkMode, useDubLinkProject } from './dub-url-form';
 
@@ -59,6 +61,7 @@ export function DubSourcePanel({
   onRemove,
 }: DubSourcePanelProps) {
   const { t } = useTranslation();
+  const xt = useXt(); // XELTO: fork A4
   const paneTitle = usePaneTitle();
   const subtitles = useRef<HTMLInputElement>(null);
   const selected = useStore(dubInputSelection, (state) => state);
@@ -437,10 +440,11 @@ export function DubSourcePanel({
             </div>
           )}
           <DubSourceFacts
-            spoken={sourceName}
+            spoken={xeltoSpokenLabel(session, sourceName, xt)} // XELTO: fork A4
             subtitles={importedName || t('dub.num_speakers_auto')}
             keepsBackground={session.separateBackground !== false && !session.subtitleOnly}
           />
+          <XeltoSourceLanguageChange session={session} locked={locked} /> {/* XELTO: fork A4 */}
           {session.subtitleImport && (
             <p role="status" className="break-words text-xs text-emerald-600 dark:text-emerald-400">
               ✓{' '}

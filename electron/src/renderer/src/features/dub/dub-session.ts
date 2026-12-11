@@ -6,6 +6,7 @@ import {
 } from './dub-narration';
 import { dubErrorRevision } from './dub-issue-state';
 import { clampDubBlocksToMedia } from '@/xelto/dub-media-clamp'; // XELTO: fork B1
+import { noteXeltoSourceWarning } from '@/xelto/source-warning'; // XELTO: fork A4
 import {
   dubGenerationRequest,
   dubGenerationKey,
@@ -1757,6 +1758,7 @@ async function readTranscript(
           segments: applySpeakerCloneDefaults(segments, clones),
           sourceLang: String(event.source_lang || ''),
         });
+        noteXeltoSourceWarning(dubSession.state.jobId, event.source_lang_warning); // XELTO: fork A4
       }
       return taskEvent(event, 'done');
     },

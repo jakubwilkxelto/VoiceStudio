@@ -18,6 +18,36 @@
     "conflict": "此工作流已在另一个标签页中更改。已加载最新版本。"
   },
   "dub": {
-    "source_mismatch": "录音语言为{{detected}}，但源语言设置为与此音轨相同的{{target}}，因此没有进行翻译。请设置源语言并翻译后重新生成。"
+    "source_mismatch": "录音语言为{{detected}}，但源语言设置为与此音轨相同的{{target}}，因此没有进行翻译。请设置源语言并翻译后重新生成。",
+    "auto_detected": "自动（检测到：{{language}}）",
+    "detection_uncertain": "口语语言的检测置信度较低。请检查，若有误请更改。",
+    "change_source": "更改口语语言",
+    "change_source_title": "更改口语语言？",
+    "change_source_body": "现有译文由之前的语言翻译而来，将被删除。更改后请重新翻译。",
+    "change_source_confirm": "更改并删除译文"
+  },
+  "plan": {
+    "beyond_media": "在录音结束后才结束（{{end}}）",
+    "overlap": "与片段 {{cue}} 重叠",
+    "invalid_window": "开始和结束不构成有效范围",
+    "too_short": "太短，无法朗读",
+    "id_collision": "与片段 {{cue}} 的 ID 相同",
+    "other": "时间问题",
+    "trim": "裁剪到结尾",
+    "more": "还有 {{count}} 个"
+  },
+  "llm": {
+    "reason_disabled": "开启“配音翻译”技能",
+    "reason_no_provider": "添加 LLM 提供商",
+    "reason_unconfigured": "完成 LLM 提供商设置",
+    "setup_translator": "LLM 翻译器：{{reason}}。打开 LLM 设置",
+    "setup_agent": "智能体需要“电影化翻译”和“时长适配”技能或本地智能体。打开 LLM 设置"
+  },
+  "nav": {
+    "clone_hint": "用已保存的声音或录音中的声音朗读任意文本",
+    "design_hint": "根据特征创建新声音，然后在克隆中使用"
+  },
+  "design": {
+    "use_in_clone": "在克隆中使用"
   }
 }

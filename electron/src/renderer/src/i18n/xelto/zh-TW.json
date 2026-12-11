@@ -18,6 +18,36 @@
     "conflict": "此工作流程已在另一個分頁中變更。已載入最新版本。"
   },
   "dub": {
-    "source_mismatch": "錄音語言為{{detected}}，但來源語言設定為與此音軌相同的{{target}}，因此沒有進行翻譯。請設定來源語言並翻譯後重新產生。"
+    "source_mismatch": "錄音語言為{{detected}}，但來源語言設定為與此音軌相同的{{target}}，因此沒有進行翻譯。請設定來源語言並翻譯後重新產生。",
+    "auto_detected": "自動（偵測到：{{language}}）",
+    "detection_uncertain": "口說語言的偵測可信度較低。請檢查，若有誤請更改。",
+    "change_source": "更改口說語言",
+    "change_source_title": "更改口說語言？",
+    "change_source_body": "現有譯文由先前的語言翻譯而來，將被刪除。更改後請重新翻譯。",
+    "change_source_confirm": "更改並刪除譯文"
+  },
+  "plan": {
+    "beyond_media": "在錄音結束後才結束（{{end}}）",
+    "overlap": "與片段 {{cue}} 重疊",
+    "invalid_window": "開始與結束不構成有效範圍",
+    "too_short": "太短，無法朗讀",
+    "id_collision": "與片段 {{cue}} 的 ID 相同",
+    "other": "時間問題",
+    "trim": "裁剪到結尾",
+    "more": "還有 {{count}} 個"
+  },
+  "llm": {
+    "reason_disabled": "開啟「配音翻譯」技能",
+    "reason_no_provider": "新增 LLM 供應商",
+    "reason_unconfigured": "完成 LLM 供應商設定",
+    "setup_translator": "LLM 翻譯器：{{reason}}。開啟 LLM 設定",
+    "setup_agent": "代理需要「電影化翻譯」與「時長適配」技能或本機代理。開啟 LLM 設定"
+  },
+  "nav": {
+    "clone_hint": "用已儲存的聲音或錄音中的聲音朗讀任意文字",
+    "design_hint": "依特徵建立新聲音，再到複製中使用"
+  },
+  "design": {
+    "use_in_clone": "在複製中使用"
   }
 }

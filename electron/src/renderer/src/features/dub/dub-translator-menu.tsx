@@ -18,6 +18,8 @@ import type { RepairAgentInfo } from '../../../../preload/index.d';
 import { setDubQuality, setDubTranslationOptions, type DubSession } from './dub-session';
 import { translationToggleRows } from './dub-translation-toggles';
 import { splitEngineName } from './dub-translation-panel';
+import { XeltoLlmSetupItem, xeltoEngineDetail } from '@/xelto/llm-setup'; // XELTO: fork C1/C2
+import { useXt } from '@/xelto/i18n'; // XELTO: fork C1
 import {
   AGENT_ACCURACY,
   TIER_BAR,
@@ -174,6 +176,7 @@ export function DubTranslatorMenu({
   openSettings,
 }: DubTranslatorMenuProps) {
   const { t } = useTranslation();
+  const xt = useXt(); // XELTO: fork C1
   const toggles = translationToggleRows(activeEngine);
   return (
     <>
@@ -279,7 +282,7 @@ export function DubTranslatorMenu({
                     key={engine.id}
                     value={engineChoice(engine.id)}
                     name={name}
-                    detail={ready ? detail : t('repairAgent.notInstalled')}
+                    detail={ready ? detail : (xeltoEngineDetail(engine, xt) ?? t('repairAgent.notInstalled'))} // XELTO: fork C1
                     accuracy={engineAccuracy(engine.id)}
                     disabled={!ready}
                     title={engine.availability_reason ?? engine.display_name}
@@ -290,6 +293,7 @@ export function DubTranslatorMenu({
           );
         })}
       </Menu.RadioGroup>
+      <XeltoLlmSetupItem engines={engines} hasLocalAgents={agents.length > 0} llmAgentReady={llmAgentReady} /> {/* XELTO: fork C1/C2 */}
       <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-muted-foreground">
         {t('dub.accuracy_hint')}
       </p>

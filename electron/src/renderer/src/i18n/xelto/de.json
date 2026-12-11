@@ -18,6 +18,36 @@
     "conflict": "Dieser Workflow wurde in einem anderen Tab geändert. Die neueste Version wurde geladen."
   },
   "dub": {
-    "source_mismatch": "Die Aufnahme ist auf {{detected}}, aber als Ausgangssprache ist {{target}} eingestellt, dieselbe wie diese Spur, daher wurde nichts übersetzt. Ausgangssprache einstellen, übersetzen und erneut generieren."
+    "source_mismatch": "Die Aufnahme ist auf {{detected}}, aber als Ausgangssprache ist {{target}} eingestellt, dieselbe wie diese Spur, daher wurde nichts übersetzt. Ausgangssprache einstellen, übersetzen und erneut generieren.",
+    "auto_detected": "Auto (erkannt: {{language}})",
+    "detection_uncertain": "Die gesprochene Sprache wurde mit geringer Sicherheit erkannt. Prüfen und bei Bedarf ändern.",
+    "change_source": "Gesprochene Sprache ändern",
+    "change_source_title": "Gesprochene Sprache ändern?",
+    "change_source_body": "Vorhandene Übersetzungen stammen aus der vorherigen Sprache und werden entfernt. Danach erneut übersetzen.",
+    "change_source_confirm": "Ändern und Übersetzungen entfernen"
+  },
+  "plan": {
+    "beyond_media": "endet nach dem Ende der Aufnahme ({{end}})",
+    "overlap": "überlappt Segment {{cue}}",
+    "invalid_window": "Start und Ende bilden keinen gültigen Bereich",
+    "too_short": "zu kurz zum Sprechen",
+    "id_collision": "hat dieselbe ID wie Segment {{cue}}",
+    "other": "Zeitproblem",
+    "trim": "Auf das Ende kürzen",
+    "more": "und {{count}} weitere"
+  },
+  "llm": {
+    "reason_disabled": "Skill „Dub-Übersetzung“ aktivieren",
+    "reason_no_provider": "LLM-Anbieter hinzufügen",
+    "reason_unconfigured": "Einrichtung des LLM-Anbieters abschließen",
+    "setup_translator": "LLM-Übersetzer: {{reason}}. LLM-Einstellungen öffnen",
+    "setup_agent": "Der Agent braucht die Skills „Filmische Übersetzung“ und „Slot-Anpassung“ oder einen lokalen Agenten. LLM-Einstellungen öffnen"
+  },
+  "nav": {
+    "clone_hint": "Beliebigen Text mit einer gespeicherten Stimme oder einer Stimme aus einer Aufnahme vorlesen",
+    "design_hint": "Neue Stimme aus Merkmalen erstellen und dann in Klonen verwenden"
+  },
+  "design": {
+    "use_in_clone": "In Klonen verwenden"
   }
 }
