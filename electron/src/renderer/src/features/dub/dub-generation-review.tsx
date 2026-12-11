@@ -1,5 +1,6 @@
 import { dubCueIssues } from './dub-issue-state';
 import { XeltoPlanIssues, type XeltoPlanIssue } from '@/xelto/plan-issues'; // XELTO: fork B2
+import { XeltoDubEngine } from '@/xelto/dub-engine'; // XELTO: fork D2
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoaderCircleIcon, RefreshCwIcon, SparklesIcon } from 'lucide-react';
@@ -196,6 +197,7 @@ function OpenDubGenerationReview({
         {session.narration?.enabled && (
           <p className="text-xs text-muted-foreground">{t('dub.narration_plan')}</p>
         )}
+        <XeltoDubEngine /> {/* XELTO: fork D2 */}
       </div>
       {blocked && (
         <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">

@@ -24,7 +24,12 @@
     "change_source": "Đổi ngôn ngữ nói",
     "change_source_title": "Đổi ngôn ngữ nói?",
     "change_source_body": "Các bản dịch hiện có được dịch từ ngôn ngữ trước và sẽ bị xóa. Hãy dịch lại sau khi đổi.",
-    "change_source_confirm": "Đổi và xóa bản dịch"
+    "change_source_confirm": "Đổi và xóa bản dịch",
+    "engine_clones": "Giọng: {{engine}} · nhân bản ✓",
+    "engine_clone_depends": "Giọng: {{engine}} · khả năng nhân bản tùy vào mô hình đã chọn",
+    "engine_no_clone": "{{engine}} không nhân bản được giọng nói, nên bản lồng tiếng sẽ không giữ giọng của người nói. Hãy chọn engine có nhân bản.",
+    "engine_models": "Mô hình",
+    "engine_ask_admin": "Hãy nhờ quản trị viên thay đổi."
   },
   "plan": {
     "beyond_media": "kết thúc sau khi bản ghi kết thúc ({{end}})",

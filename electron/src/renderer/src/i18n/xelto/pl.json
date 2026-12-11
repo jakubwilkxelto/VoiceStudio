@@ -24,7 +24,12 @@
     "change_source": "Zmień język mówiony",
     "change_source_title": "Zmienić język mówiony?",
     "change_source_body": "Istniejące tłumaczenia powstały z poprzedniego języka i zostaną usunięte. Po zmianie przetłumacz ponownie.",
-    "change_source_confirm": "Zmień i usuń tłumaczenia"
+    "change_source_confirm": "Zmień i usuń tłumaczenia",
+    "engine_clones": "Głos: {{engine}} · klonowanie ✓",
+    "engine_clone_depends": "Głos: {{engine}} · klonowanie zależy od wybranego modelu",
+    "engine_no_clone": "{{engine}} nie klonuje głosu, więc dubbing nie zachowa głosów mówców. Wybierz silnik z klonowaniem.",
+    "engine_models": "Modele",
+    "engine_ask_admin": "Poproś administratora o zmianę."
   },
   "plan": {
     "beyond_media": "kończy się po końcu nagrania ({{end}})",

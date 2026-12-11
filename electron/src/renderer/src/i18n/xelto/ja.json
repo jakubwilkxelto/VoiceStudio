@@ -24,7 +24,12 @@
     "change_source": "話し言葉を変更",
     "change_source_title": "話し言葉を変更しますか？",
     "change_source_body": "既存の翻訳は前の言語から作成されたため削除されます。変更後にもう一度翻訳してください。",
-    "change_source_confirm": "変更して翻訳を削除"
+    "change_source_confirm": "変更して翻訳を削除",
+    "engine_clones": "音声: {{engine}} · クローン対応 ✓",
+    "engine_clone_depends": "音声: {{engine}} · クローン対応は選択したモデルによります",
+    "engine_no_clone": "{{engine}} は声をクローンできないため、吹き替えで話者の声は保たれません。クローン対応のエンジンを選んでください。",
+    "engine_models": "モデル",
+    "engine_ask_admin": "変更は管理者に依頼してください。"
   },
   "plan": {
     "beyond_media": "録音の終了後に終わっています（{{end}}）",

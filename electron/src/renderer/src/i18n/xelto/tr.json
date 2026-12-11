@@ -24,7 +24,12 @@
     "change_source": "Konuşma dilini değiştir",
     "change_source_title": "Konuşma dili değiştirilsin mi?",
     "change_source_body": "Mevcut çeviriler önceki dilden yapıldı ve silinecek. Değişiklikten sonra yeniden çevirin.",
-    "change_source_confirm": "Değiştir ve çevirileri sil"
+    "change_source_confirm": "Değiştir ve çevirileri sil",
+    "engine_clones": "Ses: {{engine}} · klonlama ✓",
+    "engine_clone_depends": "Ses: {{engine}} · klonlama seçilen modele bağlı",
+    "engine_no_clone": "{{engine}} ses klonlayamaz, bu yüzden dublaj konuşmacıların seslerini korumaz. Klonlama destekleyen bir motor seçin.",
+    "engine_models": "Modeller",
+    "engine_ask_admin": "Değiştirmesi için bir yöneticiye başvurun."
   },
   "plan": {
     "beyond_media": "kaydın bitişinden sonra bitiyor ({{end}})",

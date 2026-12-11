@@ -24,7 +24,12 @@
     "change_source": "Gesprochene Sprache ändern",
     "change_source_title": "Gesprochene Sprache ändern?",
     "change_source_body": "Vorhandene Übersetzungen stammen aus der vorherigen Sprache und werden entfernt. Danach erneut übersetzen.",
-    "change_source_confirm": "Ändern und Übersetzungen entfernen"
+    "change_source_confirm": "Ändern und Übersetzungen entfernen",
+    "engine_clones": "Stimme: {{engine}} · Klonen ✓",
+    "engine_clone_depends": "Stimme: {{engine}} · Klonen hängt vom gewählten Modell ab",
+    "engine_no_clone": "{{engine}} kann keine Stimmen klonen, daher behält die Synchronisation die Stimmen der Sprecher nicht. Wähle eine Engine mit Klonen.",
+    "engine_models": "Modelle",
+    "engine_ask_admin": "Bitte einen Administrator, sie zu ändern."
   },
   "plan": {
     "beyond_media": "endet nach dem Ende der Aufnahme ({{end}})",

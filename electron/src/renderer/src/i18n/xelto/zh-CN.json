@@ -24,7 +24,12 @@
     "change_source": "更改口语语言",
     "change_source_title": "更改口语语言？",
     "change_source_body": "现有译文由之前的语言翻译而来，将被删除。更改后请重新翻译。",
-    "change_source_confirm": "更改并删除译文"
+    "change_source_confirm": "更改并删除译文",
+    "engine_clones": "语音：{{engine}} · 支持克隆 ✓",
+    "engine_clone_depends": "语音：{{engine}} · 是否支持克隆取决于所选模型",
+    "engine_no_clone": "{{engine}} 无法克隆声音，配音将无法保留说话人的声音。请选择支持克隆的引擎。",
+    "engine_models": "模型",
+    "engine_ask_admin": "请联系管理员更改。"
   },
   "plan": {
     "beyond_media": "在录音结束后才结束（{{end}}）",

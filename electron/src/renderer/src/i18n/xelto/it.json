@@ -24,7 +24,12 @@
     "change_source": "Cambia lingua parlata",
     "change_source_title": "Cambiare la lingua parlata?",
     "change_source_body": "Le traduzioni esistenti derivano dalla lingua precedente e verranno rimosse. Traduci di nuovo dopo la modifica.",
-    "change_source_confirm": "Cambia e rimuovi traduzioni"
+    "change_source_confirm": "Cambia e rimuovi traduzioni",
+    "engine_clones": "Voce: {{engine}} · clonazione ✓",
+    "engine_clone_depends": "Voce: {{engine}} · la clonazione dipende dal modello scelto",
+    "engine_no_clone": "{{engine}} non può clonare le voci, quindi il doppiaggio non manterrà le voci dei parlanti. Scegli un motore con clonazione.",
+    "engine_models": "Modelli",
+    "engine_ask_admin": "Chiedi a un amministratore di cambiarlo."
   },
   "plan": {
     "beyond_media": "termina dopo la fine della registrazione ({{end}})",

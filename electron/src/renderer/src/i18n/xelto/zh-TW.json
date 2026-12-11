@@ -24,7 +24,12 @@
     "change_source": "更改口說語言",
     "change_source_title": "更改口說語言？",
     "change_source_body": "現有譯文由先前的語言翻譯而來，將被刪除。更改後請重新翻譯。",
-    "change_source_confirm": "更改並刪除譯文"
+    "change_source_confirm": "更改並刪除譯文",
+    "engine_clones": "語音：{{engine}} · 支援複製 ✓",
+    "engine_clone_depends": "語音：{{engine}} · 是否支援複製取決於所選模型",
+    "engine_no_clone": "{{engine}} 無法複製聲音，配音將無法保留說話者的聲音。請選擇支援複製的引擎。",
+    "engine_models": "模型",
+    "engine_ask_admin": "請聯絡管理員變更。"
   },
   "plan": {
     "beyond_media": "在錄音結束後才結束（{{end}}）",

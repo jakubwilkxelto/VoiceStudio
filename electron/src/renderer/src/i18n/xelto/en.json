@@ -24,7 +24,12 @@
     "change_source": "Change spoken language",
     "change_source_title": "Change the spoken language?",
     "change_source_body": "Existing translations were made from the previous language and will be removed. Translate again after the change.",
-    "change_source_confirm": "Change and remove translations"
+    "change_source_confirm": "Change and remove translations",
+    "engine_clones": "Voice: {{engine}} · cloning ✓",
+    "engine_clone_depends": "Voice: {{engine}} · cloning depends on the selected model",
+    "engine_no_clone": "{{engine}} can't clone voices, so the dub won't keep the speakers' voices. Choose an engine with cloning.",
+    "engine_models": "Models",
+    "engine_ask_admin": "Ask an administrator to change it."
   },
   "plan": {
     "beyond_media": "ends after the end of the recording ({{end}})",

@@ -24,7 +24,12 @@
     "change_source": "Ändra talat språk",
     "change_source_title": "Ändra talat språk?",
     "change_source_body": "Befintliga översättningar gjordes från det tidigare språket och tas bort. Översätt igen efter ändringen.",
-    "change_source_confirm": "Ändra och ta bort översättningar"
+    "change_source_confirm": "Ändra och ta bort översättningar",
+    "engine_clones": "Röst: {{engine}} · kloning ✓",
+    "engine_clone_depends": "Röst: {{engine}} · kloning beror på valt modell",
+    "engine_no_clone": "{{engine}} kan inte klona röster, så dubbningen behåller inte talarnas röster. Välj en motor med kloning.",
+    "engine_models": "Modeller",
+    "engine_ask_admin": "Be en administratör att ändra det."
   },
   "plan": {
     "beyond_media": "slutar efter inspelningens slut ({{end}})",
