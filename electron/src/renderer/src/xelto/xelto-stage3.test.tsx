@@ -18,6 +18,7 @@ import { XeltoDubEngine, xeltoDubEngineLine } from './dub-engine';
 import { XeltoNarrationTimesNotice } from './narration-notice';
 import { XeltoLongTextHint, isLongDesignText, nextDesignSeed } from './design-seed';
 import { xeltoDescriptionStatus } from './describe-status';
+import { makeCallWorkflow, makeStep, stepSetupIssue } from '@/features/workflows/workflow-model';
 
 beforeAll(async () => {
   await i18next.changeLanguage('en');
@@ -132,5 +133,27 @@ describe('E2: recognized description traits', () => {
     expect(xeltoDescriptionStatus({ ...base, freeform: true })).toBeUndefined();
     expect(xeltoDescriptionStatus({ ...base, mapper: { ...base.mapper, pending: true } })).toBeUndefined();
     expect(xeltoDescriptionStatus({ ...base, description: '  ' })).toBeUndefined();
+  });
+});
+
+describe('G4: draft workflow steps block Run', () => {
+  it('flags agent and call steps before the run', () => {
+    const at = { x: 0, y: 0 };
+    expect(stepSetupIssue(makeStep('agent', at))).toBe('draft');
+    expect(stepSetupIssue(makeStep('call', at))).toBe('draft');
+    expect(stepSetupIssue({ ...makeStep('condition', at), text: 'yes' })).toBeNull();
+    const call = makeCallWorkflow('Call', 'Book a table');
+    expect(call.steps.filter((step) => step.kind === 'call').map(stepSetupIssue)).toEqual(['draft']);
+  });
+
+  it("explains it with upstream's dynamic key, in every locale", () => {
+    expect(i18next.t('workflowRun.invalid_draft', { lng: 'en' })).toBe(
+      "This step is a draft and can't run yet. Remove it to run the workflow.",
+    );
+    expect(i18next.t('workflowRun.invalid_draft', { lng: 'pl' })).toContain('szkic');
+    // Upstream's own keys are never replaced.
+    expect(i18next.t('workflowRun.invalid_voice', { lng: 'en' })).toBe(
+      'Choose a saved voice for each speech or conversion step.',
+    );
   });
 });

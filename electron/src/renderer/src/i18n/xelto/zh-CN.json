@@ -61,5 +61,8 @@
     "describe_recognized": "已识别：{{items}}。",
     "describe_unrecognized": "未识别：{{items}}。",
     "describe_none": "无法识别该描述。请在下方“{{details}}”中设置特征。"
+  },
+  "workflow_run": {
+    "invalid_draft": "此步骤为草稿，暂时无法运行。删除它即可运行工作流。"
   }
 }

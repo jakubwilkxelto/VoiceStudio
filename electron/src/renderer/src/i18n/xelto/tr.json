@@ -61,5 +61,8 @@
     "describe_recognized": "Tanınan: {{items}}.",
     "describe_unrecognized": "Tanınmayan: {{items}}.",
     "describe_none": "Açıklama tanınmadı. Özellikleri aşağıdaki {{details}} bölümünde ayarlayın."
+  },
+  "workflow_run": {
+    "invalid_draft": "Bu adım bir taslak ve henüz çalıştırılamaz. İş akışını çalıştırmak için kaldırın."
   }
 }

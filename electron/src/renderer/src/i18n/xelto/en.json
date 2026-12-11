@@ -61,5 +61,8 @@
     "describe_recognized": "Recognized: {{items}}.",
     "describe_unrecognized": "Not recognized: {{items}}.",
     "describe_none": "The description was not recognized. Set the traits in {{details}} below."
+  },
+  "workflow_run": {
+    "invalid_draft": "This step is a draft and can't run yet. Remove it to run the workflow."
   }
 }

@@ -61,5 +61,8 @@
     "describe_recognized": "Reconnu : {{items}}.",
     "describe_unrecognized": "Non reconnu : {{items}}.",
     "describe_none": "La description n'a pas été reconnue. Définissez les caractéristiques dans {{details}} ci-dessous."
+  },
+  "workflow_run": {
+    "invalid_draft": "Cette étape est un brouillon et ne peut pas encore s'exécuter. Retirez-la pour lancer le workflow."
   }
 }

@@ -61,5 +61,8 @@
     "describe_recognized": "인식됨: {{items}}.",
     "describe_unrecognized": "인식되지 않음: {{items}}.",
     "describe_none": "설명을 인식하지 못했습니다. 아래 {{details}}에서 특성을 설정하세요."
+  },
+  "workflow_run": {
+    "invalid_draft": "이 단계는 초안이라 아직 실행할 수 없습니다. 워크플로를 실행하려면 삭제하세요."
   }
 }

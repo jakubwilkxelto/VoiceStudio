@@ -61,5 +61,8 @@
     "describe_recognized": "Đã nhận ra: {{items}}.",
     "describe_unrecognized": "Không nhận ra: {{items}}.",
     "describe_none": "Không nhận ra mô tả. Hãy đặt các đặc điểm trong phần {{details}} bên dưới."
+  },
+  "workflow_run": {
+    "invalid_draft": "Bước này là bản nháp và chưa chạy được. Hãy xóa nó để chạy quy trình."
   }
 }

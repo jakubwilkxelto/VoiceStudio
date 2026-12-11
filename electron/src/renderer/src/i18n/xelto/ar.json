@@ -61,5 +61,8 @@
     "describe_recognized": "تم التعرّف على: {{items}}.",
     "describe_unrecognized": "لم يتم التعرّف على: {{items}}.",
     "describe_none": "لم يتم التعرّف على الوصف. اضبط السمات في قسم {{details}} أدناه."
+  },
+  "workflow_run": {
+    "invalid_draft": "هذه الخطوة مسودة ولا يمكن تشغيلها بعد. احذفها لتشغيل سير العمل."
   }
 }

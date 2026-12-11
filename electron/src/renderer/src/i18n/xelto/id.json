@@ -61,5 +61,8 @@
     "describe_recognized": "Dikenali: {{items}}.",
     "describe_unrecognized": "Tidak dikenali: {{items}}.",
     "describe_none": "Deskripsi tidak dikenali. Atur ciri-cirinya di {{details}} di bawah."
+  },
+  "workflow_run": {
+    "invalid_draft": "Langkah ini masih draf dan belum bisa dijalankan. Hapus untuk menjalankan alur kerja."
   }
 }

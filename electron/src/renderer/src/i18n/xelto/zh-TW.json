@@ -61,5 +61,8 @@
     "describe_recognized": "已辨識：{{items}}。",
     "describe_unrecognized": "未辨識：{{items}}。",
     "describe_none": "無法辨識此描述。請在下方「{{details}}」中設定特徵。"
+  },
+  "workflow_run": {
+    "invalid_draft": "此步驟為草稿，暫時無法執行。刪除它即可執行工作流程。"
   }
 }

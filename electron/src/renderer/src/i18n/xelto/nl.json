@@ -61,5 +61,8 @@
     "describe_recognized": "Herkend: {{items}}.",
     "describe_unrecognized": "Niet herkend: {{items}}.",
     "describe_none": "De beschrijving is niet herkend. Stel de kenmerken hieronder in bij {{details}}."
+  },
+  "workflow_run": {
+    "invalid_draft": "Deze stap is een concept en kan nog niet worden uitgevoerd. Verwijder hem om de workflow uit te voeren."
   }
 }

@@ -61,5 +61,8 @@
     "describe_recognized": "認識された特徴: {{items}}。",
     "describe_unrecognized": "認識されなかった語: {{items}}。",
     "describe_none": "説明を認識できませんでした。下の「{{details}}」で特徴を設定してください。"
+  },
+  "workflow_run": {
+    "invalid_draft": "このステップは下書きのため、まだ実行できません。ワークフローを実行するには削除してください。"
   }
 }

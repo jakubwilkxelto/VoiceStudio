@@ -61,5 +61,8 @@
     "describe_recognized": "Erkannt: {{items}}.",
     "describe_unrecognized": "Nicht erkannt: {{items}}.",
     "describe_none": "Die Beschreibung wurde nicht erkannt. Lege die Merkmale unten unter {{details}} fest."
+  },
+  "workflow_run": {
+    "invalid_draft": "Dieser Schritt ist ein Entwurf und kann noch nicht ausgeführt werden. Entferne ihn, um den Workflow auszuführen."
   }
 }

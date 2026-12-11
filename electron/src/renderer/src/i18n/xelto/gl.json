@@ -61,5 +61,8 @@
     "describe_recognized": "Recoñecido: {{items}}.",
     "describe_unrecognized": "Non recoñecido: {{items}}.",
     "describe_none": "Non se recoñeceu a descrición. Define os trazos en {{details}}, máis abaixo."
+  },
+  "workflow_run": {
+    "invalid_draft": "Este paso é un borrador e aínda non se pode executar. Quítao para executar o fluxo."
   }
 }

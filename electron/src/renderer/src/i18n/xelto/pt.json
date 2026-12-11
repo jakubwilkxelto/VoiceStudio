@@ -61,5 +61,8 @@
     "describe_recognized": "Reconhecido: {{items}}.",
     "describe_unrecognized": "Não reconhecido: {{items}}.",
     "describe_none": "A descrição não foi reconhecida. Defina as características em {{details}}, abaixo."
+  },
+  "workflow_run": {
+    "invalid_draft": "Esta etapa é um rascunho e ainda não pode ser executada. Remova-a para executar o fluxo."
   }
 }

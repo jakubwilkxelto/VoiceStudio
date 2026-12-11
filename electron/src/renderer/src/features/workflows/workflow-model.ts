@@ -329,7 +329,7 @@ export function addWorkflowStepAfter(
   return connectWorkflowSteps(next, source.id, next.steps[next.steps.length - 1].id, handle);
 }
 
-export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condition';
+export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condition' | 'draft'; // XELTO: 'draft', fork G4
 
 /**
  * The setting a step still needs before the workflow can run, mirroring the
@@ -348,6 +348,10 @@ export function stepSetupIssue(step: WorkflowStep): StepSetupIssue | null {
       return step.sourceLanguage && step.language && step.language !== 'Auto' ? null : 'language';
     case 'condition':
       return step.text.trim() ? null : 'condition';
+    // XELTO: draft steps the runner cannot execute block Run up front (fork G4).
+    case 'agent':
+    case 'call':
+      return 'draft';
     default:
       return null;
   }

@@ -61,5 +61,8 @@
     "describe_recognized": "Riconosciuto: {{items}}.",
     "describe_unrecognized": "Non riconosciuto: {{items}}.",
     "describe_none": "La descrizione non è stata riconosciuta. Imposta le caratteristiche in {{details}} qui sotto."
+  },
+  "workflow_run": {
+    "invalid_draft": "Questo passaggio è una bozza e non può ancora essere eseguito. Rimuovilo per eseguire il workflow."
   }
 }

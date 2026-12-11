@@ -61,5 +61,8 @@
     "describe_recognized": "Identifierat: {{items}}.",
     "describe_unrecognized": "Inte identifierat: {{items}}.",
     "describe_none": "Beskrivningen kändes inte igen. Ställ in egenskaperna under {{details}} nedan."
+  },
+  "workflow_run": {
+    "invalid_draft": "Det här steget är ett utkast och kan inte köras än. Ta bort det för att köra arbetsflödet."
   }
 }

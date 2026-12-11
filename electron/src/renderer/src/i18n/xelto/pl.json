@@ -61,5 +61,8 @@
     "describe_recognized": "Rozpoznano: {{items}}.",
     "describe_unrecognized": "Nie rozpoznano: {{items}}.",
     "describe_none": "Opis nie został rozpoznany. Ustaw cechy w sekcji {{details}} poniżej."
+  },
+  "workflow_run": {
+    "invalid_draft": "Ten krok to szkic i jeszcze się nie wykona. Usuń go, żeby uruchomić workflow."
   }
 }

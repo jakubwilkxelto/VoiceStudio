@@ -16,9 +16,22 @@ export const XELTO_LOCALES: Record<string, Record<string, unknown>> = Object.fro
   ]),
 );
 
+/**
+ * Fork groups that fill keys upstream code looks up itself in its own
+ * namespace (dynamic keys such as `workflowRun.invalid_${issue}`). Merged
+ * without overwriting, so upstream text always wins.
+ */
+export const UPSTREAM_GROUPS: Record<string, string> = { workflow_run: 'workflowRun' };
+
 function register() {
   for (const [locale, catalog] of Object.entries(XELTO_LOCALES)) {
     i18next.addResourceBundle(locale, XELTO_NS, catalog, true, true);
+    const upstream = Object.fromEntries(
+      Object.entries(UPSTREAM_GROUPS)
+        .filter(([group]) => catalog[group])
+        .map(([group, target]) => [target, catalog[group]]),
+    );
+    i18next.addResourceBundle(locale, 'translation', upstream, true, false);
   }
 }
 
