@@ -29,7 +29,8 @@
     "engine_clone_depends": "語音：{{engine}} · 是否支援複製取決於所選模型",
     "engine_no_clone": "{{engine}} 無法複製聲音，配音將無法保留說話者的聲音。請選擇支援複製的引擎。",
     "engine_models": "模型",
-    "engine_ask_admin": "請聯絡管理員變更。"
+    "engine_ask_admin": "請聯絡管理員變更。",
+    "narration_times_edited": "時間已手動修改，與 SRT 不同。"
   },
   "plan": {
     "beyond_media": "在錄音結束後才結束（{{end}}）",

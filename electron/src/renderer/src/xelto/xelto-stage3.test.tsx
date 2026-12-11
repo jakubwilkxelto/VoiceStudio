@@ -1,7 +1,7 @@
 import '@/i18n';
 import i18next from 'i18next';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EngineBackend } from '@/lib/api/types';
 import { XELTO_LOCALES, XELTO_NS } from './i18n';
@@ -15,6 +15,7 @@ vi.mock('./session', async (original) => ({
 }));
 
 import { XeltoDubEngine, xeltoDubEngineLine } from './dub-engine';
+import { XeltoNarrationTimesNotice } from './narration-notice';
 
 beforeAll(async () => {
   await i18next.changeLanguage('en');
@@ -59,5 +60,18 @@ describe('D2: dub engine line', () => {
     );
     expect(screen.getByRole('alert')).toHaveTextContent("Wilga can't clone voices");
     expect(screen.getByText('Ask an administrator to change it.')).toBeInTheDocument();
+  });
+});
+
+describe('B3: edited narration times', () => {
+  it('is a neutral status with restoring as an option', () => {
+    const restore = vi.fn();
+    render(<XeltoNarrationTimesNotice onRestore={restore} />);
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent('Times were changed by hand and differ from the SRT.');
+    expect(notice.className).not.toContain('text-destructive');
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button'));
+    expect(restore).toHaveBeenCalledOnce();
   });
 });

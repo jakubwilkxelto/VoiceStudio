@@ -29,7 +29,8 @@
     "engine_clone_depends": "Ses: {{engine}} · klonlama seçilen modele bağlı",
     "engine_no_clone": "{{engine}} ses klonlayamaz, bu yüzden dublaj konuşmacıların seslerini korumaz. Klonlama destekleyen bir motor seçin.",
     "engine_models": "Modeller",
-    "engine_ask_admin": "Değiştirmesi için bir yöneticiye başvurun."
+    "engine_ask_admin": "Değiştirmesi için bir yöneticiye başvurun.",
+    "narration_times_edited": "Süreler elle değiştirildi ve SRT'den farklı."
   },
   "plan": {
     "beyond_media": "kaydın bitişinden sonra bitiyor ({{end}})",

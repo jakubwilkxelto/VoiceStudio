@@ -29,7 +29,8 @@
     "engine_clone_depends": "Röst: {{engine}} · kloning beror på valt modell",
     "engine_no_clone": "{{engine}} kan inte klona röster, så dubbningen behåller inte talarnas röster. Välj en motor med kloning.",
     "engine_models": "Modeller",
-    "engine_ask_admin": "Be en administratör att ändra det."
+    "engine_ask_admin": "Be en administratör att ändra det.",
+    "narration_times_edited": "Tiderna har ändrats för hand och skiljer sig från SRT-filen."
   },
   "plan": {
     "beyond_media": "slutar efter inspelningens slut ({{end}})",

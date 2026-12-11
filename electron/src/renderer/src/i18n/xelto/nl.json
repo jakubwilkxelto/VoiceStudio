@@ -29,7 +29,8 @@
     "engine_clone_depends": "Stem: {{engine}} · klonen hangt af van het gekozen model",
     "engine_no_clone": "{{engine}} kan geen stemmen klonen, dus de nasynchronisatie behoudt de stemmen van de sprekers niet. Kies een engine met klonen.",
     "engine_models": "Modellen",
-    "engine_ask_admin": "Vraag een beheerder om dit te wijzigen."
+    "engine_ask_admin": "Vraag een beheerder om dit te wijzigen.",
+    "narration_times_edited": "De tijden zijn handmatig gewijzigd en wijken af van de SRT."
   },
   "plan": {
     "beyond_media": "eindigt na het einde van de opname ({{end}})",

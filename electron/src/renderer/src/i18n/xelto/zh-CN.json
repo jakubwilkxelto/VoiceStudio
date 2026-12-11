@@ -29,7 +29,8 @@
     "engine_clone_depends": "语音：{{engine}} · 是否支持克隆取决于所选模型",
     "engine_no_clone": "{{engine}} 无法克隆声音，配音将无法保留说话人的声音。请选择支持克隆的引擎。",
     "engine_models": "模型",
-    "engine_ask_admin": "请联系管理员更改。"
+    "engine_ask_admin": "请联系管理员更改。",
+    "narration_times_edited": "时间已手动修改，与 SRT 不同。"
   },
   "plan": {
     "beyond_media": "在录音结束后才结束（{{end}}）",

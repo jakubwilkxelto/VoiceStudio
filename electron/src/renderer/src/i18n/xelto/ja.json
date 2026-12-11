@@ -29,7 +29,8 @@
     "engine_clone_depends": "音声: {{engine}} · クローン対応は選択したモデルによります",
     "engine_no_clone": "{{engine}} は声をクローンできないため、吹き替えで話者の声は保たれません。クローン対応のエンジンを選んでください。",
     "engine_models": "モデル",
-    "engine_ask_admin": "変更は管理者に依頼してください。"
+    "engine_ask_admin": "変更は管理者に依頼してください。",
+    "narration_times_edited": "タイミングは手動で変更されており、SRT と異なります。"
   },
   "plan": {
     "beyond_media": "録音の終了後に終わっています（{{end}}）",

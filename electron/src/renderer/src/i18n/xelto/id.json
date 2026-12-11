@@ -29,7 +29,8 @@
     "engine_clone_depends": "Suara: {{engine}} · kloning bergantung pada model yang dipilih",
     "engine_no_clone": "{{engine}} tidak bisa mengkloning suara, jadi sulih suara tidak akan mempertahankan suara pembicara. Pilih mesin yang mendukung kloning.",
     "engine_models": "Model",
-    "engine_ask_admin": "Minta administrator untuk mengubahnya."
+    "engine_ask_admin": "Minta administrator untuk mengubahnya.",
+    "narration_times_edited": "Waktu diubah secara manual dan berbeda dari SRT."
   },
   "plan": {
     "beyond_media": "berakhir setelah akhir rekaman ({{end}})",

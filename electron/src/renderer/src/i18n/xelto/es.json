@@ -29,7 +29,8 @@
     "engine_clone_depends": "Voz: {{engine}} · la clonación depende del modelo seleccionado",
     "engine_no_clone": "{{engine}} no puede clonar voces, así que el doblaje no conservará las voces de los hablantes. Elige un motor con clonación.",
     "engine_models": "Modelos",
-    "engine_ask_admin": "Pide a un administrador que lo cambie."
+    "engine_ask_admin": "Pide a un administrador que lo cambie.",
+    "narration_times_edited": "Los tiempos se cambiaron a mano y difieren del SRT."
   },
   "plan": {
     "beyond_media": "termina después del final de la grabación ({{end}})",

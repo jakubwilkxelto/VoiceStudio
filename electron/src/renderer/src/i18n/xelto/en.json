@@ -29,7 +29,8 @@
     "engine_clone_depends": "Voice: {{engine}} · cloning depends on the selected model",
     "engine_no_clone": "{{engine}} can't clone voices, so the dub won't keep the speakers' voices. Choose an engine with cloning.",
     "engine_models": "Models",
-    "engine_ask_admin": "Ask an administrator to change it."
+    "engine_ask_admin": "Ask an administrator to change it.",
+    "narration_times_edited": "Times were changed by hand and differ from the SRT."
   },
   "plan": {
     "beyond_media": "ends after the end of the recording ({{end}})",

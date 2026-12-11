@@ -29,7 +29,8 @@
     "engine_clone_depends": "Stimme: {{engine}} · Klonen hängt vom gewählten Modell ab",
     "engine_no_clone": "{{engine}} kann keine Stimmen klonen, daher behält die Synchronisation die Stimmen der Sprecher nicht. Wähle eine Engine mit Klonen.",
     "engine_models": "Modelle",
-    "engine_ask_admin": "Bitte einen Administrator, sie zu ändern."
+    "engine_ask_admin": "Bitte einen Administrator, sie zu ändern.",
+    "narration_times_edited": "Die Zeiten wurden von Hand geändert und weichen von der SRT ab."
   },
   "plan": {
     "beyond_media": "endet nach dem Ende der Aufnahme ({{end}})",
