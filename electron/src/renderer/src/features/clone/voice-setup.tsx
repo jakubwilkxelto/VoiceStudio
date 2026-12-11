@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils';
 import { ProfilePhoto, useProfileImageSave } from './profile-photo';
 import { ReferencePanel } from './reference-panel';
 import { CloneDemoAction } from './clone-demo';
+import { XeltoCloneVoiceSources } from '@/xelto/clone-voice-sources'; // XELTO: fork E3
+import { xeltoCloneUsable } from '@/xelto/use-in-clone'; // XELTO: fork E3
 
 const VIRTUALIZE_ABOVE = 30;
 const SEARCH_ABOVE = 4;
@@ -128,7 +130,7 @@ export function VoiceSetup({ onChosen, onBack }: { onChosen: () => void; onBack:
   const scrollRef = useRef<HTMLDivElement>(null);
   const eligibleVoices = useMemo(
     () =>
-      (profiles.data ?? []).filter((profile) => profile.kind === 'clone' && profile.ref_audio_path),
+      (profiles.data ?? []).filter((profile) => xeltoCloneUsable(profile)), // XELTO: fork E3, designed voices as in clone-page
     [profiles.data],
   );
   const voices = useMemo(() => {
@@ -273,6 +275,7 @@ export function VoiceSetup({ onChosen, onBack }: { onChosen: () => void; onBack:
         <h3 className="text-lg font-semibold tracking-tight">{t('cloneFlow.add_voice')}</h3>
         <ReferencePanel setup />
       </section>
+      <XeltoCloneVoiceSources /> {/* XELTO: fork E3 */}
     </section>
   );
 }

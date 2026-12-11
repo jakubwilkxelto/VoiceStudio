@@ -40,7 +40,10 @@
     "llm_calls": "Environ {{base}} appels au LLM.",
     "llm_calls_range": "Environ {{base}} appels au LLM, jusqu'à {{max}} si des lignes doivent être ajustées.",
     "llm_calls_upto": "Jusqu'à {{max}} appels au LLM si des lignes doivent être ajustées.",
-    "guide_text_hint": "Traduisez ou importez le texte dans la langue cible, puis relisez-le. Pour la narration, activez aussi « {{merge}} » ici."
+    "guide_text_hint": "Traduisez ou importez le texte dans la langue cible, puis relisez-le. Pour la narration, activez aussi « {{merge}} » ici.",
+    "save_speaker_voice": "Enregistrer la voix : {{speaker}}",
+    "speaker_voice_saved": "Voix « {{name}} » enregistrée.",
+    "speaker_voice_failed": "Impossible d'enregistrer la voix de ce locuteur."
   },
   "plan": {
     "beyond_media": "se termine après la fin de l’enregistrement ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} téléchargés",
     "weights_of": "{{done}} sur {{total}}",
     "weights_files": "{{done}} fichiers sur {{total}}"
+  },
+  "clone": {
+    "sources_title": "Où trouver une voix",
+    "source_design": "Concevez une voix",
+    "source_design_hint": "à partir de traits comme le genre, l'âge et la hauteur, puis enregistrez-la.",
+    "source_presets": "Voix prêtes à l'emploi :",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} est actif : choisissez l'une de ses voix sous la zone de texte.",
+    "source_presets_switch": "Passez à l'un de ces moteurs pour les utiliser.",
+    "source_models": "Modèles",
+    "source_dub": "Enregistrez une voix depuis un doublage",
+    "source_dub_hint": "avec le bouton signet à côté d'un locuteur dans la Distribution.",
+    "source_upload_hint": "Ou ajoutez un enregistrement ci-dessous : importez un fichier ou enregistrez quelques secondes de parole."
   }
 }

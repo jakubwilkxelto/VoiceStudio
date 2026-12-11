@@ -40,7 +40,10 @@
     "llm_calls": "Sekitar {{base}} panggilan LLM.",
     "llm_calls_range": "Sekitar {{base}} panggilan LLM, hingga {{max}} jika baris perlu disesuaikan.",
     "llm_calls_upto": "Hingga {{max}} panggilan LLM jika baris perlu disesuaikan.",
-    "guide_text_hint": "Terjemahkan atau impor teks bahasa target lalu periksa. Untuk narasi, aktifkan juga “{{merge}}” di sini."
+    "guide_text_hint": "Terjemahkan atau impor teks bahasa target lalu periksa. Untuk narasi, aktifkan juga “{{merge}}” di sini.",
+    "save_speaker_voice": "Simpan suara: {{speaker}}",
+    "speaker_voice_saved": "Suara “{{name}}” disimpan.",
+    "speaker_voice_failed": "Suara pembicara ini tidak dapat disimpan."
   },
   "plan": {
     "beyond_media": "berakhir setelah akhir rekaman ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} terunduh",
     "weights_of": "{{done}} dari {{total}}",
     "weights_files": "{{done}} dari {{total}} berkas"
+  },
+  "clone": {
+    "sources_title": "Dari mana mendapatkan suara",
+    "source_design": "Rancang suara",
+    "source_design_hint": "dari ciri seperti gender, usia, dan nada, lalu simpan.",
+    "source_presets": "Suara siap pakai:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} aktif: pilih salah satu suaranya di bawah kotak teks.",
+    "source_presets_switch": "Beralih ke salah satu mesin ini untuk menggunakannya.",
+    "source_models": "Model",
+    "source_dub": "Simpan suara dari sulih suara",
+    "source_dub_hint": "dengan tombol penanda di samping pembicara di Pemeran.",
+    "source_upload_hint": "Atau tambahkan rekaman di bawah: unggah berkas atau rekam beberapa detik ucapan."
   }
 }

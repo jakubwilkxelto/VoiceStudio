@@ -40,7 +40,10 @@
     "llm_calls": "Cirka {{base}} LLM-anrop.",
     "llm_calls_range": "Cirka {{base}} LLM-anrop, upp till {{max}} om rader behöver anpassas.",
     "llm_calls_upto": "Upp till {{max}} LLM-anrop om rader behöver anpassas.",
-    "guide_text_hint": "Översätt eller importera texten på målspråket och granska den. För berättarröst slår du också på ”{{merge}}” här."
+    "guide_text_hint": "Översätt eller importera texten på målspråket och granska den. För berättarröst slår du också på ”{{merge}}” här.",
+    "save_speaker_voice": "Spara rösten: {{speaker}}",
+    "speaker_voice_saved": "Rösten ”{{name}}” sparades.",
+    "speaker_voice_failed": "Det gick inte att spara talarens röst."
   },
   "plan": {
     "beyond_media": "slutar efter inspelningens slut ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} nedladdat",
     "weights_of": "{{done}} av {{total}}",
     "weights_files": "{{done}} av {{total}} filer"
+  },
+  "clone": {
+    "sources_title": "Var du hittar en röst",
+    "source_design": "Designa en röst",
+    "source_design_hint": "utifrån egenskaper som kön, ålder och tonhöjd och spara den.",
+    "source_presets": "Färdiga röster:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} är aktiv: välj en av dess röster under textrutan.",
+    "source_presets_switch": "Byt till någon av dessa motorer för att använda dem.",
+    "source_models": "Modeller",
+    "source_dub": "Spara en röst från en dubbning",
+    "source_dub_hint": "med bokmärkesknappen bredvid en talare i Rollistan.",
+    "source_upload_hint": "Eller lägg till en inspelning nedan: ladda upp en fil eller spela in några sekunders tal."
   }
 }

@@ -40,7 +40,10 @@
     "llm_calls": "Etwa {{base}} LLM-Aufrufe.",
     "llm_calls_range": "Etwa {{base}} LLM-Aufrufe, bis zu {{max}}, wenn Zeilen angepasst werden müssen.",
     "llm_calls_upto": "Bis zu {{max}} LLM-Aufrufe, wenn Zeilen angepasst werden müssen.",
-    "guide_text_hint": "Übersetze oder importiere den Text in der Zielsprache und prüfe ihn. Für Erzählung schalte hier auch „{{merge}}“ ein."
+    "guide_text_hint": "Übersetze oder importiere den Text in der Zielsprache und prüfe ihn. Für Erzählung schalte hier auch „{{merge}}“ ein.",
+    "save_speaker_voice": "Stimme speichern: {{speaker}}",
+    "speaker_voice_saved": "Stimme „{{name}}“ gespeichert.",
+    "speaker_voice_failed": "Die Stimme dieses Sprechers konnte nicht gespeichert werden."
   },
   "plan": {
     "beyond_media": "endet nach dem Ende der Aufnahme ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} heruntergeladen",
     "weights_of": "{{done}} von {{total}}",
     "weights_files": "{{done}} von {{total}} Dateien"
+  },
+  "clone": {
+    "sources_title": "Woher eine Stimme kommt",
+    "source_design": "Stimme entwerfen",
+    "source_design_hint": "aus Merkmalen wie Geschlecht, Alter und Tonhöhe, dann speichern.",
+    "source_presets": "Fertige Stimmen:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} ist aktiv: Wähle eine seiner Stimmen unter dem Textfeld.",
+    "source_presets_switch": "Wechsle zu einer dieser Engines, um sie zu nutzen.",
+    "source_models": "Modelle",
+    "source_dub": "Stimme aus einer Synchronisation speichern",
+    "source_dub_hint": "mit der Lesezeichen-Schaltfläche neben einem Sprecher in der Besetzung.",
+    "source_upload_hint": "Oder füge unten eine Aufnahme hinzu: Datei hochladen oder ein paar Sekunden Sprache aufnehmen."
   }
 }

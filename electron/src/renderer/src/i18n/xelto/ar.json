@@ -40,7 +40,10 @@
     "llm_calls": "نحو {{base}} استدعاء LLM.",
     "llm_calls_range": "نحو {{base}} استدعاء LLM، وحتى {{max}} إذا احتاجت الأسطر إلى ملاءمة.",
     "llm_calls_upto": "حتى {{max}} استدعاء LLM إذا احتاجت الأسطر إلى ملاءمة.",
-    "guide_text_hint": "ترجم النص باللغة الهدف أو استورده ثم راجعه. للسرد، فعّل هنا أيضًا «{{merge}}»."
+    "guide_text_hint": "ترجم النص باللغة الهدف أو استورده ثم راجعه. للسرد، فعّل هنا أيضًا «{{merge}}».",
+    "save_speaker_voice": "حفظ الصوت: {{speaker}}",
+    "speaker_voice_saved": "تم حفظ الصوت «{{name}}».",
+    "speaker_voice_failed": "تعذّر حفظ صوت هذا المتحدث."
   },
   "plan": {
     "beyond_media": "ينتهي بعد نهاية التسجيل ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "تم تنزيل {{done}}",
     "weights_of": "{{done}} من {{total}}",
     "weights_files": "{{done}} من {{total}} ملفات"
+  },
+  "clone": {
+    "sources_title": "من أين تحصل على صوت",
+    "source_design": "صمّم صوتًا",
+    "source_design_hint": "من سمات مثل الجنس والعمر وطبقة الصوت، ثم احفظه.",
+    "source_presets": "أصوات جاهزة:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} نشط: اختر أحد أصواته أسفل مربع النص.",
+    "source_presets_switch": "انتقل إلى أحد هذه المحركات لاستخدامها.",
+    "source_models": "النماذج",
+    "source_dub": "احفظ صوتًا من دبلجة",
+    "source_dub_hint": "بزر الإشارة المرجعية بجانب المتحدث في فريق الأداء.",
+    "source_upload_hint": "أو أضف تسجيلًا أدناه: ارفع ملفًا أو سجّل بضع ثوانٍ من الكلام."
   }
 }

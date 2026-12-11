@@ -40,7 +40,10 @@
     "llm_calls": "LLM 호출 약 {{base}}회.",
     "llm_calls_range": "LLM 호출 약 {{base}}회, 줄을 맞춰야 하면 최대 {{max}}회.",
     "llm_calls_upto": "줄을 맞춰야 하면 LLM 호출 최대 {{max}}회.",
-    "guide_text_hint": "대상 언어 텍스트를 번역하거나 가져와 검토하세요. 내레이션이라면 여기에서 “{{merge}}”도 켜세요."
+    "guide_text_hint": "대상 언어 텍스트를 번역하거나 가져와 검토하세요. 내레이션이라면 여기에서 “{{merge}}”도 켜세요.",
+    "save_speaker_voice": "목소리 저장: {{speaker}}",
+    "speaker_voice_saved": "목소리 “{{name}}”을(를) 저장했습니다.",
+    "speaker_voice_failed": "이 화자의 목소리를 저장하지 못했습니다."
   },
   "plan": {
     "beyond_media": "녹음이 끝난 뒤에 끝납니다({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} 다운로드됨",
     "weights_of": "{{done}} / {{total}}",
     "weights_files": "파일 {{done}} / {{total}}"
+  },
+  "clone": {
+    "sources_title": "목소리를 얻는 방법",
+    "source_design": "목소리 디자인",
+    "source_design_hint": "성별, 나이, 음높이 같은 특성으로 만든 뒤 저장하세요.",
+    "source_presets": "기본 제공 목소리:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}}이(가) 활성 상태입니다. 텍스트 상자 아래에서 목소리를 고르세요.",
+    "source_presets_switch": "사용하려면 이 엔진 중 하나로 전환하세요.",
+    "source_models": "모델",
+    "source_dub": "더빙에서 목소리 저장",
+    "source_dub_hint": "출연진에서 화자 옆 북마크 버튼을 누르세요.",
+    "source_upload_hint": "또는 아래에서 녹음을 추가하세요. 파일을 올리거나 몇 초간 말해 녹음합니다."
   }
 }

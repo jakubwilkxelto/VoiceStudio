@@ -40,7 +40,10 @@
     "llm_calls": "Ongeveer {{base}} LLM-aanroepen.",
     "llm_calls_range": "Ongeveer {{base}} LLM-aanroepen, tot {{max}} als regels moeten worden aangepast.",
     "llm_calls_upto": "Tot {{max}} LLM-aanroepen als regels moeten worden aangepast.",
-    "guide_text_hint": "Vertaal of importeer de tekst in de doeltaal en controleer hem. Zet voor vertelling hier ook ‘{{merge}}’ aan."
+    "guide_text_hint": "Vertaal of importeer de tekst in de doeltaal en controleer hem. Zet voor vertelling hier ook ‘{{merge}}’ aan.",
+    "save_speaker_voice": "Stem opslaan: {{speaker}}",
+    "speaker_voice_saved": "Stem ‘{{name}}’ opgeslagen.",
+    "speaker_voice_failed": "De stem van deze spreker kon niet worden opgeslagen."
   },
   "plan": {
     "beyond_media": "eindigt na het einde van de opname ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} gedownload",
     "weights_of": "{{done}} van {{total}}",
     "weights_files": "{{done}} van {{total}} bestanden"
+  },
+  "clone": {
+    "sources_title": "Waar je een stem vandaan haalt",
+    "source_design": "Ontwerp een stem",
+    "source_design_hint": "op basis van kenmerken zoals geslacht, leeftijd en toonhoogte en sla hem op.",
+    "source_presets": "Kant-en-klare stemmen:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} is actief: kies een van zijn stemmen onder het tekstvak.",
+    "source_presets_switch": "Schakel over naar een van deze engines om ze te gebruiken.",
+    "source_models": "Modellen",
+    "source_dub": "Sla een stem uit een nasynchronisatie op",
+    "source_dub_hint": "met de bladwijzerknop naast een spreker in de Cast.",
+    "source_upload_hint": "Of voeg hieronder een opname toe: upload een bestand of neem een paar seconden spraak op."
   }
 }

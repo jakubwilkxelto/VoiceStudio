@@ -2422,7 +2422,7 @@ from core.api_activity import ApiActivityMiddleware
 # Include rejected requests and the entire response stream; never read bodies.
 app.add_middleware(ApiActivityMiddleware)
 from xelto import install as _xelto_install  # XELTO: opt-in multi-user mode (backend/xelto/)
-_xelto_install(app)  # XELTO: no-op unless OMNIVOICE_MULTIUSER=1
+_xelto_install(app)  # XELTO: fork routes; multi-user mode only with OMNIVOICE_MULTIUSER=1
 
 # Register canonical audio MIME types before any StaticFiles mount.
 # Python's `mimetypes.guess_type()` returns `audio/x-wav` for `.wav` and

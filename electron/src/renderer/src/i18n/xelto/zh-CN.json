@@ -40,7 +40,10 @@
     "llm_calls": "约 {{base}} 次 LLM 调用。",
     "llm_calls_range": "约 {{base}} 次 LLM 调用，需要适配行时最多 {{max}} 次。",
     "llm_calls_upto": "需要适配行时最多 {{max}} 次 LLM 调用。",
-    "guide_text_hint": "翻译或导入目标语言文本并检查。如需旁白，也请在此开启“{{merge}}”。"
+    "guide_text_hint": "翻译或导入目标语言文本并检查。如需旁白，也请在此开启“{{merge}}”。",
+    "save_speaker_voice": "保存声音：{{speaker}}",
+    "speaker_voice_saved": "已保存声音“{{name}}”。",
+    "speaker_voice_failed": "无法保存此说话人的声音。"
   },
   "plan": {
     "beyond_media": "在录音结束后才结束（{{end}}）",
@@ -80,5 +83,18 @@
     "weights_bytes": "已下载 {{done}}",
     "weights_of": "{{done}} / {{total}}",
     "weights_files": "{{done}} / {{total}} 个文件"
+  },
+  "clone": {
+    "sources_title": "从哪里获取声音",
+    "source_design": "设计声音",
+    "source_design_hint": "根据性别、年龄和音高等特征生成，然后保存。",
+    "source_presets": "现成的声音：",
+    "preset_engine": "{{engine}}（{{count}}）",
+    "source_presets_active": "{{engine}} 已启用：在文本框下方选择它的声音。",
+    "source_presets_switch": "切换到其中一个引擎即可使用。",
+    "source_models": "模型",
+    "source_dub": "从配音中保存声音",
+    "source_dub_hint": "点击演员表中说话人旁的书签按钮。",
+    "source_upload_hint": "或在下方添加录音：上传文件或录制几秒钟语音。"
   }
 }

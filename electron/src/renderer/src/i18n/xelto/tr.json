@@ -40,7 +40,10 @@
     "llm_calls": "Yaklaşık {{base}} LLM çağrısı.",
     "llm_calls_range": "Yaklaşık {{base}} LLM çağrısı, satırların uydurulması gerekirse en fazla {{max}}.",
     "llm_calls_upto": "Satırların uydurulması gerekirse en fazla {{max}} LLM çağrısı.",
-    "guide_text_hint": "Hedef dildeki metni çevirin veya içe aktarın ve gözden geçirin. Anlatım için burada “{{merge}}” seçeneğini de açın."
+    "guide_text_hint": "Hedef dildeki metni çevirin veya içe aktarın ve gözden geçirin. Anlatım için burada “{{merge}}” seçeneğini de açın.",
+    "save_speaker_voice": "Sesi kaydet: {{speaker}}",
+    "speaker_voice_saved": "“{{name}}” sesi kaydedildi.",
+    "speaker_voice_failed": "Bu konuşmacının sesi kaydedilemedi."
   },
   "plan": {
     "beyond_media": "kaydın bitişinden sonra bitiyor ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} indirildi",
     "weights_of": "{{done}} / {{total}}",
     "weights_files": "{{done}} / {{total}} dosya"
+  },
+  "clone": {
+    "sources_title": "Ses nereden alınır",
+    "source_design": "Ses tasarlayın",
+    "source_design_hint": "cinsiyet, yaş ve perde gibi özelliklerden, sonra kaydedin.",
+    "source_presets": "Hazır sesler:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} etkin: seslerinden birini metin kutusunun altından seçin.",
+    "source_presets_switch": "Bunları kullanmak için bu motorlardan birine geçin.",
+    "source_models": "Modeller",
+    "source_dub": "Bir dublajdan ses kaydedin",
+    "source_dub_hint": "Oyuncu kadrosunda konuşmacının yanındaki yer imi düğmesiyle.",
+    "source_upload_hint": "Ya da aşağıya bir kayıt ekleyin: dosya yükleyin veya birkaç saniye konuşma kaydedin."
   }
 }

@@ -40,7 +40,10 @@
     "llm_calls": "About {{base}} LLM calls.",
     "llm_calls_range": "About {{base}} LLM calls, up to {{max}} if lines need fitting.",
     "llm_calls_upto": "Up to {{max}} LLM calls if lines need fitting.",
-    "guide_text_hint": "Translate or import the target-language text and review it. For narration, turn on “{{merge}}” here too."
+    "guide_text_hint": "Translate or import the target-language text and review it. For narration, turn on “{{merge}}” here too.",
+    "save_speaker_voice": "Save {{speaker}}'s voice",
+    "speaker_voice_saved": "Saved the voice “{{name}}”.",
+    "speaker_voice_failed": "Couldn't save this speaker's voice."
   },
   "plan": {
     "beyond_media": "ends after the end of the recording ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} downloaded",
     "weights_of": "{{done}} of {{total}}",
     "weights_files": "{{done}} of {{total}} files"
+  },
+  "clone": {
+    "sources_title": "Where to get a voice",
+    "source_design": "Design a voice",
+    "source_design_hint": "from traits such as gender, age and pitch, then save it.",
+    "source_presets": "Ready-made voices:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} is active: pick one of its voices under the text box.",
+    "source_presets_switch": "Switch to one of these engines to use them.",
+    "source_models": "Models",
+    "source_dub": "Save a voice from a dub",
+    "source_dub_hint": "with the bookmark button next to a speaker in Cast.",
+    "source_upload_hint": "Or add a recording below: upload a file or record a few seconds of speech."
   }
 }

@@ -40,7 +40,10 @@
     "llm_calls": "Khoảng {{base}} lần gọi LLM.",
     "llm_calls_range": "Khoảng {{base}} lần gọi LLM, tối đa {{max}} nếu cần khớp các dòng.",
     "llm_calls_upto": "Tối đa {{max}} lần gọi LLM nếu cần khớp các dòng.",
-    "guide_text_hint": "Dịch hoặc nhập văn bản ngôn ngữ đích rồi kiểm tra. Với lời dẫn, hãy bật cả “{{merge}}” tại đây."
+    "guide_text_hint": "Dịch hoặc nhập văn bản ngôn ngữ đích rồi kiểm tra. Với lời dẫn, hãy bật cả “{{merge}}” tại đây.",
+    "save_speaker_voice": "Lưu giọng: {{speaker}}",
+    "speaker_voice_saved": "Đã lưu giọng “{{name}}”.",
+    "speaker_voice_failed": "Không thể lưu giọng của người nói này."
   },
   "plan": {
     "beyond_media": "kết thúc sau khi bản ghi kết thúc ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "Đã tải {{done}}",
     "weights_of": "{{done}} / {{total}}",
     "weights_files": "{{done}} / {{total}} tệp"
+  },
+  "clone": {
+    "sources_title": "Lấy giọng ở đâu",
+    "source_design": "Thiết kế giọng",
+    "source_design_hint": "từ các đặc điểm như giới tính, tuổi và cao độ, rồi lưu lại.",
+    "source_presets": "Giọng có sẵn:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} đang hoạt động: chọn một giọng của nó dưới ô văn bản.",
+    "source_presets_switch": "Chuyển sang một trong các engine này để dùng chúng.",
+    "source_models": "Mô hình",
+    "source_dub": "Lưu giọng từ bản lồng tiếng",
+    "source_dub_hint": "bằng nút đánh dấu cạnh người nói trong Dàn diễn viên.",
+    "source_upload_hint": "Hoặc thêm bản ghi bên dưới: tải tệp lên hoặc ghi vài giây giọng nói."
   }
 }

@@ -15,12 +15,15 @@ logger = logging.getLogger("omnivoice.xelto")
 
 
 def install(app, *, oidc_transport=None) -> None:
-    """No-op unless ``OMNIVOICE_MULTIUSER`` is on; must run before the first request.
+    """Add the fork's own routes; the rest is a no-op unless ``OMNIVOICE_MULTIUSER`` is on.
+
+    Must run before the first request.
 
     Raises :class:`~xelto.config.ConfigError` when the mode is on but unsafe
     to run, so a misconfigured server never starts half-protected.
     ``oidc_transport`` lets tests stand in for Keycloak.
     """
+    _include_fork_routes(app)
     if not multiuser_enabled():
         return
     settings = load_settings()
@@ -43,6 +46,15 @@ def install(app, *, oidc_transport=None) -> None:
     if settings.files_mode == "lenient":
         logger.warning("multi-user mode: OMNIVOICE_MULTIUSER_FILES=lenient serves files no "
                        "owner accounts for to every signed-in user; use it only to diagnose")
+
+
+def _include_fork_routes(app) -> None:
+    """Routes the fork adds in every mode, not only multi-user (fork plan E3)."""
+    from xelto.speaker_profile import ROUTE, router as speaker_profile
+
+    # Tests install into one app more than once; a route must not repeat.
+    if not any(getattr(route, "path", None) == ROUTE for route in app.router.routes):
+        app.include_router(speaker_profile)
 
 
 def _check_browser_origin(settings: Settings) -> None:

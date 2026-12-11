@@ -40,7 +40,10 @@
     "llm_calls": "LLM 呼び出しは約 {{base}} 回です。",
     "llm_calls_range": "LLM 呼び出しは約 {{base}} 回、行の調整が必要な場合は最大 {{max}} 回です。",
     "llm_calls_upto": "行の調整が必要な場合、LLM 呼び出しは最大 {{max}} 回です。",
-    "guide_text_hint": "ターゲット言語のテキストを翻訳またはインポートして確認します。ナレーションの場合は、ここで「{{merge}}」もオンにします。"
+    "guide_text_hint": "ターゲット言語のテキストを翻訳またはインポートして確認します。ナレーションの場合は、ここで「{{merge}}」もオンにします。",
+    "save_speaker_voice": "声を保存: {{speaker}}",
+    "speaker_voice_saved": "声「{{name}}」を保存しました。",
+    "speaker_voice_failed": "この話者の声を保存できませんでした。"
   },
   "plan": {
     "beyond_media": "録音の終了後に終わっています（{{end}}）",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} ダウンロード済み",
     "weights_of": "{{done}} / {{total}}",
     "weights_files": "{{done}} / {{total}} ファイル"
+  },
+  "clone": {
+    "sources_title": "声の入手方法",
+    "source_design": "声をデザイン",
+    "source_design_hint": "性別・年齢・高さなどの特徴から作成して保存します。",
+    "source_presets": "既製の声:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} が有効です。テキスト欄の下でその声を選べます。",
+    "source_presets_switch": "使うにはこれらのエンジンのいずれかに切り替えてください。",
+    "source_models": "モデル",
+    "source_dub": "吹き替えから声を保存",
+    "source_dub_hint": "キャストの話者の横にあるブックマークボタンで保存します。",
+    "source_upload_hint": "または下で録音を追加：ファイルをアップロードするか、数秒間話して録音します。"
   }
 }

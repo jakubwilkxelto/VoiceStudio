@@ -40,7 +40,10 @@
     "llm_calls": "Około {{base}} wywołań LLM.",
     "llm_calls_range": "Około {{base}} wywołań LLM, do {{max}}, jeśli linie trzeba dopasować.",
     "llm_calls_upto": "Do {{max}} wywołań LLM, jeśli linie trzeba dopasować.",
-    "guide_text_hint": "Przetłumacz lub zaimportuj tekst docelowy i sprawdź go. Przy narracji włącz tu też „{{merge}}”."
+    "guide_text_hint": "Przetłumacz lub zaimportuj tekst docelowy i sprawdź go. Przy narracji włącz tu też „{{merge}}”.",
+    "save_speaker_voice": "Zapisz głos: {{speaker}}",
+    "speaker_voice_saved": "Zapisano głos „{{name}}”.",
+    "speaker_voice_failed": "Nie udało się zapisać głosu tego mówcy."
   },
   "plan": {
     "beyond_media": "kończy się po końcu nagrania ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "Pobrano {{done}}",
     "weights_of": "{{done}} z {{total}}",
     "weights_files": "pliki: {{done}} z {{total}}"
+  },
+  "clone": {
+    "sources_title": "Skąd wziąć głos",
+    "source_design": "Zaprojektuj głos",
+    "source_design_hint": "z cech takich jak płeć, wiek i wysokość, potem go zapisz.",
+    "source_presets": "Gotowe głosy:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} jest aktywny: wybierz jego głos pod polem tekstu.",
+    "source_presets_switch": "Przełącz się na jeden z tych silników, żeby ich użyć.",
+    "source_models": "Modele",
+    "source_dub": "Zapisz głos z dubbingu",
+    "source_dub_hint": "przyciskiem zakładki obok mówcy w Obsadzie.",
+    "source_upload_hint": "Albo dodaj nagranie poniżej: wgraj plik lub nagraj kilka sekund mowy."
   }
 }

@@ -40,7 +40,10 @@
     "llm_calls": "Circa {{base}} chiamate LLM.",
     "llm_calls_range": "Circa {{base}} chiamate LLM, fino a {{max}} se le righe vanno adattate.",
     "llm_calls_upto": "Fino a {{max}} chiamate LLM se le righe vanno adattate.",
-    "guide_text_hint": "Traduci o importa il testo nella lingua di destinazione e controllalo. Per la narrazione, attiva qui anche «{{merge}}»."
+    "guide_text_hint": "Traduci o importa il testo nella lingua di destinazione e controllalo. Per la narrazione, attiva qui anche «{{merge}}».",
+    "save_speaker_voice": "Salva la voce: {{speaker}}",
+    "speaker_voice_saved": "Voce «{{name}}» salvata.",
+    "speaker_voice_failed": "Impossibile salvare la voce di questo parlante."
   },
   "plan": {
     "beyond_media": "termina dopo la fine della registrazione ({{end}})",
@@ -80,5 +83,18 @@
     "weights_bytes": "{{done}} scaricati",
     "weights_of": "{{done}} di {{total}}",
     "weights_files": "{{done}} file su {{total}}"
+  },
+  "clone": {
+    "sources_title": "Da dove prendere una voce",
+    "source_design": "Progetta una voce",
+    "source_design_hint": "partendo da tratti come genere, età e tono, poi salvala.",
+    "source_presets": "Voci pronte:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} è attivo: scegli una delle sue voci sotto la casella di testo.",
+    "source_presets_switch": "Passa a uno di questi motori per usarle.",
+    "source_models": "Modelli",
+    "source_dub": "Salva una voce da un doppiaggio",
+    "source_dub_hint": "con il pulsante segnalibro accanto a un parlante nel Cast.",
+    "source_upload_hint": "Oppure aggiungi una registrazione qui sotto: carica un file o registra qualche secondo di parlato."
   }
 }
