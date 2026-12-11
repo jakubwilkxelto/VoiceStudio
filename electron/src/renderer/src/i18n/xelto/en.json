@@ -16,5 +16,8 @@
     "loading": "Loading your workflows…",
     "sync_failed": "Your workflows could not be saved to the server. Changes are kept in this browser for now.",
     "conflict": "This workflow was changed in another tab. The latest version has been loaded."
+  },
+  "dub": {
+    "source_mismatch": "The recording is in {{detected}}, but the source language is set to {{target}}, the same as this track, so nothing was translated. Set the source language, translate, then generate again."
   }
 }

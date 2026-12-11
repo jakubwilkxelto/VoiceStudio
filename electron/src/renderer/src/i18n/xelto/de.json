@@ -16,5 +16,8 @@
     "loading": "Deine Workflows werden geladen…",
     "sync_failed": "Deine Workflows konnten nicht auf dem Server gespeichert werden. Die Änderungen bleiben vorerst in diesem Browser.",
     "conflict": "Dieser Workflow wurde in einem anderen Tab geändert. Die neueste Version wurde geladen."
+  },
+  "dub": {
+    "source_mismatch": "Die Aufnahme ist auf {{detected}}, aber als Ausgangssprache ist {{target}} eingestellt, dieselbe wie diese Spur, daher wurde nichts übersetzt. Ausgangssprache einstellen, übersetzen und erneut generieren."
   }
 }

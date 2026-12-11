@@ -19,6 +19,8 @@ from __future__ import annotations
 import hashlib
 import json
 
+from xelto.dub_engine import engine_payload as _xelto_engine_payload  # XELTO: fork D1
+
 
 _GEN_INPUT_FIELDS = ("text", "target_lang", "profile_id", "instruct", "speed", "direction", "effect_preset")
 
@@ -52,7 +54,8 @@ def _canon_value(field: str, value):
 
 
 def segment_fingerprint(
-    seg: dict, track_lang: str | None = None, voice_match: str | None = None
+    seg: dict, track_lang: str | None = None, voice_match: str | None = None,
+    engine: str | None = None,  # XELTO: engine in the fingerprint (fork D1)
 ) -> str:
     """Deterministic hash of the inputs that actually affect TTS output.
 
@@ -94,6 +97,7 @@ def segment_fingerprint(
             payload["speed"] = 1.0
     if voice_match and voice_match != "per_line":
         payload["voice_match"] = str(voice_match)
+    payload.update(_xelto_engine_payload(engine))  # XELTO: fork D1
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     speech = hashlib.sha1(blob.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
     # Keep the speech hash readable to callers that do not send quality inputs.
@@ -171,6 +175,7 @@ def plan_incremental(
     stored_hashes: dict[str, str] | None = None,
     track_lang: str | None = None,
     voice_match: str | None = None,
+    engine: str | None = None,  # XELTO: fork D1
 ) -> dict:
     """Return `{stale, fresh, total, fingerprints}` where:
 
@@ -204,7 +209,7 @@ def plan_incremental(
         sid = str(seg.get("id", ""))
         if not sid:
             continue
-        fp = segment_fingerprint(seg, track_lang=track_lang, voice_match=voice_match)
+        fp = segment_fingerprint(seg, track_lang=track_lang, voice_match=voice_match, engine=engine)  # XELTO: fork D1
         prev = stored.get(sid)
         legacy_match = (
             prev is not None and "num_step" not in seg and "guidance_scale" not in seg

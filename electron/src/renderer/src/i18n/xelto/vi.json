@@ -16,5 +16,8 @@
     "loading": "Đang tải quy trình làm việc của bạn…",
     "sync_failed": "Không thể lưu quy trình làm việc lên máy chủ. Hiện các thay đổi được giữ trong trình duyệt này.",
     "conflict": "Quy trình làm việc này đã được thay đổi ở một thẻ khác. Đã tải phiên bản mới nhất."
+  },
+  "dub": {
+    "source_mismatch": "Bản ghi bằng tiếng {{detected}}, nhưng ngôn ngữ nguồn được đặt là {{target}}, giống với bản này, nên không có gì được dịch. Hãy đặt ngôn ngữ nguồn, dịch rồi tạo lại."
   }
 }

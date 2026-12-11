@@ -16,5 +16,8 @@
     "loading": "Chargement de vos workflows…",
     "sync_failed": "Impossible d’enregistrer vos workflows sur le serveur. Les modifications sont conservées dans ce navigateur pour le moment.",
     "conflict": "Ce workflow a été modifié dans un autre onglet. La version la plus récente a été chargée."
+  },
+  "dub": {
+    "source_mismatch": "L’enregistrement est en {{detected}}, mais la langue source est {{target}}, la même que cette piste : rien n’a été traduit. Définissez la langue source, traduisez, puis générez à nouveau."
   }
 }

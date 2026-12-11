@@ -16,5 +16,8 @@
     "loading": "Cargando os teus fluxos de traballo…",
     "sync_failed": "Non se puideron gardar os teus fluxos de traballo no servidor. Polo momento, os cambios consérvanse neste navegador.",
     "conflict": "Este fluxo de traballo modificouse noutra lapela. Cargouse a versión máis recente."
+  },
+  "dub": {
+    "source_mismatch": "A gravación está en {{detected}}, pero a lingua de orixe é {{target}}, a mesma ca esta pista, así que non se traduciu nada. Define a lingua de orixe, traduce e xera de novo."
   }
 }

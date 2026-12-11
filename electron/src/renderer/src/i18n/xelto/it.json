@@ -16,5 +16,8 @@
     "loading": "Caricamento dei tuoi workflow…",
     "sync_failed": "Impossibile salvare i tuoi workflow sul server. Per ora le modifiche restano in questo browser.",
     "conflict": "Questo workflow è stato modificato in un’altra scheda. È stata caricata la versione più recente."
+  },
+  "dub": {
+    "source_mismatch": "La registrazione è in {{detected}}, ma la lingua di origine è impostata su {{target}}, la stessa di questa traccia, quindi non è stato tradotto nulla. Imposta la lingua di origine, traduci e genera di nuovo."
   }
 }

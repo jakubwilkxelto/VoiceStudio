@@ -16,5 +16,8 @@
     "loading": "Wczytywanie workflowów…",
     "sync_failed": "Nie udało się zapisać workflowów na serwerze. Zmiany są na razie zachowane w tej przeglądarce.",
     "conflict": "Ten workflow został zmieniony w innej karcie. Wczytano najnowszą wersję."
+  },
+  "dub": {
+    "source_mismatch": "Nagranie jest w języku: {{detected}}, a język źródłowy ustawiono na {{target}}, taki sam jak ścieżka, więc nic nie zostało przetłumaczone. Ustaw język źródłowy, przetłumacz i wygeneruj ponownie."
   }
 }

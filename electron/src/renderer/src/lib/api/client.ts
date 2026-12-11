@@ -4,6 +4,7 @@ import { languageRejectionMessage } from "@shared/utils/languageRejection.ts";
  * bundle is served by FastAPI itself, whose routes live at the origin root. */
 import type { ApiErrorPayload } from "./types";
 import { tr } from "@/lib/i18n-text";
+import { xeltoDubErrorMessage } from "@/xelto/dub-errors"; // XELTO: fork A2
 import { getBackendStatusSnapshot } from "@/hooks/use-backend-status";
 import { isBackendReachable } from "@shared/utils/backendStage";
 import { recordBackendContact } from "@shared/utils/backendContact";
@@ -97,7 +98,8 @@ export function describeError(err: unknown): string {
 function detailToString(detail: unknown): string {
   const localized =
     languageRejectionMessage(detail, tr) ||
-    generationFailureMessage(detail, tr);
+    generationFailureMessage(detail, tr) ||
+    xeltoDubErrorMessage(detail); // XELTO: fork A2
   if (localized) return localized;
   if (
     detail &&
