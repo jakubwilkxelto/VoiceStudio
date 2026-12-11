@@ -115,6 +115,64 @@ def test_logout_needs_csrf_and_ends_the_session(client, idp):
     assert client.get("/api/auth/oidc/me").json()["authenticated"] is False
 
 
+def test_logout_sends_id_token_hint_so_keycloak_does_not_ask_again(client, idp, db_path):
+    sign_in(client, idp, idp.alice)
+    issued = idp.id_tokens[-1]
+
+    conn = sqlite3.connect(str(fork_db(db_path)))
+    try:
+        stored = conn.execute("SELECT id_token_enc FROM xelto_sessions").fetchone()[0]
+    finally:
+        conn.close()
+    assert stored and issued not in str(stored)  # ciphertext only
+
+    url = client.post("/api/auth/oidc/logout", headers=CSRF).json()["logout_url"]
+    params = query(url)
+    assert params["id_token_hint"] == issued
+    assert params["post_logout_redirect_uri"] == f"{PUBLIC_URL}/"
+    assert params["client_id"] == "voicestudio"
+
+
+def test_logout_of_a_session_without_id_token_still_works(client, idp, db_path):
+    # Sessions created before x0002 have no id_token: Keycloak asks once, as before.
+    sign_in(client, idp, idp.alice)
+    conn = sqlite3.connect(str(fork_db(db_path)))
+    try:
+        with conn:
+            conn.execute("UPDATE xelto_sessions SET id_token_enc = NULL")
+    finally:
+        conn.close()
+    res = client.post("/api/auth/oidc/logout", headers=CSRF)
+    assert res.status_code == 200
+    assert "id_token_hint" not in query(res.json()["logout_url"])
+    assert client.get("/api/auth/oidc/me").json()["authenticated"] is False
+
+
+def test_logout_without_session_has_no_hint(client, idp):
+    res = client.post("/api/auth/oidc/logout", headers=CSRF)
+    assert res.status_code == 200
+    assert "id_token_hint" not in query(res.json()["logout_url"])
+
+
+def test_role_recheck_keeps_the_newest_id_token(client, idp, db_path):
+    from xelto import sessions
+
+    sign_in(client, idp, idp.alice)
+    conn = sqlite3.connect(str(fork_db(db_path)))
+    try:
+        with conn:
+            conn.execute("UPDATE xelto_sessions SET roles_checked_at = roles_checked_at - ?",
+                         (sessions.ROLE_RECHECK + 1,))
+    finally:
+        conn.close()
+    assert client.get("/api/auth/oidc/me").json()["authenticated"] is True  # refreshes
+    refreshed = idp.id_tokens[-1]
+    assert len(idp.id_tokens) == 2
+
+    url = client.post("/api/auth/oidc/logout", headers=CSRF).json()["logout_url"]
+    assert query(url)["id_token_hint"] == refreshed
+
+
 def test_stolen_cookie_is_useless_after_logout(gated_app, idp):
     from .conftest import new_client
 

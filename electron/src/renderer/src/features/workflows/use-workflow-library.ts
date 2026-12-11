@@ -10,6 +10,8 @@ import {
   type WorkflowLibrary,
 } from './workflow-model';
 import { deleteWorkflowArtifacts } from './workflow-run-store';
+import { useXeltoDebouncedStorage } from '@/xelto/debounced-storage'; // XELTO: fork G1
+import { useXeltoWorkflowSync } from '@/xelto/workflow-sync'; // XELTO: fork G3
 
 function readLibrary(untitled: string): WorkflowLibrary {
   try {
@@ -47,7 +49,9 @@ export function useWorkflowLibrary() {
     try {
       const current = libraryRef.current;
       // Draft changes and their deletion queue are one atomic localStorage write.
-      window.localStorage.setItem(WORKFLOW_STORAGE_KEY, JSON.stringify(current));
+      // XELTO: only when something is queued; plain edits use the debounced save (fork G1).
+      if (current.cleanup?.length)
+        window.localStorage.setItem(WORKFLOW_STORAGE_KEY, JSON.stringify(current));
       const batch = current.cleanup || [];
       for (const task of batch) await deleteWorkflowArtifacts(task);
       if (batch.length)
@@ -81,14 +85,19 @@ export function useWorkflowLibrary() {
       return changed ? { ...current, documents } : current;
     });
   }, [untitled, setLibrary]);
+  // XELTO: debounced write, flushed on pagehide/unmount, instead of one per change (fork G1).
+  useXeltoDebouncedStorage(WORKFLOW_STORAGE_KEY, library, (error) =>
+    setCleanupError(describeError(error)),
+  );
   useEffect(() => {
-    try {
-      window.localStorage.setItem(WORKFLOW_STORAGE_KEY, JSON.stringify(library));
-    } catch (error) {
-      setCleanupError(describeError(error));
-      return;
-    }
     void retryCleanup();
   }, [library, retryCleanup]);
+  // XELTO: multi-user mode keeps the library on the server, per user (fork G3).
+  useXeltoWorkflowSync(library, (remote) =>
+    setLibrary((current) => ({
+      ...parseWorkflowLibrary(JSON.stringify(remote), untitled),
+      cleanup: current.cleanup,
+    })),
+  );
   return { untitled, library, setLibrary, cleanupError, retryCleanup };
 }

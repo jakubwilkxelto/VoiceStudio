@@ -171,11 +171,26 @@ uruchomionym wcześniej:
   sama brama, więc snapshot tras upstreamu się nie zmienia. Przepływ: code +
   PKCE S256, `state` i `nonce` w zaszyfrowanym ciasteczku transakcji (10 min),
   `next` tylko jako ścieżka w tej samej domenie.
+- **Wylogowanie** (`POST /api/auth/oidc/logout`): usuwa sesję i zwraca adres
+  `end_session_endpoint` Keycloaka z `id_token_hint`. Dzięki podpowiedzi
+  Keycloak kończy swoją sesję od razu i wraca na `OMNIVOICE_PUBLIC_URL/`, bez
+  pytania „Czy na pewno chcesz się wylogować?”. Sesje sprzed migracji `x0002`
+  nie mają `id_token`, więc przy nich Keycloak zapyta ten jeden raz.
 - **Sesje** (`sessions.py`, tabela `xelto_sessions`): w bazie tylko hash
-  tokenu, refresh token zaszyfrowany Fernetem. Bezczynność 2 h, maksimum 12 h.
+  tokenu; refresh token i `id_token` (do wylogowania) zaszyfrowane Fernetem,
+  `id_token` odświeżany razem z rolami. Bezczynność 2 h, maksimum 12 h.
   Co 5 min role są sprawdzane w Keycloaku: wyłączony użytkownik albo odebrana
   rola zaczynają obowiązywać najpóźniej po 5 minutach. Gdy Keycloak nie
   odpowiada, sesja działa dalej na ostatnich znanych rolach.
+- **Workflowy użytkownika** (`user_data.py`, `workflow_store.py`, tabela
+  `xelto_workflow_library`): `GET` / `PUT /api/xelto/workflows`, jedna
+  biblioteka definicji na użytkownika. Obsługuje je sama brama, po
+  uwierzytelnieniu, jak endpointy logowania. `PUT` niesie `base_revision`;
+  zapis z nieaktualnej karty dostaje 409 z aktualną kopią, zamiast ją
+  nadpisać. Limit 1 MB. Klucz master nie ma własnej biblioteki (403).
+  Nagrania źródłowe i wyniki uruchomień zostają w IndexedDB przeglądarki:
+  w innej przeglądarce workflow się otworzy, ale nagranie wejściowe trzeba
+  wskazać ponownie.
 - **Bearer JWT** (`authn.py`): dla skryptów i API zgodnego z OpenAI. Token
   z Keycloaka (np. konto serwisowe `voicestudio-cli`, grant `client_credentials`),
   `aud` = `voicestudio`, role z `resource_access.voicestudio.roles`.
@@ -451,6 +466,15 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
 - `theme-lock.tsx`: jeden motyw w trybie multiuser (domyślny ciemny), patrz
   *Wygląd: jeden motyw*.
 - `user-menu.tsx`: nazwa, odznaka admina, „Wyloguj” (kończy też sesję w Keycloaku).
+- `workflow-sync.tsx`: `XeltoWorkflowsGate` przed otwarciem edytora workflowów
+  wczytuje kopię użytkownika z serwera do `localStorage` (edytor upstreamu
+  czyta ją bez zmian), a `useXeltoWorkflowSync` odsyła zmiany 800 ms po
+  ostatniej edycji oraz od razu przy zamknięciu karty (`keepalive`, do
+  64 KB). Pusta biblioteka na serwerze dostaje jednorazowo lokalną. Gdy
+  serwer nie odpowiada, edycja idzie lokalnie z komunikatem.
+- `debounced-storage.ts`: zapis biblioteki workflowów do `localStorage`
+  z opóźnieniem 300 ms zamiast przy każdej zmianie (upstream zapisywał
+  w każdej klatce przeciągania kroku, co powodowało lagi).
 - `admin-visibility.ts`: zwykły user widzi w Ustawieniach tylko białą listę
   (Ogólne, Wygląd, Wymowa, Wsparcie); nowe strony upstreamu są domyślnie ukryte.
 - `pro-hidden.ts`: VoiceStudio Pro (płatna wersja autora upstreamu) jest ukryte

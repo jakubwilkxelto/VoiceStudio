@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "正在设置服务器",
     "pending_body": "管理员正在完成此 VoiceStudio 服务器的首次设置。准备就绪后，此页面将自动继续。"
+  },
+  "workflows": {
+    "loading": "正在加载你的工作流…",
+    "sync_failed": "无法将工作流保存到服务器。更改暂时保存在此浏览器中。",
+    "conflict": "此工作流已在另一个标签页中更改。已加载最新版本。"
   }
 }

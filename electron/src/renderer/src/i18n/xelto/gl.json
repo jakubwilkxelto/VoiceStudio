@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "O servidor estase a configurar",
     "pending_body": "Un administrador está rematando a configuración inicial deste servidor de VoiceStudio. Esta páxina continuará soa cando estea listo."
+  },
+  "workflows": {
+    "loading": "Cargando os teus fluxos de traballo…",
+    "sync_failed": "Non se puideron gardar os teus fluxos de traballo no servidor. Polo momento, os cambios consérvanse neste navegador.",
+    "conflict": "Este fluxo de traballo modificouse noutra lapela. Cargouse a versión máis recente."
   }
 }

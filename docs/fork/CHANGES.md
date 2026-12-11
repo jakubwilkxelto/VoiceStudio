@@ -5,6 +5,17 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Tryb multiuser: wylogowanie bez drugiego pytania Keycloaka „Czy na pewno
+  chcesz się wylogować?”. Sesja trzyma zaszyfrowany `id_token`, a adres
+  wylogowania niesie `id_token_hint` (migracja `x0002`).
+- Workflow: przeciąganie kroków bez lagów. Upstream zapisywał całą bibliotekę
+  do `localStorage` (dwukrotnie, synchronicznie) w każdej klatce ruchu;
+  teraz pozycja trafia do dokumentu po upuszczeniu, a zapis jest opóźniony
+  o 300 ms i wymuszany przy zamknięciu karty (`xelto/debounced-storage.ts`).
+- Tryb multiuser: workflowy zapisywane na serwerze, osobno dla każdego
+  użytkownika (`/api/xelto/workflows`, migracja `x0003`). Nie znikają po
+  zalogowaniu innej osoby w tej samej przeglądarce i są dostępne z innych
+  przeglądarek; nagrania i wyniki uruchomień zostają lokalnie.
 - Nowy silnik TTS **Wilga** (lion-ai/wilga): polski i angielski, 10 gotowych
   głosów, CPU, licencja CC BY-NC 4.0 z bramką akceptacji
   (`backend/engines/wilga/`, `docs/fork/wilga.md`).

@@ -5,12 +5,13 @@ import { apiJson } from '@/lib/api/client';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { cn } from '@/lib/utils';
 import { useXt } from './i18n';
-import { LOGOUT_PATH, useXeltoUser } from './session';
+import { LOGOUT_PATH, markSigningOut, useXeltoUser } from './session';
 
 const ITEM =
   'flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent';
 
 export async function signOut(assign: (url: string) => void = (url) => window.location.assign(url)) {
+  markSigningOut();
   try {
     const { logout_url } = await apiJson<{ logout_url: string }>(LOGOUT_PATH, { method: 'POST' });
     assign(logout_url || '/');

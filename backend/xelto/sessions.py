@@ -2,7 +2,9 @@
 
 The cookie carries a random token; only its SHA-256 is stored. The Keycloak
 refresh token is kept Fernet-encrypted so roles can be re-checked (and a user
-disabled in Keycloak loses access) without another sign-in.
+disabled in Keycloak loses access) without another sign-in. The id_token is
+kept the same way for sign-out, where Keycloak takes it as ``id_token_hint``
+and so skips its own "do you want to log out?" page.
 
 Calls are synchronous SQLite; the middleware runs them in a worker thread.
 """
@@ -16,6 +18,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from xelto.config import ADMIN_ROLE
+from cryptography.fernet import Fernet
+
 from xelto.crypto import InvalidToken, fernet, token_hash
 from xelto.identity import Identity
 
@@ -32,6 +36,7 @@ class Session:
     refresh_token: str | None
     roles_checked_at: float
     last_seen_at: float
+    id_token: str | None = None
 
     @property
     def roles_stale(self) -> bool:
@@ -42,6 +47,7 @@ class SessionStore:
     def __init__(self, db_path: Callable[[], str], secret: str):
         self._db_path = db_path
         self._fernet = fernet(secret, "refresh-token")
+        self._id_fernet = fernet(secret, "id-token")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self._db_path())
@@ -49,14 +55,14 @@ class SessionStore:
         conn.execute("PRAGMA foreign_keys=ON")
         return conn
 
-    def _seal(self, refresh_token: str | None) -> bytes | None:
-        return self._fernet.encrypt(refresh_token.encode()) if refresh_token else None
+    def _seal(self, token: str | None, box: Fernet | None = None) -> bytes | None:
+        return (box or self._fernet).encrypt(token.encode()) if token else None
 
-    def _open(self, blob: bytes | None) -> str | None:
+    def _open(self, blob: bytes | None, box: Fernet | None = None) -> str | None:
         if not blob:
             return None
         try:
-            return self._fernet.decrypt(bytes(blob)).decode()
+            return (box or self._fernet).decrypt(bytes(blob)).decode()
         except InvalidToken:
             return None
 
@@ -85,7 +91,8 @@ class SessionStore:
 
     # ── Sessions ─────────────────────────────────────────────────────────
 
-    def create(self, identity: Identity, refresh_token: str | None, user_agent: str = "") -> str:
+    def create(self, identity: Identity, refresh_token: str | None, user_agent: str = "",
+               id_token: str | None = None) -> str:
         raw = secrets.token_urlsafe(32)
         now = time.time()
         conn = self._connect()
@@ -93,11 +100,11 @@ class SessionStore:
             with conn:
                 conn.execute(
                     """INSERT INTO xelto_sessions(id_hash, sub, refresh_token_enc, roles, created_at,
-                         last_seen_at, expires_at, roles_checked_at, user_agent)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                         last_seen_at, expires_at, roles_checked_at, user_agent, id_token_enc)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (token_hash(raw), identity.sub, self._seal(refresh_token),
                      json.dumps(sorted(identity.roles)), now, now, now + ABSOLUTE_TIMEOUT, now,
-                     user_agent[:300]),
+                     user_agent[:300], self._seal(id_token, self._id_fernet)),
                 )
         finally:
             conn.close()
@@ -133,19 +140,25 @@ class SessionStore:
                 roles=roles, is_admin=ADMIN_ROLE in roles,
             )
             return Session(id_hash, identity, self._open(row["refresh_token_enc"]),
-                           row["roles_checked_at"], row["last_seen_at"])
+                           row["roles_checked_at"], row["last_seen_at"],
+                           # The column arrives with x0002; requests answered while
+                           # startup migrations still run read the older table.
+                           self._open(row["id_token_enc"] if "id_token_enc" in row.keys()
+                                      else None, self._id_fernet))
         finally:
             conn.close()
 
-    def update_roles(self, id_hash: str, identity: Identity, refresh_token: str | None) -> None:
+    def update_roles(self, id_hash: str, identity: Identity, refresh_token: str | None,
+                     id_token: str | None = None) -> None:
         conn = self._connect()
         try:
             with conn:
                 conn.execute(
                     """UPDATE xelto_sessions SET roles = ?, roles_checked_at = ?,
-                         refresh_token_enc = COALESCE(?, refresh_token_enc) WHERE id_hash = ?""",
+                         refresh_token_enc = COALESCE(?, refresh_token_enc),
+                         id_token_enc = COALESCE(?, id_token_enc) WHERE id_hash = ?""",
                     (json.dumps(sorted(identity.roles)), time.time(), self._seal(refresh_token),
-                     id_hash),
+                     self._seal(id_token, self._id_fernet), id_hash),
                 )
         finally:
             conn.close()

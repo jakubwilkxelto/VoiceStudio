@@ -1,6 +1,6 @@
 # Plan: poprawki dubbingu (UI i backend)
 
-Status: **propozycja, nic nie wdrożone.** Zebrane podczas testu dubbingu PL→EN
+Status: **propozycja; wdrożone F2, G1, G3** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
@@ -212,6 +212,28 @@ skąd wziąć głos.
 **Zmiana:** pusty stan z odnośnikami: Projektuj, gotowe głosy (z nazwą
 silnika, który je ma), zapis głosu mówcy z dubbingu.
 
+### E5 (P2). Nie wiadomo, gdzie „po prostu przeczytać tekst” i kiedy Klonuj, a kiedy Projektuj
+
+**Objaw:** w nawigacji nie ma zakładki „Mowa z tekstu” (TTS gotowym
+głosem). Generowanie tekstu jest w Klonuj i w Projektuj, a nazwy sugerują
+tworzenie nowego głosu, nie czytanie tekstu. Użytkownik nie wie, że do
+czytania tekstu zapisanym albo gotowym głosem służy Klonuj, a Projektuj tylko
+do stworzenia głosu z cech. Rozszerza E3.
+
+**Zmiana:**
+- w nawigacji i na Launchpadzie opisy jednym zdaniem pod nazwą zakładki
+  (i18n `en.json`/`pl.json`): Klonuj — „Czytaj tekst zapisanym głosem albo
+  głosem z nagrania”, Projektuj — „Stwórz nowy głos z cech (płeć, wiek,
+  wysokość), potem zapisz go do użycia w Klonuj”;
+- w Projektuj, po zapisaniu głosu, przycisk „Użyj w Klonuj” przenoszący do
+  Klonuj z wybranym profilem;
+- opcjonalnie wpis „Mowa z tekstu” w nawigacji jako alias Klonuj z otwartą
+  listą głosów (zapisane + gotowe głosy aktywnego silnika), bez nowego
+  widoku. Hak w nawigacji, logika w `electron/src/renderer/src/xelto/`.
+
+**Test:** parytet kluczy locale; przycisk „Użyj w Klonuj” otwiera Klonuj
+z `voiceId` zapisanego profilu.
+
 ### E4 (P3). Normalizacja tekstu
 
 Typograficzne apostrofy `’`, myślniki `—` i liczby („24”) psują wymowę
@@ -239,14 +261,206 @@ przekierować na logowanie albo pokazać stronę „Serwer startuje”, nigdy su
 JSON. Wyczyścić nieważne ciasteczko. Test: stare ciasteczko + GET `/`
 z `Accept: text/html` → przekierowanie, nie 401.
 
+### F2 (P2). Wylogowanie pyta o potwierdzenie drugi raz
+
+**Wdrożone:** sesja trzyma `id_token` (migracja `x0002`), wylogowanie wysyła `id_token_hint` (`bff.py`, `oidc.py`); testy w `tests/xelto_fork/test_signin.py`.
+
+**Objaw:** po kliknięciu „Wyloguj” w aplikacji użytkownik trafia na stronę
+Keycloaka z pytaniem „Czy na pewno chcesz się wylogować?”, choć decyzję już
+podjął.
+
+**Przyczyna (potwierdzona w kodzie):** `backend/xelto/oidc.py`
+`end_session_url()` wysyła do `end_session_endpoint` tylko `client_id`
+i `post_logout_redirect_uri`, bez `id_token_hint`. Keycloak (od 18) bez
+`id_token_hint` zawsze pokazuje ekran potwierdzenia. Sesja
+(`backend/xelto/sessions.py` `Session`) nie przechowuje `id_token`, więc
+nie ma go czym podpiąć.
+
+**Zmiana:**
+- przy callbacku (`bff.py`) zapisać `id_token` w sesji (po stronie serwera,
+  nigdy w ciasteczku);
+- `end_session_url(id_token)` dokłada `id_token_hint`, a sesja jest usuwana
+  dopiero po zbudowaniu URL-a;
+- sprawdzić, że `post_logout_redirect_uri` jest na liście „Valid post logout
+  redirect URIs” klienta w realmie (`deploy/…keycloak…`), inaczej Keycloak
+  pokaże błąd zamiast przekierowania.
+
+**Test:** URL wylogowania zawiera `id_token_hint` z sesji; sesja bez
+`id_token` (sprzed zmiany) daje URL bez podpowiedzi, a nie błąd.
+
+---
+
+## G. Workflow
+
+Kod: `electron/src/renderer/src/features/workflows/` (canvas `@xyflow/react`).
+
+### G1 (P1). Canvas laguje i przycina
+
+**Wdrożone:** pozycja do dokumentu dopiero po upuszczeniu (`!change.dragging`), zapis `localStorage` z opóźnieniem 300 ms i jeden zamiast dwóch (`xelto/debounced-storage.ts`). `useWorkflowMinZoom` i `memo` węzłów bez zmian (do zrobienia, jeśli profil wydajności dalej pokaże lagi).
+
+**Objaw:** przeciąganie kroków i przewijanie canvasu jest skokowe, interfejs
+przycina przy kilku krokach.
+
+**Przyczyna (z kodu, do potwierdzenia profilerem):** każda zmiana pozycji
+w trakcie przeciągania (`workflows-page.tsx`, `onNodesChange`, ~L295) woła
+`updateDocument`, czyli na każdą klatkę ruchu myszy:
+1. aktualizuje stan całej biblioteki workflowów;
+2. `use-workflow-library.ts` (~L84) zapisuje **całą bibliotekę** jako JSON do
+   `localStorage` (synchronicznie, w wątku UI), a `retryCleanup` zapisuje ją
+   drugi raz;
+3. `mappedNodes` liczy się od nowa (`stepSummary`, `stepSetupIssue`, `t()`
+   dla każdego kroku), a efekt `setNodes(mappedNodes)` (~L90) nadpisuje stan
+   węzłów React Flow, co renderuje wszystkie węzły.
+
+**Zmiana:**
+- pozycje w trakcie przeciągania trzymać tylko w stanie React Flow; do
+  dokumentu zapisywać na `onNodeDragStop`;
+- zapis do `localStorage` z opóźnieniem (debounce ~500 ms) i jeden zapis
+  zamiast dwóch;
+- `setNodes` z zachowaniem pozycji węzła, który jest właśnie przeciągany;
+  `WorkflowStepNode` w `memo`.
+
+Pliki upstreamu: zmiana w samym `workflows-page.tsx` i
+`use-workflow-library.ts` jest większa niż cienki hak. Opcja tańsza dla
+merge'a: wydzielić handler do `xelto/workflow-drag.ts` i podpiąć go jedną
+linią (`XELTO:`). Do rozważenia zgłoszenie upstreamowi jako issue (nie PR).
+
+**Test:** przeciągnięcie węzła o 100 zdarzeń `position` → 0 zapisów do
+`localStorage` w trakcie, 1 po `dragStop`. Ręcznie: profil wydajności w
+DevTools, przeciąganie przy 15 krokach bez klatek > 50 ms.
+
+### G2 (P2). Brak wyzwalania webhookiem i wywołań zewnętrznych narzędzi
+
+**Oczekiwanie:** workflow jak agent w ElevenLabs: uruchamiany z zewnątrz
+(webhook, API), w trakcie wywołujący zewnętrzne narzędzia (HTTP, MCP)
+i używający ich wyniku.
+
+**Stan dziś (z kodu):**
+- **Workflow działa wyłącznie w przeglądarce.** Silnik wykonania
+  (`workflow-runtime.ts`) jest w rendererze, definicje w `localStorage`
+  (G3). Backend nie zna workflowów: nie ma routera, tabeli ani endpointu do
+  ich uruchomienia. Wyzwolić workflow można tylko przyciskiem „Uruchom”
+  w otwartej karcie, więc **webhook jest dziś niemożliwy**.
+- **Nie ma kroku wywołującego narzędzie.** Wykonywalne kroki to tylko
+  `speak`, `normalize`, `transcribe`, `translate`, `convert` (switch
+  w `workflow-runtime.ts` ~L228) plus `condition`. Kroki `agent` i `call`
+  są w palecie, ale oznaczone jako szkic (`workflows.local_draft`,
+  `workflow-step-palette.tsx` ~L85); dojście do nich w trakcie uruchomienia
+  kończy się błędem `unsupported`. `call` tylko przenosi numer i opis do
+  widoku Połączeń (Twilio).
+- **MCP działa tylko w drugą stronę:** VoiceStudio wystawia własne
+  narzędzia (`/mcp`: `generate_speech`, `transcribe`…) dla zewnętrznych
+  agentów, ale samo nie jest klientem MCP. Webhooki w backendzie
+  (`calls.py`, `telephony_twilio.py`) obsługują tylko zdarzenia Twilio.
+
+**Zmiana (duża, do uzgodnienia zakresu; osobna gałąź `feat/workflow-server`):**
+1. **Wykonanie po stronie serwera.** Definicje workflowów w bazie
+   (alembic, własność wiersza jak przy innych danych multiuser; razem z G3),
+   silnik wykonania w `backend/xelto/workflows/` wywołujący te same serwisy
+   co dziś endpointy UI, przez kolejkę `core/tasks.py`. Renderer tylko
+   edytuje i pokazuje postęp.
+2. **Wyzwalacze:** `POST /api/xelto/workflows/{id}/run` (Bearer / sesja)
+   oraz webhook `POST /api/xelto/hooks/{token}` z sekretnym tokenem na
+   workflow (rotowalny, wynik przez `callback_url` albo odpytywanie
+   `GET …/runs/{run_id}`). Wejście webhooka (tekst, URL audio) mapowane na
+   krok `start`.
+3. **Krok „Narzędzie HTTP”:** metoda, URL, nagłówki, szablon body ze
+   zmiennymi z poprzednich kroków, wyciągnięcie pola z odpowiedzi (JSONPath).
+   Sekrety (klucze API) w zaszyfrowanym magazynie ustawień, nie w definicji.
+4. **Krok „Narzędzie MCP”:** podłączenie zewnętrznego serwera MCP (lista
+   serwerów w ustawieniach admina), wybór narzędzia i mapowanie argumentów.
+5. **Krok „Agent” wykonywalny:** LLM z istniejących LLM Providers dostaje
+   instrukcje i listę narzędzi (HTTP/MCP) i sam decyduje o wywołaniach
+   (limit iteracji i czasu).
+
+**Ryzyka do opisania przed wdrożeniem:**
+- local-first (`CLAUDE.local.md`): każde wywołanie zewnętrzne tylko
+  z jawnie skonfigurowanym adresem, nic domyślnie włączonego;
+- SSRF: krok HTTP i webhook z `callback_url` mogą sięgać do sieci
+  wewnętrznej. Lista dozwolonych hostów, blokada adresów prywatnych poza
+  wyjątkami admina, bez podążania za przekierowaniami (wzorzec: zabezpieczenia
+  połączeń do usług lokalnych z `TOOL.md` §13);
+- webhook to publiczny punkt wejścia: limit żądań, rozmiaru wejścia, czasu
+  i kolejki GPU (jedno zadanie naraz na 8 GB);
+- w multiuser workflow wykonuje się z uprawnieniami właściciela, nie
+  wywołującego.
+
+**Testy:** webhook z błędnym tokenem → 404; z dobrym → run w kolejce
+z właścicielem workflowu; krok HTTP do `127.0.0.1` bez wyjątku admina →
+odrzucony; agent przekraczający limit iteracji → błąd, nie pętla.
+
+### G4 (P3). Mało kroków
+
+Poza narzędziami (G2) brakuje kroków łączących główne funkcje aplikacji:
+dubbing pliku (`/dub/*`), audiobook z pliku, zapis wyniku do projektu, pętla
+po wielu plikach, miks z tłem. Kroki `agent` i `call` do czasu G2 oznaczyć
+w palecie wyraźniej („szkic, nie wykona się”) albo blokować uruchomienie
+z nimi już przy walidacji, nie w trakcie.
+
+### G3 (P2). Workflowy zapisane tylko w przeglądarce
+
+**Wdrożone:** `/api/xelto/workflows` (`backend/xelto/user_data.py`, migracja `x0003`), `xelto/workflow-sync.tsx`. Nagrania i wyniki uruchomień zostają w IndexedDB.
+
+**Objaw (z kodu):** biblioteka workflowów jest w `localStorage`
+(`WORKFLOW_STORAGE_KEY`). W trybie multiuser nie jest przypisana do konta:
+po zmianie przeglądarki albo komputera workflowów nie ma, a na wspólnym
+komputerze widzą je wszyscy, którzy korzystają z tej samej przeglądarki.
+
+**Zmiana:** w trybie multiuser zapis biblioteki na serwerze, przypisany do
+użytkownika (nowy endpoint w `backend/xelto/`, własność wiersza jak przy
+innych danych), z jednorazowym przeniesieniem z `localStorage`.
+
+---
+
+## H. Nawigacja
+
+### H1 (P2). Panel boczny zwija się sam przy każdym wejściu
+
+**Objaw:** użytkownik rozwija panel boczny menu, a po przejściu na inną
+stronę albo odświeżeniu znowu jest zwinięty do paska ikon.
+
+**Przyczyna (z kodu):** stan jest już w `localStorage`
+(`voicestudio.workspace-layout`, `lib/store/workspace.ts`), ale:
+- przy domyślnie włączonym automatycznym zwijaniu (`autoCollapseSidebar`)
+  panel zwija się na stronach z własnym panelem (Projekty, Transkrypcja,
+  Narzędzia…) i w oknach o szerokości do 1200 px CSS. Do tego progu wlicza
+  się skalowanie Windows i zoom przeglądarki, więc laptop 1920 px przy
+  skalowaniu 175% jest już „wąski”;
+- ręczne rozwinięcie zapisuje tylko `expandedLibraryContext` =
+  `ścieżka:czy-wąskie-okno` (`use-workspace-sidebar.ts` ~L67-73), czyli
+  działa **tylko na tej jednej stronie**;
+- `read()` w `workspace.ts` **nie odczytuje** `expandedLibraryContext`
+  z `localStorage`, więc po odświeżeniu nawet ta jedna strona wraca do
+  zwiniętej.
+
+**Obejście dziś:** Ustawienia → Wygląd → „Nie zwijaj paska bocznego”
+(ukryte pod opisem na żądanie, łatwe do przeoczenia).
+
+**Zmiana:**
+- ręczne zwinięcie/rozwinięcie traktować jako preferencję globalną:
+  rozwinięcie przez użytkownika ustawia `autoCollapseSidebar: false`,
+  zwinięcie ręczne `libraryOpen: false`; oba są już zapisywane;
+- automatyczne zwijanie zostaje tylko do czasu pierwszej ręcznej decyzji
+  (oraz zawsze przy naprawdę wąskim oknie, np. < 900 px, gdzie panel
+  zasłaniałby treść);
+- poprawić `read()`, żeby nie gubił zapisanych pól.
+
+Hak: kilka linii w `use-workspace-sidebar.ts` / `workspace.ts` (`XELTO:`),
+logika w `xelto/sidebar-preference.ts`.
+
+**Test:** rozwinięcie → przejście na `/projects` → panel rozwinięty;
+odświeżenie → nadal rozwinięty; zwinięcie → odświeżenie → zwinięty.
+
 ---
 
 ## Kolejność wdrożenia
 
-1. A1, A2, B1, D1 (błędne wyniki i blokady), z testami backendu.
-2. A3, A4, B2, C1, C2 (najwięcej dezorientacji w UI).
-3. D2, D3, B3, E1, E2, F1.
+1. A1, A2, B1, D1, G1 (błędne wyniki, blokady, nieużywalny Workflow), z testami.
+2. A3, A4, B2, C1, C2, E5, F2, H1 (najwięcej dezorientacji w UI).
+3. D2, D3, B3, E1, E2, F1, G3, G4.
 4. C3, C4, B4, D4, E3, E4.
+5. G2 (serwerowe workflowy, webhook, narzędzia) jako osobny projekt po
+   uzgodnieniu zakresu; wymaga G3.
 
 ## Weryfikacja
 
@@ -257,4 +471,6 @@ bun run test && bun run typecheck
 
 Ręcznie: to samo nagranie z linku i z pliku, język „Auto”, PL→EN, narracja
 włączona; ścieżka EN po angielsku, plan bez blokady, zmiana silnika
-generuje audio od nowa.
+generuje audio od nowa. Wylogowanie wraca do aplikacji bez ekranu
+potwierdzenia Keycloaka. Przeciąganie kroków w Workflow płynne przy 15
+krokach.

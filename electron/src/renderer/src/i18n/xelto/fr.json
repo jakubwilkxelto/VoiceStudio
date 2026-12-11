@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "Le serveur est en cours de configuration",
     "pending_body": "Un administrateur termine la configuration initiale de ce serveur VoiceStudio. Cette page continuera d’elle-même une fois prête."
+  },
+  "workflows": {
+    "loading": "Chargement de vos workflows…",
+    "sync_failed": "Impossible d’enregistrer vos workflows sur le serveur. Les modifications sont conservées dans ce navigateur pour le moment.",
+    "conflict": "Ce workflow a été modifié dans un autre onglet. La version la plus récente a été chargée."
   }
 }

@@ -102,14 +102,19 @@ class OidcClient:
         })
         return f"{endpoint}?{query}"
 
-    async def end_session_url(self) -> str | None:
+    async def end_session_url(self, id_token_hint: str | None = None) -> str | None:
+        """Keycloak's sign-out URL. With ``id_token_hint`` Keycloak ends the
+        session straight away; without it, it asks the user to confirm first."""
         endpoint = (await self.metadata()).get("end_session_endpoint")
         if not endpoint:
             return None
-        query = urlencode({
+        params = {
             "client_id": self.settings.client_id,
             "post_logout_redirect_uri": f"{self.settings.public_url}/",
-        })
+        }
+        if id_token_hint:
+            params["id_token_hint"] = id_token_hint
+        query = urlencode(params)
         return f"{endpoint}?{query}"
 
     async def _token_request(self, data: dict) -> TokenSet:

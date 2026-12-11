@@ -45,6 +45,7 @@ import { nodeTypes, stepSummary, type CanvasNode } from './workflow-step-node';
 import { WorkflowTemplatePicker } from './workflow-template-picker';
 import { WorkflowTitleBar } from './workflow-title-bar';
 import { FitWorkflowOnOpen, workflowFitPadding, useWorkflowMinZoom } from './workflow-fit';
+import { XeltoWorkflowsGate } from '@/xelto/workflow-sync'; // XELTO: fork G3
 
 function WorkflowCanvas({
   onCalls,
@@ -302,7 +303,8 @@ function WorkflowCanvas({
               }
               const positions = new Map(
                 changes.flatMap((change) =>
-                  change.type === 'position' && change.position
+                  // XELTO: skip mid-drag frames; React Flow holds them and onNodeDragStop saves the end (fork G1).
+                  change.type === 'position' && change.position && !change.dragging
                     ? [[change.id, change.position] as const]
                     : [],
                 ),
@@ -435,12 +437,15 @@ export function WorkflowsPage() {
   return (
     <div className="h-full min-h-0">
       <ReactFlowProvider>
-        <WorkflowCanvas
-          onCalls={(call) => {
-            pendingCallDraft = call ? { to: call.phone, brief: call.text } : undefined;
-            runRendererTask('Open Calls from the workflow canvas', () => navigate({ to: '/calls' }));
-          }}
-        />
+        {/* XELTO: loads the user's server copy first in multi-user mode (fork G3). */}
+        <XeltoWorkflowsGate>
+          <WorkflowCanvas
+            onCalls={(call) => {
+              pendingCallDraft = call ? { to: call.phone, brief: call.text } : undefined;
+              runRendererTask('Open Calls from the workflow canvas', () => navigate({ to: '/calls' }));
+            }}
+          />
+        </XeltoWorkflowsGate>
       </ReactFlowProvider>
     </div>
   );
