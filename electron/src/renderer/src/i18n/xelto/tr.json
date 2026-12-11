@@ -24,7 +24,13 @@
     "change_source": "Konuşma dilini değiştir",
     "change_source_title": "Konuşma dili değiştirilsin mi?",
     "change_source_body": "Mevcut çeviriler önceki dilden yapıldı ve silinecek. Değişiklikten sonra yeniden çevirin.",
-    "change_source_confirm": "Değiştir ve çevirileri sil"
+    "change_source_confirm": "Değiştir ve çevirileri sil",
+    "engine_clones": "Ses: {{engine}} · klonlama ✓",
+    "engine_clone_depends": "Ses: {{engine}} · klonlama seçilen modele bağlı",
+    "engine_no_clone": "{{engine}} ses klonlayamaz, bu yüzden dublaj konuşmacıların seslerini korumaz. Klonlama destekleyen bir motor seçin.",
+    "engine_models": "Modeller",
+    "engine_ask_admin": "Değiştirmesi için bir yöneticiye başvurun.",
+    "narration_times_edited": "Süreler elle değiştirildi ve SRT'den farklı."
   },
   "plan": {
     "beyond_media": "kaydın bitişinden sonra bitiyor ({{end}})",
@@ -48,6 +54,15 @@
     "design_hint": "Özelliklerden yeni bir ses oluşturun, ardından Klonla’da kullanın"
   },
   "design": {
-    "use_in_clone": "Klonla’da kullan"
+    "use_in_clone": "Klonla’da kullan",
+    "keep_seed": "Tohumu koru",
+    "keep_seed_hint": "Her yeni çekim yeni bir tohum alır, yani sesin farklı bir çeşididir. Aynı sesi yeniden üretmek için açın.",
+    "long_text_hint": "Uzun metin bozuk çıkabilir. Sesi kısa bir örnekle tasarlayın, kaydedin ve tam metni {{clone}} bölümünde üretin.",
+    "describe_recognized": "Tanınan: {{items}}.",
+    "describe_unrecognized": "Tanınmayan: {{items}}.",
+    "describe_none": "Açıklama tanınmadı. Özellikleri aşağıdaki {{details}} bölümünde ayarlayın."
+  },
+  "workflow_run": {
+    "invalid_draft": "Bu adım bir taslak ve henüz çalıştırılamaz. İş akışını çalıştırmak için kaldırın."
   }
 }

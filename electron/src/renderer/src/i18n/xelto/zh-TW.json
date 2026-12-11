@@ -24,7 +24,13 @@
     "change_source": "更改口說語言",
     "change_source_title": "更改口說語言？",
     "change_source_body": "現有譯文由先前的語言翻譯而來，將被刪除。更改後請重新翻譯。",
-    "change_source_confirm": "更改並刪除譯文"
+    "change_source_confirm": "更改並刪除譯文",
+    "engine_clones": "語音：{{engine}} · 支援複製 ✓",
+    "engine_clone_depends": "語音：{{engine}} · 是否支援複製取決於所選模型",
+    "engine_no_clone": "{{engine}} 無法複製聲音，配音將無法保留說話者的聲音。請選擇支援複製的引擎。",
+    "engine_models": "模型",
+    "engine_ask_admin": "請聯絡管理員變更。",
+    "narration_times_edited": "時間已手動修改，與 SRT 不同。"
   },
   "plan": {
     "beyond_media": "在錄音結束後才結束（{{end}}）",
@@ -48,6 +54,15 @@
     "design_hint": "依特徵建立新聲音，再到複製中使用"
   },
   "design": {
-    "use_in_clone": "在複製中使用"
+    "use_in_clone": "在複製中使用",
+    "keep_seed": "保留種子",
+    "keep_seed_hint": "每次新生成都會使用新種子，因此是該聲音的另一個變體。開啟後可再次生成相同的聲音。",
+    "long_text_hint": "長文字可能會失真。請先用簡短樣本設計聲音並儲存，再於「{{clone}}」中生成完整文字。",
+    "describe_recognized": "已辨識：{{items}}。",
+    "describe_unrecognized": "未辨識：{{items}}。",
+    "describe_none": "無法辨識此描述。請在下方「{{details}}」中設定特徵。"
+  },
+  "workflow_run": {
+    "invalid_draft": "此步驟為草稿，暫時無法執行。刪除它即可執行工作流程。"
   }
 }

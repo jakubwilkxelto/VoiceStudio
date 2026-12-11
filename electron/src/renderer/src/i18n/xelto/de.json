@@ -24,7 +24,13 @@
     "change_source": "Gesprochene Sprache ändern",
     "change_source_title": "Gesprochene Sprache ändern?",
     "change_source_body": "Vorhandene Übersetzungen stammen aus der vorherigen Sprache und werden entfernt. Danach erneut übersetzen.",
-    "change_source_confirm": "Ändern und Übersetzungen entfernen"
+    "change_source_confirm": "Ändern und Übersetzungen entfernen",
+    "engine_clones": "Stimme: {{engine}} · Klonen ✓",
+    "engine_clone_depends": "Stimme: {{engine}} · Klonen hängt vom gewählten Modell ab",
+    "engine_no_clone": "{{engine}} kann keine Stimmen klonen, daher behält die Synchronisation die Stimmen der Sprecher nicht. Wähle eine Engine mit Klonen.",
+    "engine_models": "Modelle",
+    "engine_ask_admin": "Bitte einen Administrator, sie zu ändern.",
+    "narration_times_edited": "Die Zeiten wurden von Hand geändert und weichen von der SRT ab."
   },
   "plan": {
     "beyond_media": "endet nach dem Ende der Aufnahme ({{end}})",
@@ -48,6 +54,15 @@
     "design_hint": "Neue Stimme aus Merkmalen erstellen und dann in Klonen verwenden"
   },
   "design": {
-    "use_in_clone": "In Klonen verwenden"
+    "use_in_clone": "In Klonen verwenden",
+    "keep_seed": "Seed behalten",
+    "keep_seed_hint": "Jede neue Aufnahme erhält einen neuen Seed und ist damit eine andere Variante der Stimme. Einschalten, um dieselbe Stimme erneut zu erzeugen.",
+    "long_text_hint": "Langer Text kann verzerrt klingen. Entwirf die Stimme mit einer kurzen Probe, speichere sie und erzeuge den ganzen Text unter {{clone}}.",
+    "describe_recognized": "Erkannt: {{items}}.",
+    "describe_unrecognized": "Nicht erkannt: {{items}}.",
+    "describe_none": "Die Beschreibung wurde nicht erkannt. Lege die Merkmale unten unter {{details}} fest."
+  },
+  "workflow_run": {
+    "invalid_draft": "Dieser Schritt ist ein Entwurf und kann noch nicht ausgeführt werden. Entferne ihn, um den Workflow auszuführen."
   }
 }

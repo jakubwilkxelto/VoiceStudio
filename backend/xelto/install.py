@@ -29,11 +29,13 @@ def install(app, *, oidc_transport=None) -> None:
     # xelto.config.USER_PEER); load_settings() refused any operator value.
     os.environ["OMNIVOICE_TRUSTED_NETWORKS"] = USER_PEER_NETWORK
     from xelto import file_guard
+    from xelto.engine_install import admit_admin_installs
 
     file_guard.configured_mode = settings.files_mode
     _insert_middleware(app, settings, oidc_transport)
     _relax_owner_writes(app)
     _admit_signed_in_admin_to_diagnostics(app)
+    admit_admin_installs(app)
     _chain_migrations_after_init_db()
     _build_as_system()
     _scope_data()

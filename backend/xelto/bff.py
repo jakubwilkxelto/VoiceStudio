@@ -24,6 +24,7 @@ from xelto import ownership
 from xelto.store import connect_both
 from xelto.authn import Authenticator
 from xelto.crypto import InvalidToken, fernet
+from xelto.navigation import clear_cookie
 from xelto.oidc import InvalidGrant, OidcError, TokenRejected
 from xelto.sessions import ABSOLUTE_TIMEOUT
 
@@ -81,8 +82,7 @@ class SignInEndpoints:
                             secure=self.settings.secure_cookies, samesite="lax")
 
     def _clear(self, response: Response, name: str) -> None:
-        response.delete_cookie(name, path="/", httponly=True,
-                               secure=self.settings.secure_cookies, samesite="lax")
+        clear_cookie(response, self.settings, name)
 
     async def login(self, request: Request) -> Response:
         state, nonce = secrets.token_urlsafe(24), secrets.token_urlsafe(24)

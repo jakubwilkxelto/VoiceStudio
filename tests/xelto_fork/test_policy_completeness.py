@@ -53,6 +53,13 @@ def test_unclassified_default_is_admin():
     assert classify("POST", "/a/route/upstream/adds/tomorrow") == (RouteClass.ADMIN, False)
 
 
+def test_spa_shell_routes_are_public():
+    # main.py adds "/" and "/index.html" with OMNIVOICE_PUBLIC_API_BASE (fork F1).
+    for path in ("/", "/index.html", "/*"):
+        assert classify("GET", path) == (RouteClass.PUBLIC, True)
+    assert classify("POST", "/") == (RouteClass.ADMIN, False)
+
+
 def test_health_is_public():
     assert ("GET", "/health") in snapshot_routes()
     assert classify("GET", "/health") == (RouteClass.PUBLIC, True)

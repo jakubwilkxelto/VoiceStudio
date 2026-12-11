@@ -24,7 +24,13 @@
     "change_source": "話し言葉を変更",
     "change_source_title": "話し言葉を変更しますか？",
     "change_source_body": "既存の翻訳は前の言語から作成されたため削除されます。変更後にもう一度翻訳してください。",
-    "change_source_confirm": "変更して翻訳を削除"
+    "change_source_confirm": "変更して翻訳を削除",
+    "engine_clones": "音声: {{engine}} · クローン対応 ✓",
+    "engine_clone_depends": "音声: {{engine}} · クローン対応は選択したモデルによります",
+    "engine_no_clone": "{{engine}} は声をクローンできないため、吹き替えで話者の声は保たれません。クローン対応のエンジンを選んでください。",
+    "engine_models": "モデル",
+    "engine_ask_admin": "変更は管理者に依頼してください。",
+    "narration_times_edited": "タイミングは手動で変更されており、SRT と異なります。"
   },
   "plan": {
     "beyond_media": "録音の終了後に終わっています（{{end}}）",
@@ -48,6 +54,15 @@
     "design_hint": "特徴から新しい声を作り、クローンで使います"
   },
   "design": {
-    "use_in_clone": "クローンで使う"
+    "use_in_clone": "クローンで使う",
+    "keep_seed": "シードを固定",
+    "keep_seed_hint": "新しいテイクごとに新しいシードが使われ、別のバリエーションの声になります。同じ声をもう一度生成するにはオンにします。",
+    "long_text_hint": "長いテキストは歪むことがあります。短いサンプルで声をデザインして保存し、全文は「{{clone}}」で生成してください。",
+    "describe_recognized": "認識された特徴: {{items}}。",
+    "describe_unrecognized": "認識されなかった語: {{items}}。",
+    "describe_none": "説明を認識できませんでした。下の「{{details}}」で特徴を設定してください。"
+  },
+  "workflow_run": {
+    "invalid_draft": "このステップは下書きのため、まだ実行できません。ワークフローを実行するには削除してください。"
   }
 }

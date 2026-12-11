@@ -1,4 +1,5 @@
 import { DubScriptComparison } from './dub-script-comparison';
+import { XeltoNarrationTimesNotice } from '@/xelto/narration-notice'; // XELTO: fork B3
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DownloadIcon, FolderOpenIcon, Undo2Icon } from 'lucide-react';
@@ -168,17 +169,8 @@ export function DubNarrationPanel({
         </div>
       </div>
       {active && compareNarration(captions, session.segments).some((row) => !row.matches) && (
-        <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
-          <span className="min-w-0 flex-1">{t('dub.compare_mismatch')}</span>
-          <Button
-            size="xs"
-            variant="outline"
-            disabled={disabled}
-            onClick={() => restoreDubNarrationWindows()}
-          >
-            {t('dub.restore_srt_times')}
-          </Button>
-        </div>
+        // XELTO: hand-edited times are a note, not an error (fork B3).
+        <XeltoNarrationTimesNotice disabled={disabled} onRestore={() => restoreDubNarrationWindows()} />
       )}
       {active && (
         <p className="text-xs font-medium text-primary">

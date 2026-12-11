@@ -24,7 +24,13 @@
     "change_source": "更改口语语言",
     "change_source_title": "更改口语语言？",
     "change_source_body": "现有译文由之前的语言翻译而来，将被删除。更改后请重新翻译。",
-    "change_source_confirm": "更改并删除译文"
+    "change_source_confirm": "更改并删除译文",
+    "engine_clones": "语音：{{engine}} · 支持克隆 ✓",
+    "engine_clone_depends": "语音：{{engine}} · 是否支持克隆取决于所选模型",
+    "engine_no_clone": "{{engine}} 无法克隆声音，配音将无法保留说话人的声音。请选择支持克隆的引擎。",
+    "engine_models": "模型",
+    "engine_ask_admin": "请联系管理员更改。",
+    "narration_times_edited": "时间已手动修改，与 SRT 不同。"
   },
   "plan": {
     "beyond_media": "在录音结束后才结束（{{end}}）",
@@ -48,6 +54,15 @@
     "design_hint": "根据特征创建新声音，然后在克隆中使用"
   },
   "design": {
-    "use_in_clone": "在克隆中使用"
+    "use_in_clone": "在克隆中使用",
+    "keep_seed": "保留种子",
+    "keep_seed_hint": "每次新生成都会使用新种子，因此是该声音的另一个变体。开启后可再次生成相同的声音。",
+    "long_text_hint": "长文本可能会失真。请先用简短样本设计声音并保存，再在“{{clone}}”中生成完整文本。",
+    "describe_recognized": "已识别：{{items}}。",
+    "describe_unrecognized": "未识别：{{items}}。",
+    "describe_none": "无法识别该描述。请在下方“{{details}}”中设置特征。"
+  },
+  "workflow_run": {
+    "invalid_draft": "此步骤为草稿，暂时无法运行。删除它即可运行工作流。"
   }
 }

@@ -24,7 +24,13 @@
     "change_source": "Ubah bahasa lisan",
     "change_source_title": "Ubah bahasa lisan?",
     "change_source_body": "Terjemahan yang ada dibuat dari bahasa sebelumnya dan akan dihapus. Terjemahkan lagi setelah perubahan.",
-    "change_source_confirm": "Ubah dan hapus terjemahan"
+    "change_source_confirm": "Ubah dan hapus terjemahan",
+    "engine_clones": "Suara: {{engine}} · kloning ✓",
+    "engine_clone_depends": "Suara: {{engine}} · kloning bergantung pada model yang dipilih",
+    "engine_no_clone": "{{engine}} tidak bisa mengkloning suara, jadi sulih suara tidak akan mempertahankan suara pembicara. Pilih mesin yang mendukung kloning.",
+    "engine_models": "Model",
+    "engine_ask_admin": "Minta administrator untuk mengubahnya.",
+    "narration_times_edited": "Waktu diubah secara manual dan berbeda dari SRT."
   },
   "plan": {
     "beyond_media": "berakhir setelah akhir rekaman ({{end}})",
@@ -48,6 +54,15 @@
     "design_hint": "Buat suara baru dari ciri-ciri, lalu gunakan di Kloning"
   },
   "design": {
-    "use_in_clone": "Gunakan di Kloning"
+    "use_in_clone": "Gunakan di Kloning",
+    "keep_seed": "Pertahankan seed",
+    "keep_seed_hint": "Setiap take baru mendapat seed baru, jadi menjadi varian suara yang berbeda. Aktifkan untuk membuat suara yang sama lagi.",
+    "long_text_hint": "Teks panjang bisa terdengar terdistorsi. Rancang suara dengan sampel pendek, simpan, lalu buat teks lengkap di {{clone}}.",
+    "describe_recognized": "Dikenali: {{items}}.",
+    "describe_unrecognized": "Tidak dikenali: {{items}}.",
+    "describe_none": "Deskripsi tidak dikenali. Atur ciri-cirinya di {{details}} di bawah."
+  },
+  "workflow_run": {
+    "invalid_draft": "Langkah ini masih draf dan belum bisa dijalankan. Hapus untuk menjalankan alur kerja."
   }
 }

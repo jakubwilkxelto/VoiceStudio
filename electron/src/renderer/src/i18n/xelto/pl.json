@@ -24,7 +24,13 @@
     "change_source": "Zmień język mówiony",
     "change_source_title": "Zmienić język mówiony?",
     "change_source_body": "Istniejące tłumaczenia powstały z poprzedniego języka i zostaną usunięte. Po zmianie przetłumacz ponownie.",
-    "change_source_confirm": "Zmień i usuń tłumaczenia"
+    "change_source_confirm": "Zmień i usuń tłumaczenia",
+    "engine_clones": "Głos: {{engine}} · klonowanie ✓",
+    "engine_clone_depends": "Głos: {{engine}} · klonowanie zależy od wybranego modelu",
+    "engine_no_clone": "{{engine}} nie klonuje głosu, więc dubbing nie zachowa głosów mówców. Wybierz silnik z klonowaniem.",
+    "engine_models": "Modele",
+    "engine_ask_admin": "Poproś administratora o zmianę.",
+    "narration_times_edited": "Czasy zmienione ręcznie, różnią się od SRT."
   },
   "plan": {
     "beyond_media": "kończy się po końcu nagrania ({{end}})",
@@ -48,6 +54,15 @@
     "design_hint": "Stwórz nowy głos z cech, potem używaj go w Klonuj"
   },
   "design": {
-    "use_in_clone": "Użyj w Klonuj"
+    "use_in_clone": "Użyj w Klonuj",
+    "keep_seed": "Zachowaj ziarno",
+    "keep_seed_hint": "Każde nowe ujęcie dostaje nowe ziarno, więc jest innym wariantem głosu. Włącz, żeby wygenerować ten sam głos jeszcze raz.",
+    "long_text_hint": "Długi tekst może wyjść zniekształcony. Zaprojektuj głos na krótkiej próbce, zapisz go, a pełny tekst wygeneruj w zakładce {{clone}}.",
+    "describe_recognized": "Rozpoznano: {{items}}.",
+    "describe_unrecognized": "Nie rozpoznano: {{items}}.",
+    "describe_none": "Opis nie został rozpoznany. Ustaw cechy w sekcji {{details}} poniżej."
+  },
+  "workflow_run": {
+    "invalid_draft": "Ten krok to szkic i jeszcze się nie wykona. Usuń go, żeby uruchomić workflow."
   }
 }

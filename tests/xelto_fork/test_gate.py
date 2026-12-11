@@ -250,6 +250,50 @@ def test_idle_session_expires(alice, db_path):
     assert alice.get("/profiles").status_code == 401
 
 
+# ── Page loads while the server starts (fork F1) ─────────────────────────
+# build_app() has no SPA mount: like main.app before _phase_a_finalize().
+
+_HTML = {"accept": "text/html,application/xhtml+xml"}
+
+
+def _clears_session(res) -> bool:
+    return any(h.startswith("__Host-xelto_sid=") and "Max-Age=0" in h
+               for h in res.headers.get_list("set-cookie"))
+
+
+def test_stale_cookie_page_load_gets_starting_page(alice, db_path):
+    _age_sessions(db_path, sessions.IDLE_TIMEOUT + 1)
+    res = alice.get("/", headers={**_HTML, "accept-language": "pl-PL,pl;q=0.9"})
+    assert res.status_code == 503
+    assert res.headers["content-type"].startswith("text/html")
+    assert res.headers["retry-after"] == "3"
+    assert 'http-equiv="refresh"' in res.text and "uruchamia" in res.text
+    assert _clears_session(res)
+
+
+def test_anonymous_page_load_gets_starting_page(client):
+    res = client.get("/dub", headers=_HTML)
+    assert res.status_code == 503 and "is starting" in res.text
+    assert not _clears_session(res)
+
+
+def test_stale_cookie_api_call_stays_json_and_drops_cookie(alice, db_path):
+    _age_sessions(db_path, sessions.IDLE_TIMEOUT + 1)
+    res = alice.get("/profiles", headers={"accept": "application/json"})
+    assert res.status_code == 401
+    assert res.json() == {"detail": "session expired"}
+    assert _clears_session(res)
+    # Unmatched non-page requests still get the policy's JSON refusal.
+    res = alice.get("/dub", headers={"accept": "application/json"})
+    assert res.status_code == 401 and res.headers["content-type"] == "application/json"
+
+
+def test_api_paths_never_get_the_page(client):
+    res = client.get("/api/unknown", headers=_HTML)
+    assert res.status_code == 401
+    assert res.json() == {"detail": "login required"}
+
+
 # ── WebSockets ───────────────────────────────────────────────────────────
 
 def _ws_headers(client, origin=PUBLIC_URL):

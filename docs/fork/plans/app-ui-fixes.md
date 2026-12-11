@@ -1,13 +1,13 @@
 # Plan: poprawki UI i backendu (dubbing, głos, multiuser, Workflow)
 
-Status: **propozycja; wdrożone etapy 1–2 (A1–A4, B1, B2, C1, C2, D1, E5, F2, G1, G3, H1)** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
+Status: **propozycja; wdrożone etapy 1–3 (A1–A4, B1–B3, C1, C2, D1–D3, E1, E2, E5, F1, F2, G1, G3, G4 (tylko blokada szkiców), H1)** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
 | Stan | Punkty |
 |---|---|
-| Wdrożone | A1–A4, B1, B2, C1, C2, D1, E5, F2, G1, G3, H1 |
-| Otwarte | B3, B4, C3, C4, D2–D4, E1–E4, F1, G2, G4 |
+| Wdrożone | A1–A4, B1–B3, C1, C2, D1–D3, E1, E2, E5, F1, F2, G1, G3, G4 (blokada szkiców), H1 |
+| Otwarte | B4, C3, C4, D4, E3, E4, G2, G4 (nowe kroki) |
 
 Gałąź robocza: `fix/app-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
 `CLAUDE.local.md`: nowa logika w nowych plikach, w plikach upstreamu tylko
@@ -105,6 +105,8 @@ wymienia segmenty: numer, czas, powód („kończy się po końcu nagrania”,
 
 ### B3 (P2). „Czasy nie zgadzają się z oryginalnym SRT”
 
+**Wdrożone:** `xelto/narration-notice.tsx` w `dub-narration-panel.tsx`: szary `role="status"` „Czasy zmienione ręcznie, różnią się od SRT” i „Przywróć czasy SRT” jako przycisk `ghost`. Dialog porównania bez zmian.
+
 **Objaw:** ręczna poprawka końca segmentu w trybie narracji daje czerwony
 komunikat i „Przywróć czasy SRT”, który cofa poprawkę. Nie wiadomo, czy to
 błąd, czy informacja.
@@ -175,6 +177,8 @@ tekst, inny silnik → nowy odcisk.
 
 ### D2 (P2). Wybór silnika dla dubbingu
 
+**Wdrożone:** `xelto/dub-engine.tsx` w kroku „Audio” (`dub-generation-review.tsx`): „Głos: {silnik} · klonowanie ✓”, „zależy od wybranego modelu” (`supports_cloning: null`) albo ostrzeżenie dla silnika bez klonowania, z linkiem do Modeli (zwykły użytkownik w multiuser: „poproś administratora”). Silniki bez klonowania rozpoznawane po `supports_cloning=false` z `/engines`, bez osobnej listy.
+
 **Objaw:** dubbing używa globalnie aktywnego silnika TTS. W UI dubbingu nie
 widać, który to, ani że musi obsługiwać klonowanie.
 
@@ -183,6 +187,8 @@ klonowanie ✓”) z linkiem do Modeli. Silniki bez klonowania (Wilga,
 KittenTTS) oznaczyć jako nieobsługiwane w dubbingu.
 
 ### D3 (P2). Instalacja silnika z UI zablokowana w Dockerze
+
+**Wdrożone:** `backend/xelto/engine_install.py`. Instalacja sidecar i runtime audio.cpp ma klasę ADMIN (wcześniej DISABLED), `require_desktop` przepuszcza zalogowanego admina tylko na tych dwóch trasach, a trasy statusu zwracają mu `install_allowed: true`. SoniTranslate zostaje DISABLED. Przeładowanie `prefs.restore_env` okazało się zbędne: `sidecar_install._persist` sam ustawia `os.environ` i unieważnia bootstrap silnika, a restart był potrzebny tylko przy instalacji skryptem spoza procesu. Testy: `tests/xelto_fork/test_engine_install.py`.
 
 **Objaw:** `POST /engines/sidecar/{id}/install` wymaga `require_desktop`
 (loopback). Przez proxy żądanie przychodzi z adresu sieci Dockera, więc
@@ -205,6 +211,8 @@ Pobieranie modelu CosyVoice szło (~30 MB/s), a UI pokazywał 0%. Sprawdzić
 
 ### E1 (P2). Projektowanie głosu: długi tekst i stałe ziarno
 
+**Wdrożone:** `xelto/design-seed.tsx`. Ziarno użyte w poprzednim ujęciu jest losowane od nowa przy starcie kolejnego, więc szkic pokazuje ziarno właśnie usłyszanego ujęcia i zapis głosu je zachowuje. Przełącznik „Zachowaj ziarno” i szkic powiązany z zapisanym głosem zostawiają ziarno. Przy tekście powyżej ~10 s mowy jest podpowiedź o Klonuj. `num_step` dla Projektuj to już najlepsza wartość silnika (32 dla OmniVoice), bez zmian.
+
 **Objaw:** w Projektuj (OmniVoice) 25-sekundowy tekst wychodził zniekształcony.
 Kolejne ujęcia miały to samo ziarno (`seed` 1028936997), więc nie były
 prawdziwymi wariantami. Audio nie było przesterowane (szczyt 0,79), problem
@@ -218,6 +226,8 @@ był w modelu.
   niski, podnieść domyślną wartość.
 
 ### E2 (P2). Swobodny opis głosu niczego nie zmienia
+
+**Wdrożone:** `xelto/describe-status.ts` w `design-page.tsx`: „Rozpoznano: …” (z `draft.mapped`) z listą nierozpoznanych słów, a przy braku dopasowań „Opis nie został rozpoznany. Ustaw cechy w sekcji Szczegóły poniżej.”
 
 **Objaw:** opis „warm, confident” nie przełożył się na żadną cechę modelu
 (`mapped` = same `Auto`), a UI nie daje o tym znać.
@@ -270,6 +280,8 @@ przed syntezą albo podpowiedź w UI.
 ## F. Tryb multiuser
 
 ### F1 (P2). „session expired” zaraz po starcie kontenera
+
+**Wdrożone:** `backend/xelto/navigation.py`. Przyczyna potwierdzona, z poprawką: to nie osobna aplikacja startowa, tylko ten sam `main.app`, do którego upstream podpina SPA dopiero w `_phase_a_finalize()`. Nawigacja HTML, która nie trafia w żadną trasę, dostaje 503 „VoiceStudio uruchamia się” (odświeża się co 3 s), a odmowa z powodu wygasłej sesji czyści ciasteczko. `GET /` i `/index.html` (trasy z `OMNIVOICE_PUBLIC_API_BASE`) są PUBLIC. Testy w `tests/xelto_fork/test_gate.py`.
 
 **Objaw:** po `up -d --build` wejście na `studio.localhost` dało czysty JSON
 `{"detail": "session expired"}` (401) zamiast przekierowania do logowania.
@@ -415,6 +427,8 @@ z właścicielem workflowu; krok HTTP do `127.0.0.1` bez wyjątku admina →
 odrzucony; agent przekraczający limit iteracji → błąd, nie pętla.
 
 ### G4 (P3). Mało kroków
+
+**Wdrożone (część):** kroki `agent` i `call` zwracają problem konfiguracji `draft` (`workflow-model.ts`, hak), więc „Uruchom” jest zablokowane z wyjaśnieniem już przed uruchomieniem. Tekst `workflowRun.invalid_draft` pochodzi z katalogu forka (`workflow_run` w `i18n/xelto`, dokładany bez nadpisywania upstreamu). Nowe kroki (dubbing, audiobook, pętla, miks) zostają otwarte.
 
 Poza narzędziami (G2) brakuje kroków łączących główne funkcje aplikacji:
 dubbing pliku (`/dub/*`), audiobook z pliku, zapis wyniku do projektu, pętla

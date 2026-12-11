@@ -5,6 +5,22 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Tryb multiuser: wejście na stronę w trakcie startu serwera pokazuje „VoiceStudio
+  uruchamia się” (strona sama się odświeża) zamiast surowego
+  `{"detail": "session expired"}`; wygasła sesja czyści ciasteczko.
+- Tryb multiuser: admin instaluje silniki (sidecar, np. CosyVoice, i runtime
+  audio.cpp) z Ustawienia → Modele, bez skryptu w kontenerze i bez restartu.
+- Dubbing: krok „Audio” pokazuje silnik głosu i czy klonuje; silnik bez
+  klonowania (Wilga, KittenTTS) daje ostrzeżenie z linkiem do Modeli przed
+  błędem planu.
+- Dubbing: ręcznie zmienione czasy narracji to szara informacja, a nie czerwony
+  błąd; „Przywróć czasy SRT” zostaje jako opcja.
+- Projektuj: każde kolejne ujęcie to nowy wariant głosu (nowe ziarno), chyba że
+  włączono „Zachowaj ziarno”; przy długim tekście podpowiedź, żeby projektować
+  na krótkiej próbce, a całość generować w Klonuj.
+- Projektuj: pod opisem głosu widać rozpoznane cechy i nierozpoznane słowa.
+- Workflow: kroki Agent i Połączenie (szkice) blokują „Uruchom” od razu,
+  z wyjaśnieniem, zamiast błędu po uruchomieniu.
 - Dubbing: wybór języka mówionego przy imporcie z linku; po przygotowaniu
   widać wykryty język („Auto (wykryto: polski)”), ostrzeżenie o niepewnym
   wykryciu i można go zmienić (tłumaczenia są wtedy usuwane po potwierdzeniu).

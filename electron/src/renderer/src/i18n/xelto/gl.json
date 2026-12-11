@@ -24,7 +24,13 @@
     "change_source": "Cambiar lingua falada",
     "change_source_title": "Cambiar a lingua falada?",
     "change_source_body": "As traducións existentes fixéronse desde a lingua anterior e eliminaranse. Traduce de novo despois do cambio.",
-    "change_source_confirm": "Cambiar e eliminar traducións"
+    "change_source_confirm": "Cambiar e eliminar traducións",
+    "engine_clones": "Voz: {{engine}} · clonación ✓",
+    "engine_clone_depends": "Voz: {{engine}} · a clonación depende do modelo escollido",
+    "engine_no_clone": "{{engine}} non pode clonar voces, así que a dobraxe non conservará as voces dos falantes. Escolle un motor con clonación.",
+    "engine_models": "Modelos",
+    "engine_ask_admin": "Pídelle a un administrador que o cambie.",
+    "narration_times_edited": "Os tempos cambiáronse a man e difiren do SRT."
   },
   "plan": {
     "beyond_media": "remata despois do final da gravación ({{end}})",
@@ -48,6 +54,15 @@
     "design_hint": "Crea unha voz nova a partir de trazos e úsaa en Clonar"
   },
   "design": {
-    "use_in_clone": "Usar en Clonar"
+    "use_in_clone": "Usar en Clonar",
+    "keep_seed": "Manter a semente",
+    "keep_seed_hint": "Cada toma nova recibe unha semente nova, polo que é outra variante da voz. Actívao para xerar a mesma voz outra vez.",
+    "long_text_hint": "Un texto longo pode saír distorsionado. Deseña a voz cunha mostra curta, gárdaa e xera o texto completo en {{clone}}.",
+    "describe_recognized": "Recoñecido: {{items}}.",
+    "describe_unrecognized": "Non recoñecido: {{items}}.",
+    "describe_none": "Non se recoñeceu a descrición. Define os trazos en {{details}}, máis abaixo."
+  },
+  "workflow_run": {
+    "invalid_draft": "Este paso é un borrador e aínda non se pode executar. Quítao para executar o fluxo."
   }
 }
