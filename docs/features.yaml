@@ -41,6 +41,8 @@ tts_engines:
     doc: docs/engines/cosyvoice-gguf.md
   - id: kittentts
     readme: KittenTTS
+  - id: wilga  # XELTO: Wilga TTS (docs/fork/wilga.md)
+    doc: docs/fork/wilga.md
   - id: mlx-audio
     readme: MLX-Audio
   - id: voxcpm2

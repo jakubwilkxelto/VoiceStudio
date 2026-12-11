@@ -104,3 +104,9 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 | `electron/src/renderer/src/components/setup-gate.tsx` (`SetupGate`) | import + `useXeltoSetup()` + warunek w efekcie `needed` + `<XeltoSetupPending />` | tryb multiuser: kreator raz na serwer, przez admina |
 | `electron/src/renderer/src/components/app-shell/support-shortcut.tsx` (`SupportShortcut`) | import + `useXeltoProHidden()` + `{!proHidden && (…)}` wokół `<Tooltip>` z linkiem Pro | tryb multiuser: bez reklamy Pro (`xelto/pro-hidden.ts`) |
 | `electron/src/renderer/src/features/settings/support-settings.tsx` (`SupportSettings`) | import + `useXeltoProHidden()` + `{!proHidden && (…)}` wokół sekcji `support-license` | tryb multiuser: bez reklamy Pro |
+| `backend/services/tts_backend.py` (`_LAZY_REGISTRY`, `_INSTALL_HINTS`, `_ENGINE_DOCS`) | po 1 linii `"wilga": …` | silnik Wilga TTS (`backend/engines/wilga/`, `docs/fork/wilga.md`) |
+| `pyproject.toml` (`dependencies`, po `pyjwt`) | 1 linia: `wilga>=0.3,<0.4` (+ wpis w `uv.lock`) | silnik Wilga TTS |
+| `docs/features.yaml` (`tts_engines`, po `kittentts`) | `- id: wilga` + `doc:` | silnik Wilga TTS (wymagane przez `check-docs-drift.py`) |
+| `backend/config/model_licenses.json` (koniec `models`) | rekord `lion-ai/wilga` (JSON, bez komentarza) | silnik Wilga TTS: bramka licencji CC BY-NC |
+| `tests/test_model_license_workflow.py` (`test_production_rows_never_use_synthetic_positive_fixtures`) | `75 + 1` zamiast `75` (liczba rekordów licencji) | silnik Wilga TTS; przy konflikcie: liczba upstreamu `+ 1` |
+| `docs/licensing/model-license-data.json` | plik generowany: rekord + nowy `registry_digest` | silnik Wilga TTS; przy konflikcie regeneruj (`scripts/generate_model_license_data.py`, potem LF) |
