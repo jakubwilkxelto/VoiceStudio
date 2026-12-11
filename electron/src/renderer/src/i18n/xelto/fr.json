@@ -54,6 +54,9 @@
     "design_hint": "Créer une nouvelle voix à partir de traits, puis l’utiliser dans Cloner"
   },
   "design": {
-    "use_in_clone": "Utiliser dans Cloner"
+    "use_in_clone": "Utiliser dans Cloner",
+    "keep_seed": "Garder la graine",
+    "keep_seed_hint": "Chaque nouvelle prise reçoit une nouvelle graine : c'est donc une autre variante de la voix. Activez pour générer à nouveau la même voix.",
+    "long_text_hint": "Un texte long peut sortir déformé. Concevez la voix sur un court extrait, enregistrez-la, puis générez le texte complet dans {{clone}}."
   }
 }

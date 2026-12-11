@@ -54,6 +54,9 @@
     "design_hint": "Crie uma nova voz a partir de traços e use-a em Clonar"
   },
   "design": {
-    "use_in_clone": "Usar em Clonar"
+    "use_in_clone": "Usar em Clonar",
+    "keep_seed": "Manter semente",
+    "keep_seed_hint": "Cada nova tomada recebe uma nova semente, então é outra variante da voz. Ative para gerar a mesma voz novamente.",
+    "long_text_hint": "Um texto longo pode sair distorcido. Crie a voz com uma amostra curta, salve-a e gere o texto completo em {{clone}}."
   }
 }

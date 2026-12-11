@@ -54,6 +54,9 @@
     "design_hint": "Buat suara baru dari ciri-ciri, lalu gunakan di Kloning"
   },
   "design": {
-    "use_in_clone": "Gunakan di Kloning"
+    "use_in_clone": "Gunakan di Kloning",
+    "keep_seed": "Pertahankan seed",
+    "keep_seed_hint": "Setiap take baru mendapat seed baru, jadi menjadi varian suara yang berbeda. Aktifkan untuk membuat suara yang sama lagi.",
+    "long_text_hint": "Teks panjang bisa terdengar terdistorsi. Rancang suara dengan sampel pendek, simpan, lalu buat teks lengkap di {{clone}}."
   }
 }

@@ -16,6 +16,7 @@ vi.mock('./session', async (original) => ({
 
 import { XeltoDubEngine, xeltoDubEngineLine } from './dub-engine';
 import { XeltoNarrationTimesNotice } from './narration-notice';
+import { XeltoLongTextHint, isLongDesignText, nextDesignSeed } from './design-seed';
 
 beforeAll(async () => {
   await i18next.changeLanguage('en');
@@ -73,5 +74,29 @@ describe('B3: edited narration times', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByRole('button'));
     expect(restore).toHaveBeenCalledOnce();
+  });
+});
+
+describe('E1: a new seed per Design take', () => {
+  const rng = () => 0.5;
+
+  it('re-rolls a seed that the last take already used', () => {
+    const next = nextDesignSeed({ seed: 1028936997, keep: false, linked: false, lastSent: 1028936997, rng });
+    expect(next).not.toBe(1028936997);
+  });
+
+  it('keeps the seed when kept, linked to a saved voice, or not used yet', () => {
+    const base = { seed: 7, lastSent: 7, rng };
+    expect(nextDesignSeed({ ...base, keep: true, linked: false })).toBe(7);
+    expect(nextDesignSeed({ ...base, keep: false, linked: true })).toBe(7);
+    expect(nextDesignSeed({ seed: 7, keep: false, linked: false, lastSent: 3, rng })).toBe(7);
+    expect(nextDesignSeed({ seed: 7, keep: false, linked: false, lastSent: null, rng })).toBe(7);
+  });
+
+  it('hints at Clone for text longer than about ten seconds', () => {
+    expect(isLongDesignText('Hello there, this is a short line.')).toBe(false);
+    expect(isLongDesignText('word '.repeat(40))).toBe(true);
+    render(<XeltoLongTextHint text={'word '.repeat(40)} />);
+    expect(screen.getByRole('note')).toHaveTextContent('Design the voice on a short sample');
   });
 });

@@ -54,6 +54,9 @@
     "design_hint": "Tạo giọng mới từ đặc điểm, rồi dùng trong Nhân bản"
   },
   "design": {
-    "use_in_clone": "Dùng trong Nhân bản"
+    "use_in_clone": "Dùng trong Nhân bản",
+    "keep_seed": "Giữ seed",
+    "keep_seed_hint": "Mỗi bản thu mới nhận một seed mới nên là một biến thể giọng khác. Bật để tạo lại đúng giọng này.",
+    "long_text_hint": "Văn bản dài có thể bị méo. Hãy thiết kế giọng trên một mẫu ngắn, lưu lại rồi tạo toàn bộ văn bản trong {{clone}}."
   }
 }

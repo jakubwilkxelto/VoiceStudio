@@ -54,6 +54,9 @@
     "design_hint": "Özelliklerden yeni bir ses oluşturun, ardından Klonla’da kullanın"
   },
   "design": {
-    "use_in_clone": "Klonla’da kullan"
+    "use_in_clone": "Klonla’da kullan",
+    "keep_seed": "Tohumu koru",
+    "keep_seed_hint": "Her yeni çekim yeni bir tohum alır, yani sesin farklı bir çeşididir. Aynı sesi yeniden üretmek için açın.",
+    "long_text_hint": "Uzun metin bozuk çıkabilir. Sesi kısa bir örnekle tasarlayın, kaydedin ve tam metni {{clone}} bölümünde üretin."
   }
 }

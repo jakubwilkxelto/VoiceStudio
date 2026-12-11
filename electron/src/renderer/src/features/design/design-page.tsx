@@ -72,6 +72,7 @@ import { cn } from '@/lib/utils';
 import { cloneSettingsStore } from '@/lib/store/clone-settings';
 import type { Profile } from '@/lib/api/types';
 import { useXeltoUseInClone } from '@/xelto/use-in-clone'; // XELTO: fork E5
+import { XeltoKeepSeed, XeltoLongTextHint, useXeltoDesignSeed } from '@/xelto/design-seed'; // XELTO: fork E1
 import { CATEGORIES, PRESETS } from '@shared/utils/constants';
 import { mergeDescribedAttrs } from '@shared/utils/voiceInstruct';
 import { pickDesignSeed } from '@shared/utils/seed';
@@ -143,6 +144,9 @@ export function DesignPage() {
           ? t('clone.describe_unmatched', { items: mapper.unmatched.join(', ') })
           : t('clone.describe_hint');
   const useInClone = useXeltoUseInClone(); // XELTO: fork E5
+  const designSeed = useXeltoDesignSeed(
+    history.data?.find((item) => item.mode === 'design')?.seed,
+  ); // XELTO: fork E1
   const save = async () => {
     if (!name.trim() || saving) return;
     setSaving(true);
@@ -424,6 +428,12 @@ export function DesignPage() {
                 >
                   <ShuffleIcon />
                 </Button>
+                {/* XELTO: fork E1 */}
+                <XeltoKeepSeed
+                  keep={designSeed.keep}
+                  onChange={designSeed.setKeep}
+                  disabled={generation.isGenerating}
+                />
               </div>
             </div>
           </DesignDisclosure>
@@ -556,6 +566,7 @@ export function DesignPage() {
                   }))
                 }
               />
+              <XeltoLongTextHint text={draft.text} /> {/* XELTO: fork E1 */}
               <span className="self-end px-1 pb-2.5 text-xs tabular-nums text-muted-foreground">
                 {t('clone.characters', { count: draft.text.length })}
               </span>
@@ -570,15 +581,18 @@ export function DesignPage() {
               ready={Boolean(draft.text.trim()) && (freeform || !mapper.pending)}
               engineName={activeEngine?.display_name ?? ''}
               text={draft.text}
-              onSynthesize={() =>
+              onSynthesize={() => {
+                // XELTO: a used seed is re-rolled per take unless kept or linked (fork E1).
+                const seed = designSeed.seedForTake(draft.seed, Boolean(activeProfile));
+                if (seed !== draft.seed) setDraft((current) => ({ ...current, seed }));
                 void generation.generateDesign({
                   text: draft.text,
                   instruct: designInstruct(draft, generation.instructVocabulary),
                   recipe: designRecipe(draft),
-                  seed: designRequestSeed(draft, activeProfile),
+                  seed: designRequestSeed({ seed }, activeProfile),
                   profileId: activeProfile?.id ?? null,
-                })
-              }
+                });
+              }}
             />
           </SynthesisDock>
         </section>

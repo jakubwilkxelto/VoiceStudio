@@ -54,6 +54,9 @@
     "design_hint": "Crea una nuova voce dai tratti, poi usala in Clona"
   },
   "design": {
-    "use_in_clone": "Usa in Clona"
+    "use_in_clone": "Usa in Clona",
+    "keep_seed": "Mantieni seed",
+    "keep_seed_hint": "Ogni nuova ripresa riceve un nuovo seed, quindi è un'altra variante della voce. Attiva per generare di nuovo la stessa voce.",
+    "long_text_hint": "Un testo lungo può risultare distorto. Progetta la voce su un breve campione, salvala e genera il testo completo in {{clone}}."
   }
 }
