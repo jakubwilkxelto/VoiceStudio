@@ -28,6 +28,22 @@ export const SIGN_IN_PATH = '/api/auth/oidc/login';
 export const ME_PATH = '/api/auth/oidc/me';
 export const LOGOUT_PATH = '/api/auth/oidc/logout';
 
+/**
+ * Set while signing out. The backend session is gone before the browser
+ * reaches Keycloak's logout page, so requests still in flight get 401; they
+ * must not start a new sign-in, or Keycloak (session still alive) issues a
+ * code that its own logout then invalidates ("could not be verified").
+ */
+let signingOut = false;
+
+export function markSigningOut(value = true): void {
+  signingOut = value;
+}
+
+export function isSigningOut(): boolean {
+  return signingOut;
+}
+
 export function signInUrl(location: Pick<Location, 'pathname' | 'search' | 'hash'>): string {
   const next = `${location.pathname}${location.search}${location.hash}`;
   return `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}`;

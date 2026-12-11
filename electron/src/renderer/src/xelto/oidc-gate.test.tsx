@@ -6,6 +6,7 @@ import {
   KNOWN_DATABASES,
   LAST_SUB_KEY,
   clearBrowserStores,
+  markSigningOut,
   switchStoredUser,
   useXeltoUser,
 } from './session';
@@ -122,6 +123,31 @@ describe('XeltoOidcGate', () => {
     });
     expect(redirect).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('user:alice')).not.toBeInTheDocument();
+  });
+
+  it('does not sign in again while signing out', async () => {
+    // A request still in flight gets 401 once the backend session is gone;
+    // a new sign-in now would race Keycloak's own logout (invalid_grant).
+    render(
+      <XeltoOidcGate
+        enabled
+        fetchMe={json(ALICE)}
+        redirect={redirect}
+        storage={() => memoryStorage()}
+      >
+        <Who />
+      </XeltoOidcGate>,
+    );
+    await screen.findByText('user:alice');
+    markSigningOut();
+    try {
+      act(() => {
+        window.dispatchEvent(new CustomEvent('ov:auth-required', { detail: { mode: 'pin' } }));
+      });
+      expect(redirect).not.toHaveBeenCalled();
+    } finally {
+      markSigningOut(false);
+    }
   });
 
   it('renders the app when the backend is unreachable', async () => {

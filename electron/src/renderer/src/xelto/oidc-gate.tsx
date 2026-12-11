@@ -11,6 +11,7 @@ import {
   ME_PATH,
   XeltoUserContext,
   clearBrowserStores,
+  isSigningOut,
   signInUrl,
   switchStoredUser,
   type BrowserStores,
@@ -121,6 +122,8 @@ export function XeltoOidcGate({
     // A 401 after sign-in means the session ended (expired, signed out
     // elsewhere, or disabled in Keycloak): sign in again.
     const expired = () => {
+      // Our own sign-out: the browser is already on its way to Keycloak's logout.
+      if (isSigningOut()) return;
       setState({ kind: 'redirecting' });
       redirect(signInUrl(window.location));
     };
