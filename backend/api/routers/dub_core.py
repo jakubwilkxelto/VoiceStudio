@@ -48,6 +48,7 @@ from services.asr_backend import (
 )
 from services.audio_io import _safe_soundfile_write
 from services.asr_timing import remaining_s
+from xelto.dub_language import LanguageVotes as _XeltoLanguageVotes, record as _xelto_record_language  # XELTO: fork A1
 from services.diarization_runtime import ensure_selected_accepted as _ensure_diarisation_accepted
 from services.ffmpeg_utils import find_ffmpeg, local_inputs_only
 from services.model_acceptance import ModelLicenceNotAccepted
@@ -2234,6 +2235,7 @@ async def dub_transcribe_stream(
         all_words: list = []
         raw_phrases: list[dict] = []
         detected_lang = None
+        _xelto_votes = _XeltoLanguageVotes()  # XELTO: fork A1
         next_seg_id = 0
         chunk_errors: list[str] = []
         chunk_error_codes: list[str] = []
@@ -2286,7 +2288,8 @@ async def dub_transcribe_stream(
                         if spk is None or s0 is None or s1 is None:
                             continue
                         turns.append({"start": s0 + offset, "end": s1 + offset, "speaker": spk})
-                    return {"chunks": shifted, "language": r.get("language"), "speaker_turns": turns}
+                    return {"chunks": shifted, "language": r.get("language"), "speaker_turns": turns,
+                            "language_probability": r.get("language_probability")}  # XELTO: fork A1
                 except Exception as exc:
                     # Keep diagnostics local and fixed-shape. In particular,
                     # CUDA OOM, a missing ffmpeg and a closed stdio pipe are
@@ -2369,8 +2372,8 @@ async def dub_transcribe_stream(
                 logger.warning("Chunk %d/%d error: %s", i + 1, chunks_n, log_safe(part["error"]))
             if timed_out:
                 break
-            if detected_lang is None and part.get("language"):
-                detected_lang = part["language"]
+            _xelto_votes.add(part, t0, t1)  # XELTO: fork A1, every chunk votes
+            detected_lang = _xelto_votes.result()[0]
             asr_speaker_turns.extend(part.get("speaker_turns") or [])
             for item in part.get("chunks") or []:
                 try:
@@ -2940,6 +2943,7 @@ async def dub_transcribe_stream(
                 )
                 replace_source_segments(job, final_segs)
                 job.update(commit)
+                _xelto_record_language(job, _xelto_votes.result())  # XELTO: fork A1
                 job.update(_source_language_state(job, detected_lang))
                 job["full_transcript"] = " ".join(s.get("text", "") for s in final_segs)
                 job["transcription_complete"] = True
@@ -3230,6 +3234,7 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
                 except Exception as exc:
                     logger.warning("ASR backend unload failed: %s", exc)
 
+            _xelto_record_language(detected, (detected_lang, 1.0, detected_lang))  # XELTO: fork A1
             detected.update(_source_language_state(job, detected_lang))
 
             scene_cuts = job.get("scene_cuts") or []

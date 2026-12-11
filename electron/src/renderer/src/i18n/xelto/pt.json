@@ -16,5 +16,8 @@
     "loading": "A carregar os seus fluxos de trabalho…",
     "sync_failed": "Não foi possível guardar os seus fluxos de trabalho no servidor. Por agora, as alterações ficam guardadas neste navegador.",
     "conflict": "Este fluxo de trabalho foi alterado noutro separador. Foi carregada a versão mais recente."
+  },
+  "dub": {
+    "source_mismatch": "A gravação está em {{detected}}, mas o idioma de origem está definido como {{target}}, o mesmo desta faixa, por isso nada foi traduzido. Defina o idioma de origem, traduza e gere novamente."
   }
 }

@@ -30,6 +30,7 @@ from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from services import director, speech_rate, incremental
+from xelto.dub_engine import dub_engine_key as _xelto_dub_engine_key  # XELTO: fork D1
 from services.ffmpeg_utils import find_ffprobe, spawn_subprocess
 from api.dependencies import require_admin, require_native_access
 from core.path_security import UnsafePath, resolve_within
@@ -126,6 +127,7 @@ def plan_incremental(req: IncrementalReq):
         stored_hashes=req.stored_hashes or {},
         track_lang=req.lang,
         voice_match=req.voice_match,
+        engine=_xelto_dub_engine_key(),  # XELTO: fork D1
     )
 
 

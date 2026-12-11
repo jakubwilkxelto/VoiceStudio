@@ -16,5 +16,8 @@
     "loading": "Cargando tus flujos de trabajo…",
     "sync_failed": "No se pudieron guardar tus flujos de trabajo en el servidor. Por ahora, los cambios se conservan en este navegador.",
     "conflict": "Este flujo de trabajo se modificó en otra pestaña. Se ha cargado la versión más reciente."
+  },
+  "dub": {
+    "source_mismatch": "La grabación está en {{detected}}, pero el idioma de origen es {{target}}, el mismo que esta pista, así que no se tradujo nada. Define el idioma de origen, traduce y vuelve a generar."
   }
 }

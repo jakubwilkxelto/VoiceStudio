@@ -43,6 +43,9 @@ from services.ffmpeg_utils import (
 )
 from services.rvc import apply_rvc, is_enabled as rvc_is_enabled
 from services.incremental import segment_fingerprint, fit_fingerprint
+from xelto.dub_engine import dub_engine_key as _xelto_dub_engine_key  # XELTO: fork D1
+from xelto.dub_language import check_source_language as _xelto_check_source_language  # XELTO: fork A2
+from xelto.dub_timing import clamp_to_media as _xelto_clamp_to_media  # XELTO: fork B1
 from services.dub_speech_checkpoints import SpeechCheckpoints
 from services import dub_clip_takes
 from services.dub_speech_preview import preview_path, prune_previews, save_preview
@@ -699,6 +702,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             "code": "dub_segment_ids_collide", "issues": id_issues,
             "message": describe_issues(id_issues),
         })
+    _xelto_clamp_to_media(req.segments, job.get("duration"))  # XELTO: fork B1
     issues = cue_issues(req.segments, req.segment_ids or [], fixed_windows=_fixed_windows,
                         source_duration=float(job.get("duration") or 0.0),
                         rescue=bool(req.auto_fit_overflow))
@@ -727,6 +731,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             "message": describe_issues(issues, rescue=bool(req.auto_fit_overflow) and not _narration, noun="narration block" if _narration else "subtitle"),
         })
 
+    _xelto_check_source_language(job, lang_code)  # XELTO: fork A2
     if _untranslated_track_error(job, req, lang_code):
         logger.warning(
             "Refusing dub %s/%s: every segment still equals its source text (source_lang=%s)",
@@ -1319,6 +1324,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "effect_preset": getattr(segment, "effect_preset", None) or "broadcast",
             }
 
+        _xelto_engine = _xelto_dub_engine_key()  # XELTO: fork D1
         def _fingerprint_for_segment(index, segment, num_step):
             return segment_fingerprint({
                 "text": spoken_texts[index],
@@ -1330,7 +1336,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "effect_preset": segment.effect_preset,
                 "num_step": num_step,
                 "guidance_scale": req.guidance_scale,
-            }, track_lang=lang_code, voice_match=voice_match)
+            }, track_lang=lang_code, voice_match=voice_match, engine=_xelto_engine)  # XELTO: fork D1
 
         for i, seg in enumerate(req.segments):
             seg_id = seg_ids[i] if i < len(seg_ids) else f"seg_{i}"

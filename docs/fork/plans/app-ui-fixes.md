@@ -1,14 +1,13 @@
 # Plan: poprawki UI i backendu (dubbing, głos, multiuser, Workflow)
 
-Status: **propozycja; wdrożone F2, G3, G1 częściowo** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
+Status: **propozycja; wdrożone etap 1 (A1, A2, B1, D1, G1), F2, G3** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
 | Stan | Punkty |
 |---|---|
-| Wdrożone | F2, G3 |
-| Częściowo | G1 (brak `memo` węzłów i `useWorkflowMinZoom`) |
-| Otwarte | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, G2, G4, H1 |
+| Wdrożone | A1, A2, B1, D1, F2, G1, G3 |
+| Otwarte | A3, A4, B2–B4, C1–C4, D2–D4, E1–E5, F1, G2, G4, H1 |
 
 Gałąź robocza: `fix/app-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
 `CLAUDE.local.md`: nowa logika w nowych plikach, w plikach upstreamu tylko
@@ -23,6 +22,8 @@ Priorytety: **P1** = prowadzi do błędnego wyniku albo blokuje pracę,
 ## A. Język źródłowy
 
 ### A1 (P1). Wykrywanie języka z pierwszego fragmentu
+
+**Wdrożone:** głosowanie w `backend/xelto/dub_language.py` (`LanguageVotes`, waga = pewność × czas mowy), zapis `transcript_language` i `source_lang_warning` w jobie; haki w `dub_core.py`. Ostrzeżenia nie widać jeszcze w UI (A4). Testy: `tests/xelto_fork/test_dub_language.py`.
 
 **Objaw:** ścieżka „English” była po polsku. Job miał `source_lang="en"`,
 `media_language="pl"`. Whisper na pierwszym fragmencie (intro, muzyka) wykrył
@@ -41,6 +42,8 @@ ostrzeżenie w jobie.
 **Test:** fragmenty `[en 0.31, pl 1.0, pl 1.0]` → `pl`.
 
 ### A2 (P1). Ścieżka „przetłumaczona”, a w języku źródła
+
+**Wdrożone:** `check_source_language` (`backend/xelto/dub_language.py`) przed `_untranslated_track_error`; 409 `dub_source_language_mismatch`, tekst w UI z `xelto/dub-errors.ts` (katalogi `i18n/xelto`).
 
 **Zmiana:** `_untranslated_track_error` (`dub_generate.py:210`) porównuje też
 z `media_language` (język większości transkrypcji). Gdy `source == target`,
@@ -71,6 +74,8 @@ mówiony” (domyślnie Auto) wysyłany jako `source_lang_override`.
 ## B. Skrypt narracyjny i blokada planu
 
 ### B1 (P1). Ostatni segment wychodzi poza koniec nagrania
+
+**Wdrożone:** przycięcie końca przekraczającego nagranie o ≤ 100 ms (`backend/xelto/dub_timing.py`) w `replace_source_segments` i przed `cue_issues`, w UI przy budowaniu bloków narracji (`xelto/dub-media-clamp.ts`). Większe przekroczenie dalej blokuje (wskazanie segmentu: B2). Testy: `tests/xelto_fork/test_dub_timing.py`.
 
 **Objaw:** po „Przygotuj naturalny skrypt” plan był zablokowany
 (`dub_cue_beyond_media`): segment #323 kończył się w 2023,62 s przy długości
@@ -148,6 +153,8 @@ Krótkie opisy w UI: co robi każdy tryb, ile dodatkowych wywołań LLM,
 ## D. Silnik głosu
 
 ### D1 (P1). Zmiana silnika nie generuje audio od nowa
+
+**Wdrożone:** `segment_fingerprint(..., engine=)` z `dub_engine_key()` (`backend/xelto/dub_engine.py`: id silnika + model, np. mlx-audio). Domyślny `omnivoice` bez zmiany hashy; projekty innych silników dostaną raz pełny regen. Testy: `tests/xelto_fork/test_dub_engine_fingerprint.py`.
 
 **Objaw:** odcisk segmentu (`services/incremental.py segment_fingerprint`)
 nie zawiera silnika, więc przy częściowej regeneracji (`regen_only`) można
@@ -302,7 +309,7 @@ Kod: `electron/src/renderer/src/features/workflows/` (canvas `@xyflow/react`).
 
 ### G1 (P1). Canvas laguje i przycina
 
-**Wdrożone:** pozycja do dokumentu dopiero po upuszczeniu (`!change.dragging`), zapis `localStorage` z opóźnieniem 300 ms i jeden zamiast dwóch (`xelto/debounced-storage.ts`). `useWorkflowMinZoom` i `memo` węzłów bez zmian (do zrobienia, jeśli profil wydajności dalej pokaże lagi).
+**Wdrożone:** pozycja do dokumentu dopiero po upuszczeniu (`!change.dragging`), zapis `localStorage` z opóźnieniem 300 ms i jeden zamiast dwóch (`xelto/debounced-storage.ts`). `useWorkflowMinZoom` i `memo` węzłów bez zmian: po wdrożeniu przeciąganie jest płynne (potwierdzone ręcznie).
 
 **Objaw:** przeciąganie kroków i przewijanie canvasu jest skokowe, interfejs
 przycina przy kilku krokach.

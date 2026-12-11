@@ -5,6 +5,7 @@ import {
   type DubNarration,
 } from './dub-narration';
 import { dubErrorRevision } from './dub-issue-state';
+import { clampDubBlocksToMedia } from '@/xelto/dub-media-clamp'; // XELTO: fork B1
 import {
   dubGenerationRequest,
   dubGenerationKey,
@@ -431,7 +432,7 @@ export function setDubNarrationEnabled(enabled: boolean): boolean {
   const blocks =
     current.narration?.sourceKey === sourceKey
       ? cloneSegments(current.narration.blocks)
-      : consolidateDubCaptions(captions, language);
+      : clampDubBlocksToMedia(consolidateDubCaptions(captions, language), current.duration); // XELTO: fork B1
   if (!blocks.length) return false;
   patch({
     segments: blocks,

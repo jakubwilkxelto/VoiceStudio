@@ -5,6 +5,16 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Dubbing: język mówiony wykrywany głosowaniem po wszystkich fragmentach
+  (pewność × czas mowy), a nie z pierwszego fragmentu. Intro po angielsku nie
+  oznacza już polskiego nagrania jako angielskiego (`xelto/dub_language.py`).
+- Dubbing: generowanie zatrzymuje się, gdy język źródłowy jest równy docelowemu,
+  a nagranie jest w innym języku („ścieżka English po polsku”), z komunikatem
+  w UI.
+- Dubbing: segment kończący się do 100 ms po końcu nagrania jest przycinany
+  zamiast blokować plan narracji (`dub_cue_beyond_media`).
+- Dubbing: zmiana silnika TTS oznacza segmenty jako zmienione, więc
+  „Regeneruj zmienione” nie wkleja audio z poprzedniego silnika.
 - Tryb multiuser: wylogowanie bez drugiego pytania Keycloaka „Czy na pewno
   chcesz się wylogować?”. Sesja trzyma zaszyfrowany `id_token`, a adres
   wylogowania niesie `id_token_hint` (migracja `x0002`).

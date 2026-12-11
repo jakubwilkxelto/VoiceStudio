@@ -16,5 +16,8 @@
     "loading": "Memuat alur kerja Anda…",
     "sync_failed": "Alur kerja Anda tidak dapat disimpan ke server. Untuk sementara, perubahan disimpan di browser ini.",
     "conflict": "Alur kerja ini diubah di tab lain. Versi terbaru telah dimuat."
+  },
+  "dub": {
+    "source_mismatch": "Rekaman berbahasa {{detected}}, tetapi bahasa sumber diatur ke {{target}}, sama dengan trek ini, jadi tidak ada yang diterjemahkan. Atur bahasa sumber, terjemahkan, lalu buat ulang."
   }
 }

@@ -16,5 +16,8 @@
     "loading": "İş akışlarınız yükleniyor…",
     "sync_failed": "İş akışlarınız sunucuya kaydedilemedi. Değişiklikler şimdilik bu tarayıcıda tutuluyor.",
     "conflict": "Bu iş akışı başka bir sekmede değiştirildi. En son sürüm yüklendi."
+  },
+  "dub": {
+    "source_mismatch": "Kayıt {{detected}} dilinde, ancak kaynak dil bu parçayla aynı olan {{target}} olarak ayarlı, bu yüzden hiçbir şey çevrilmedi. Kaynak dili ayarlayın, çevirin ve yeniden oluşturun."
   }
 }

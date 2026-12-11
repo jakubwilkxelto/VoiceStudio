@@ -73,6 +73,7 @@ from services.proc_registry import (  # noqa: F401 — re-exports
 )
 from core.db import db_conn
 from xelto import hooks as _xelto_hooks  # XELTO: multi-user dub job owners
+from xelto.dub_timing import clamp_to_media as _xelto_clamp_to_media  # XELTO: fork B1
 from core import event_bus
 from core import failure
 from core.logging_utils import log_safe
@@ -557,6 +558,7 @@ def replace_source_segments(job: dict, segments: list) -> None:
     ``tests/test_dub_source_revision.py``). Annotations made in place (QC
     marks) are not replacements and leave the revisions alone.
     """
+    _xelto_clamp_to_media(segments, job.get("duration"))  # XELTO: fork B1
     _replace_segments(job, segments, source=True)
 
 

@@ -16,5 +16,8 @@
     "loading": "Je workflows worden geladen…",
     "sync_failed": "Je workflows konden niet op de server worden opgeslagen. De wijzigingen blijven voorlopig in deze browser bewaard.",
     "conflict": "Deze workflow is in een ander tabblad gewijzigd. De nieuwste versie is geladen."
+  },
+  "dub": {
+    "source_mismatch": "De opname is in het {{detected}}, maar de brontaal staat op {{target}}, dezelfde als dit spoor, dus er is niets vertaald. Stel de brontaal in, vertaal en genereer opnieuw."
   }
 }

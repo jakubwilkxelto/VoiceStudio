@@ -16,5 +16,8 @@
     "loading": "Läser in dina arbetsflöden…",
     "sync_failed": "Dina arbetsflöden kunde inte sparas på servern. Ändringarna sparas i den här webbläsaren tills vidare.",
     "conflict": "Det här arbetsflödet ändrades i en annan flik. Den senaste versionen har lästs in."
+  },
+  "dub": {
+    "source_mismatch": "Inspelningen är på {{detected}}, men källspråket är inställt på {{target}}, samma som det här spåret, så inget översattes. Ange källspråket, översätt och generera igen."
   }
 }
