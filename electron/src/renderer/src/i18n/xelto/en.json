@@ -57,6 +57,9 @@
     "use_in_clone": "Use in Clone",
     "keep_seed": "Keep seed",
     "keep_seed_hint": "Each new take gets a new seed, so it is a different variant of the voice. Turn this on to render the same voice again.",
-    "long_text_hint": "Long text can come out distorted. Design the voice on a short sample, save it, then generate the full text in {{clone}}."
+    "long_text_hint": "Long text can come out distorted. Design the voice on a short sample, save it, then generate the full text in {{clone}}.",
+    "describe_recognized": "Recognized: {{items}}.",
+    "describe_unrecognized": "Not recognized: {{items}}.",
+    "describe_none": "The description was not recognized. Set the traits in {{details}} below."
   }
 }

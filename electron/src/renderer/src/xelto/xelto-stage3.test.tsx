@@ -17,6 +17,7 @@ vi.mock('./session', async (original) => ({
 import { XeltoDubEngine, xeltoDubEngineLine } from './dub-engine';
 import { XeltoNarrationTimesNotice } from './narration-notice';
 import { XeltoLongTextHint, isLongDesignText, nextDesignSeed } from './design-seed';
+import { xeltoDescriptionStatus } from './describe-status';
 
 beforeAll(async () => {
   await i18next.changeLanguage('en');
@@ -98,5 +99,38 @@ describe('E1: a new seed per Design take', () => {
     expect(isLongDesignText('word '.repeat(40))).toBe(true);
     render(<XeltoLongTextHint text={'word '.repeat(40)} />);
     expect(screen.getByRole('note')).toHaveTextContent('Design the voice on a short sample');
+  });
+});
+
+describe('E2: recognized description traits', () => {
+  const t = i18next.t.bind(i18next) as never;
+  const base = {
+    t,
+    xt,
+    description: 'deep elderly British, warm',
+    freeform: false,
+    mapped: { Gender: 'Auto', Age: 'Elderly', Pitch: 'Low Pitch', EnglishAccent: 'British Accent' },
+    mapper: { pending: false, matched: true, failed: false, unmatched: ['warm'] },
+  };
+
+  it('lists the recognized traits and the words it skipped', () => {
+    const text = xeltoDescriptionStatus(base);
+    expect(text).toMatch(/^Recognized: .+ · .+ · .+\. Not recognized: warm\.$/);
+  });
+
+  it('says nothing was recognized and points at Details', () => {
+    const text = xeltoDescriptionStatus({
+      ...base,
+      description: 'warm, confident',
+      mapped: {},
+      mapper: { ...base.mapper, matched: false, unmatched: ['warm', 'confident'] },
+    });
+    expect(text).toBe('The description was not recognized. Set the traits in Details below.');
+  });
+
+  it("leaves upstream's text for free-form engines, pending or empty descriptions", () => {
+    expect(xeltoDescriptionStatus({ ...base, freeform: true })).toBeUndefined();
+    expect(xeltoDescriptionStatus({ ...base, mapper: { ...base.mapper, pending: true } })).toBeUndefined();
+    expect(xeltoDescriptionStatus({ ...base, description: '  ' })).toBeUndefined();
   });
 });

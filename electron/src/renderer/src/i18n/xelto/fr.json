@@ -57,6 +57,9 @@
     "use_in_clone": "Utiliser dans Cloner",
     "keep_seed": "Garder la graine",
     "keep_seed_hint": "Chaque nouvelle prise reçoit une nouvelle graine : c'est donc une autre variante de la voix. Activez pour générer à nouveau la même voix.",
-    "long_text_hint": "Un texte long peut sortir déformé. Concevez la voix sur un court extrait, enregistrez-la, puis générez le texte complet dans {{clone}}."
+    "long_text_hint": "Un texte long peut sortir déformé. Concevez la voix sur un court extrait, enregistrez-la, puis générez le texte complet dans {{clone}}.",
+    "describe_recognized": "Reconnu : {{items}}.",
+    "describe_unrecognized": "Non reconnu : {{items}}.",
+    "describe_none": "La description n'a pas été reconnue. Définissez les caractéristiques dans {{details}} ci-dessous."
   }
 }

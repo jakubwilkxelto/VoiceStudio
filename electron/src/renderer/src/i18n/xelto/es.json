@@ -57,6 +57,9 @@
     "use_in_clone": "Usar en Clonar",
     "keep_seed": "Mantener semilla",
     "keep_seed_hint": "Cada toma nueva recibe una semilla nueva, así que es otra variante de la voz. Actívalo para generar la misma voz otra vez.",
-    "long_text_hint": "Un texto largo puede salir distorsionado. Diseña la voz con una muestra corta, guárdala y genera el texto completo en {{clone}}."
+    "long_text_hint": "Un texto largo puede salir distorsionado. Diseña la voz con una muestra corta, guárdala y genera el texto completo en {{clone}}.",
+    "describe_recognized": "Reconocido: {{items}}.",
+    "describe_unrecognized": "No reconocido: {{items}}.",
+    "describe_none": "No se reconoció la descripción. Define los rasgos en {{details}}, más abajo."
   }
 }

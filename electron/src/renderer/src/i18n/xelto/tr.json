@@ -57,6 +57,9 @@
     "use_in_clone": "Klonla’da kullan",
     "keep_seed": "Tohumu koru",
     "keep_seed_hint": "Her yeni çekim yeni bir tohum alır, yani sesin farklı bir çeşididir. Aynı sesi yeniden üretmek için açın.",
-    "long_text_hint": "Uzun metin bozuk çıkabilir. Sesi kısa bir örnekle tasarlayın, kaydedin ve tam metni {{clone}} bölümünde üretin."
+    "long_text_hint": "Uzun metin bozuk çıkabilir. Sesi kısa bir örnekle tasarlayın, kaydedin ve tam metni {{clone}} bölümünde üretin.",
+    "describe_recognized": "Tanınan: {{items}}.",
+    "describe_unrecognized": "Tanınmayan: {{items}}.",
+    "describe_none": "Açıklama tanınmadı. Özellikleri aşağıdaki {{details}} bölümünde ayarlayın."
   }
 }

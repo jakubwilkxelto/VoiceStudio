@@ -73,6 +73,8 @@ import { cloneSettingsStore } from '@/lib/store/clone-settings';
 import type { Profile } from '@/lib/api/types';
 import { useXeltoUseInClone } from '@/xelto/use-in-clone'; // XELTO: fork E5
 import { XeltoKeepSeed, XeltoLongTextHint, useXeltoDesignSeed } from '@/xelto/design-seed'; // XELTO: fork E1
+import { xeltoDescriptionStatus } from '@/xelto/describe-status'; // XELTO: fork E2
+import { useXt } from '@/xelto/i18n'; // XELTO: fork E2
 import { CATEGORIES, PRESETS } from '@shared/utils/constants';
 import { mergeDescribedAttrs } from '@shared/utils/voiceInstruct';
 import { pickDesignSeed } from '@shared/utils/seed';
@@ -134,7 +136,9 @@ export function DesignPage() {
     if (reset === null) return;
     toast.info(t('clone.vd_exclusive_cleared', { cleared: t('clone.cat_' + reset) }));
   };
-  const descriptionStatus = freeform
+  // XELTO: name the recognized traits (fork E2).
+  const xt = useXt();
+  const descriptionStatus = xeltoDescriptionStatus({ t, xt, description, mapped: draft.mapped, mapper, freeform }) ?? (freeform
     ? t('clone.describe_freeform')
     : mapper.pending
       ? t('preferences.loading')
@@ -142,7 +146,7 @@ export function DesignPage() {
         ? t('clone.describe_no_match')
         : mapper.unmatched.length
           ? t('clone.describe_unmatched', { items: mapper.unmatched.join(', ') })
-          : t('clone.describe_hint');
+          : t('clone.describe_hint'));
   const useInClone = useXeltoUseInClone(); // XELTO: fork E5
   const designSeed = useXeltoDesignSeed(
     history.data?.find((item) => item.mode === 'design')?.seed,

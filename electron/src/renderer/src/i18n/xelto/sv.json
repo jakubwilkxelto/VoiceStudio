@@ -57,6 +57,9 @@
     "use_in_clone": "Använd i Klona",
     "keep_seed": "Behåll seed",
     "keep_seed_hint": "Varje ny tagning får ett nytt seed och blir därför en annan variant av rösten. Slå på för att skapa samma röst igen.",
-    "long_text_hint": "Lång text kan bli förvrängd. Designa rösten på ett kort prov, spara den och generera hela texten i {{clone}}."
+    "long_text_hint": "Lång text kan bli förvrängd. Designa rösten på ett kort prov, spara den och generera hela texten i {{clone}}.",
+    "describe_recognized": "Identifierat: {{items}}.",
+    "describe_unrecognized": "Inte identifierat: {{items}}.",
+    "describe_none": "Beskrivningen kändes inte igen. Ställ in egenskaperna under {{details}} nedan."
   }
 }

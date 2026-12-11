@@ -57,6 +57,9 @@
     "use_in_clone": "In Klonen verwenden",
     "keep_seed": "Seed behalten",
     "keep_seed_hint": "Jede neue Aufnahme erhält einen neuen Seed und ist damit eine andere Variante der Stimme. Einschalten, um dieselbe Stimme erneut zu erzeugen.",
-    "long_text_hint": "Langer Text kann verzerrt klingen. Entwirf die Stimme mit einer kurzen Probe, speichere sie und erzeuge den ganzen Text unter {{clone}}."
+    "long_text_hint": "Langer Text kann verzerrt klingen. Entwirf die Stimme mit einer kurzen Probe, speichere sie und erzeuge den ganzen Text unter {{clone}}.",
+    "describe_recognized": "Erkannt: {{items}}.",
+    "describe_unrecognized": "Nicht erkannt: {{items}}.",
+    "describe_none": "Die Beschreibung wurde nicht erkannt. Lege die Merkmale unten unter {{details}} fest."
   }
 }

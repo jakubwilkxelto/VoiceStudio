@@ -57,6 +57,9 @@
     "use_in_clone": "Gebruiken in Klonen",
     "keep_seed": "Seed behouden",
     "keep_seed_hint": "Elke nieuwe opname krijgt een nieuwe seed en is dus een andere variant van de stem. Zet dit aan om dezelfde stem opnieuw te maken.",
-    "long_text_hint": "Lange tekst kan vervormd klinken. Ontwerp de stem met een kort fragment, sla hem op en genereer de volledige tekst in {{clone}}."
+    "long_text_hint": "Lange tekst kan vervormd klinken. Ontwerp de stem met een kort fragment, sla hem op en genereer de volledige tekst in {{clone}}.",
+    "describe_recognized": "Herkend: {{items}}.",
+    "describe_unrecognized": "Niet herkend: {{items}}.",
+    "describe_none": "De beschrijving is niet herkend. Stel de kenmerken hieronder in bij {{details}}."
   }
 }

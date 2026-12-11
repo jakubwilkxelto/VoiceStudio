@@ -57,6 +57,9 @@
     "use_in_clone": "Użyj w Klonuj",
     "keep_seed": "Zachowaj ziarno",
     "keep_seed_hint": "Każde nowe ujęcie dostaje nowe ziarno, więc jest innym wariantem głosu. Włącz, żeby wygenerować ten sam głos jeszcze raz.",
-    "long_text_hint": "Długi tekst może wyjść zniekształcony. Zaprojektuj głos na krótkiej próbce, zapisz go, a pełny tekst wygeneruj w zakładce {{clone}}."
+    "long_text_hint": "Długi tekst może wyjść zniekształcony. Zaprojektuj głos na krótkiej próbce, zapisz go, a pełny tekst wygeneruj w zakładce {{clone}}.",
+    "describe_recognized": "Rozpoznano: {{items}}.",
+    "describe_unrecognized": "Nie rozpoznano: {{items}}.",
+    "describe_none": "Opis nie został rozpoznany. Ustaw cechy w sekcji {{details}} poniżej."
   }
 }
