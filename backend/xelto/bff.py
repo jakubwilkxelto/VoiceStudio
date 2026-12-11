@@ -141,8 +141,8 @@ class SignInEndpoints:
             if counts is not None:
                 logger.info("bootstrap: existing data assigned to %s: %s",
                             identity.username or identity.sub, counts)
-        raw =await asyncio.to_thread(store.create, identity, tokens.refresh_token,
-                                      request.headers.get("user-agent", ""))
+        raw = await asyncio.to_thread(store.create, identity, tokens.refresh_token,
+                                      request.headers.get("user-agent", ""), tokens.id_token)
         response = RedirectResponse(tx["next"], status_code=302)
         self._clear(response, self.settings.tx_cookie)
         self._cookie(response, self.settings.session_cookie, raw, int(ABSOLUTE_TIMEOUT))
@@ -154,9 +154,11 @@ class SignInEndpoints:
         if not cookie_csrf_allowed(request):
             return JSONResponse({"detail": "CSRF validation failed"}, status_code=403)
         raw = request.cookies.get(self.settings.session_cookie, "")
+        session = await asyncio.to_thread(self.auth.store.get, raw) if raw else None
         await asyncio.to_thread(self.auth.store.delete_raw, raw)
         try:
-            logout_url = await self.auth.oidc.end_session_url()
+            logout_url = await self.auth.oidc.end_session_url(
+                session.id_token if session is not None else None)
         except (OidcError, httpx.HTTPError):
             logout_url = None
         response = JSONResponse({"logout_url": logout_url or "/"})

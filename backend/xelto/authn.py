@@ -104,5 +104,5 @@ class Authenticator:
                 await asyncio.to_thread(self.store.delete, current.id_hash)
                 return None
             await asyncio.to_thread(self.store.update_roles, current.id_hash, identity,
-                                    tokens.refresh_token)
+                                    tokens.refresh_token, tokens.id_token)
             return await asyncio.to_thread(self.store.get, raw)

@@ -5,7 +5,8 @@ refusals keep the CORS and backend-marker headers while every upstream gate
 runs after it. For each request it:
 
 1. serves the sign-in endpoints (``/api/auth/oidc/*``) itself;
-2. resolves the caller (Keycloak JWT or session cookie; nothing upstream);
+2. resolves the caller (Keycloak JWT or session cookie; nothing upstream),
+   and serves the fork's per-user data (``/api/xelto/*``, :mod:`xelto.user_data`);
 3. applies the route policy and, for cookie callers, CSRF;
 4. checks that what the path names (a dub job, task, batch job, bundle,
    profile or file), and the ids a few routes take in their JSON body, belong
@@ -46,6 +47,10 @@ from core.csrf import (
 from xelto.authn import Authenticator, AuthResult
 from xelto.bff import PREFIX as SIGN_IN_PREFIX
 from xelto.bff import SignInEndpoints
+from xelto import store
+from xelto.user_data import PREFIX as USER_DATA_PREFIX
+from xelto.user_data import UserDataEndpoints
+from xelto.workflow_store import WorkflowStore
 from xelto.config import ADMIN_PEER, USER_PEER
 from xelto.db_views import NO_IDENTITY_REFUSAL, OWNERSHIP_REFUSAL
 from xelto.identity import Identity, system_scope, use_identity
@@ -108,6 +113,7 @@ class XeltoMultiUserMiddleware:
         self._routes_app = routes_app
         self._auth = auth
         self._sign_in = SignInEndpoints(auth)
+        self._user_data = UserDataEndpoints(WorkflowStore(store.db_path))
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -126,6 +132,9 @@ class XeltoMultiUserMiddleware:
 
         conn = HTTPConnection(scope)
         result = await self._auth.authenticate(conn)
+        if scope["path"].startswith(USER_DATA_PREFIX):
+            await self._user_data(scope, receive, send, result)
+            return
         method = "WS" if scope["type"] == "websocket" else str(scope["method"]).upper()
         template, params = match_route(self._routes_app.router.routes, scope)
         template = template or scope["path"]
