@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "Server sedang disiapkan",
     "pending_body": "Administrator sedang menyelesaikan penyiapan awal server VoiceStudio ini. Halaman ini akan berlanjut sendiri setelah siap."
+  },
+  "workflows": {
+    "loading": "Memuat alur kerja Anda…",
+    "sync_failed": "Alur kerja Anda tidak dapat disimpan ke server. Untuk sementara, perubahan disimpan di browser ini.",
+    "conflict": "Alur kerja ini diubah di tab lain. Versi terbaru telah dimuat."
   }
 }

@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "Máy chủ đang được thiết lập",
     "pending_body": "Quản trị viên đang hoàn tất thiết lập ban đầu cho máy chủ VoiceStudio này. Trang sẽ tự tiếp tục khi đã sẵn sàng."
+  },
+  "workflows": {
+    "loading": "Đang tải quy trình làm việc của bạn…",
+    "sync_failed": "Không thể lưu quy trình làm việc lên máy chủ. Hiện các thay đổi được giữ trong trình duyệt này.",
+    "conflict": "Quy trình làm việc này đã được thay đổi ở một thẻ khác. Đã tải phiên bản mới nhất."
   }
 }

@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "De server wordt ingericht",
     "pending_body": "Een beheerder rondt de eerste configuratie van deze VoiceStudio-server af. Deze pagina gaat vanzelf verder zodra alles klaar is."
+  },
+  "workflows": {
+    "loading": "Je workflows worden geladen…",
+    "sync_failed": "Je workflows konden niet op de server worden opgeslagen. De wijzigingen blijven voorlopig in deze browser bewaard.",
+    "conflict": "Deze workflow is in een ander tabblad gewijzigd. De nieuwste versie is geladen."
   }
 }

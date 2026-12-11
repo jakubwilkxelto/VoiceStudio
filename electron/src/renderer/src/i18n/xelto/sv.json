@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "Servern konfigureras",
     "pending_body": "En administratör slutför den första konfigurationen av den här VoiceStudio-servern. Sidan fortsätter av sig själv när allt är klart."
+  },
+  "workflows": {
+    "loading": "Läser in dina arbetsflöden…",
+    "sync_failed": "Dina arbetsflöden kunde inte sparas på servern. Ändringarna sparas i den här webbläsaren tills vidare.",
+    "conflict": "Det här arbetsflödet ändrades i en annan flik. Den senaste versionen har lästs in."
   }
 }

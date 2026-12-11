@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "Sunucu yapılandırılıyor",
     "pending_body": "Bir yönetici bu VoiceStudio sunucusunun ilk kurulumunu tamamlıyor. Hazır olduğunda bu sayfa kendiliğinden devam edecek."
+  },
+  "workflows": {
+    "loading": "İş akışlarınız yükleniyor…",
+    "sync_failed": "İş akışlarınız sunucuya kaydedilemedi. Değişiklikler şimdilik bu tarayıcıda tutuluyor.",
+    "conflict": "Bu iş akışı başka bir sekmede değiştirildi. En son sürüm yüklendi."
   }
 }

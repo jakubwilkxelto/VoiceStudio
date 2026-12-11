@@ -11,5 +11,10 @@
   "setup": {
     "pending_title": "Il server è in fase di configurazione",
     "pending_body": "Un amministratore sta completando la configurazione iniziale di questo server VoiceStudio. Questa pagina proseguirà da sola quando sarà pronto."
+  },
+  "workflows": {
+    "loading": "Caricamento dei tuoi workflow…",
+    "sync_failed": "Impossibile salvare i tuoi workflow sul server. Per ora le modifiche restano in questo browser.",
+    "conflict": "Questo workflow è stato modificato in un’altra scheda. È stata caricata la versione più recente."
   }
 }
