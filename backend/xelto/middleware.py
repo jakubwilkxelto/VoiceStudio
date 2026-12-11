@@ -53,6 +53,7 @@ from xelto.user_data import UserDataEndpoints
 from xelto.workflow_store import WorkflowStore
 from xelto.config import ADMIN_PEER, USER_PEER
 from xelto.db_views import NO_IDENTITY_REFUSAL, OWNERSHIP_REFUSAL
+from xelto.engine_install import INSTALL_STATUS_ROUTES, allow_install
 from xelto.identity import Identity, system_scope, use_identity
 from xelto.navigation import clear_session_header, is_html_navigation, starting_page
 from xelto.policy import BODY_OWNERS, Owner, RouteClass, classify, path_owner
@@ -191,6 +192,8 @@ class XeltoMultiUserMiddleware:
                 out = _filtered(send, *list_filter, identity)
             elif route_class is not RouteClass.PUBLIC:
                 out = _tapped(send, ResponseTap(identity.sub, started_at))
+            if identity.is_admin and template in INSTALL_STATUS_ROUTES:
+                out = allow_install(out)
 
         async def tracked(message) -> None:
             nonlocal started

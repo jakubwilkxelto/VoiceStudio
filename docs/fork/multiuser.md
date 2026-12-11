@@ -240,7 +240,17 @@ uruchomionym wcześniej:
   inna trasa z `require_admin` działa jak w upstreamie. `community/items/*/use`
   (pobiera klip na serwer) jest ADMIN. Upstreamowe `require_admin_diagnostics`
   (logi, ostatnie błędy) nie widzi principala z bramki, więc `install()`
-  wpuszcza na nie zalogowanego admina. Nowe w v0.6.0: `/audio-peaks/*` USER
+  wpuszcza na nie zalogowanego admina. Instalacja silników z UI
+  (`POST /engines/sidecar/*/install`, `POST /engines/audiocpp/runtime/install`)
+  jest ADMIN: upstreamowe `require_desktop` (tylko loopback) przepuszcza na tych
+  dwóch trasach zalogowanego admina, a trasy statusu zwracają mu
+  `install_allowed: true` (`xelto/engine_install.py`, fork D3). Każda inna trasa
+  z `require_desktop` działa jak w upstreamie, a dubbing SoniTranslate zostaje
+  DISABLED. Instalacja ustawia środowisko silnika sama, bez restartu kontenera.
+  Nawigacja HTML, która nie trafia w żadną trasę (start serwera, zanim upstream
+  podepnie SPA), dostaje stronę „VoiceStudio uruchamia się” (503, sama się
+  odświeża) zamiast 401 w JSON, a odmowa z powodu wygasłej sesji czyści
+  ciasteczko (`xelto/navigation.py`, fork F1). Nowe w v0.6.0: `/audio-peaks/*` USER
   (z kontrolą właściciela pliku), `/api/auth/whoami` USER, `/demo/dubbing/*`
   ADMIN, API zgodne z ElevenLabs (`/elevenlabs/*`) ADMIN do czasu przeglądu.
 - **Strażnicy merge'y**:
