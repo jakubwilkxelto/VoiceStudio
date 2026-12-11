@@ -67,6 +67,8 @@ import unicodedata
 from functools import partial
 from typing import Callable, Optional
 
+from xelto.text_typography import prepare_for_normalization as _xelto_prepare_for_normalization  # XELTO: fork E4
+
 logger = logging.getLogger("omnivoice.text_normalization")
 
 ENV_VAR = "OMNIVOICE_TEXT_NORMALIZATION"
@@ -1104,6 +1106,7 @@ def normalize_for_tts(text: str, language: Optional[str] = None) -> str:
     if not normalization_enabled():
         return text
     try:
+        text, language = _xelto_prepare_for_normalization(text, language)  # XELTO: fork E4, typography + Auto language
         return normalize_text(text, language)
     except Exception:  # noqa: BLE001 — normalization must never break synth
         logger.warning("text normalization failed; using raw text", exc_info=True)
