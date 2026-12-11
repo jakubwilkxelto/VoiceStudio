@@ -37,6 +37,7 @@ class FakeIdP:
     codes: dict[str, tuple[str, str, str]] = field(default_factory=dict)  # code -> sub, nonce, challenge
     refresh_tokens: dict[str, str] = field(default_factory=dict)  # token -> sub
     token_requests: list[dict] = field(default_factory=list)
+    id_tokens: list[str] = field(default_factory=list)  # every id_token issued, in order
     down: bool = False
 
     def __post_init__(self):
@@ -63,13 +64,18 @@ class FakeIdP:
             "resource_access": {CLIENT_ID: {"roles": sorted(user.roles)}},
         })
 
-    def id_token(self, user: User, nonce: str) -> str:
+    def id_token(self, user: User, nonce: str | None) -> str:
         now = int(time.time())
-        return self.sign({
+        claims = {
             "iss": ISSUER, "sub": user.sub, "aud": CLIENT_ID, "iat": now, "exp": now + 300,
-            "nonce": nonce, "preferred_username": user.username,
+            "preferred_username": user.username,
             "name": user.username.title(), "email": f"{user.username}@example.test",
-        })
+            # Distinct per issue even within one second, like Keycloak's sid/jti.
+            "jti": secrets.token_urlsafe(8),
+        }
+        if nonce is not None:
+            claims["nonce"] = nonce
+        return self.sign(claims)
 
     def authorize(self, user: User, authorization_url: str) -> dict:
         """What Keycloak would do after the user signs in: return ``code`` and ``state``."""
@@ -130,6 +136,7 @@ class FakeIdP:
         self.refresh_tokens[refresh] = user.sub
         body = {"access_token": self.access_token(user), "refresh_token": refresh,
                 "token_type": "Bearer", "expires_in": 300}
-        if nonce is not None:
-            body["id_token"] = self.id_token(user, nonce)
+        # Keycloak returns an id_token on refresh too (scope openid), without a nonce.
+        body["id_token"] = self.id_token(user, nonce)
+        self.id_tokens.append(body["id_token"])
         return httpx.Response(200, json=body)

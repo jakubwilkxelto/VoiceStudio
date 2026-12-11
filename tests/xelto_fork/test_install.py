@@ -13,6 +13,7 @@ from xelto.config import USER_PEER_NETWORK, ConfigError
 from xelto.middleware import XeltoMultiUserMiddleware
 
 from .conftest import _Marker, build_app
+from .test_migrations import HEAD
 
 
 def test_flag_off_changes_nothing(monkeypatch, keep_init_db):
@@ -94,7 +95,7 @@ def test_init_db_runs_fork_migrations(gated_app, tmp_path, monkeypatch):
 
     conn = sqlite3.connect(str(db.with_name("xelto.db")))
     try:
-        assert conn.execute("SELECT version_num FROM xelto_alembic_version").fetchone() == ("x0001",)
+        assert conn.execute("SELECT version_num FROM xelto_alembic_version").fetchone() == (HEAD,)
     finally:
         conn.close()
     conn = sqlite3.connect(str(db))

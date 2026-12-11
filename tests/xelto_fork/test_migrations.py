@@ -7,7 +7,9 @@ import core.db as db_module
 from core.db import _plan_alembic, init_db
 from xelto import migrate
 
-XELTO_TABLES = {"xelto_users", "xelto_sessions", "xelto_row_owner", "xelto_file_owner", "xelto_meta"}
+XELTO_TABLES = {"xelto_users", "xelto_sessions", "xelto_row_owner", "xelto_file_owner", "xelto_meta",
+                "xelto_workflow_library"}
+HEAD = "x0003"
 
 
 def _tables(path) -> set[str]:
@@ -57,7 +59,7 @@ def test_upgrade_creates_fork_tables_in_their_own_file(upstream_db):
     migrate.upgrade_for(str(upstream_db))
 
     assert XELTO_TABLES <= _tables(_fork(upstream_db))
-    assert _scalar(_fork(upstream_db), "SELECT version_num FROM xelto_alembic_version") == "x0001"
+    assert _scalar(_fork(upstream_db), "SELECT version_num FROM xelto_alembic_version") == HEAD
     # Upstream's file is untouched: no fork table, its chain still at head.
     assert _tables(upstream_db) == upstream_before
     assert _scalar(upstream_db, "SELECT version_num FROM alembic_version") == upstream_head
@@ -83,6 +85,33 @@ def test_downgrade_empties_the_fork_db(upstream_db):
     migrate.upgrade_for(str(upstream_db))
     migrate.downgrade("base", str(_fork(upstream_db)))
     assert not (XELTO_TABLES & _tables(_fork(upstream_db)))
+
+
+def _columns(path, table) -> set[str]:
+    conn = sqlite3.connect(str(path))
+    try:
+        return {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+    finally:
+        conn.close()
+
+
+def test_x0002_adds_and_removes_the_session_id_token(upstream_db):
+    migrate.upgrade_for(str(upstream_db))
+    fork = _fork(upstream_db)
+    conn = sqlite3.connect(str(fork))
+    conn.execute("INSERT INTO xelto_users(sub, username, created_at) VALUES ('s1', 'alice', 0)")
+    conn.execute("INSERT INTO xelto_sessions(id_hash, sub, created_at, last_seen_at, expires_at, "
+                 "roles_checked_at, id_token_enc) VALUES ('h', 's1', 0, 0, 0, 0, x'00')")
+    conn.commit()
+    conn.close()
+    assert "id_token_enc" in _columns(fork, "xelto_sessions")
+
+    migrate.downgrade("x0001", str(fork))
+    assert "id_token_enc" not in _columns(fork, "xelto_sessions")
+    assert _scalar(fork, "SELECT COUNT(*) FROM xelto_sessions") == 1  # rows survive
+
+    migrate.upgrade(str(fork))
+    assert "id_token_enc" in _columns(fork, "xelto_sessions")
 
 
 def test_tables_from_before_the_split_move_out_of_upstreams_file(upstream_db):
