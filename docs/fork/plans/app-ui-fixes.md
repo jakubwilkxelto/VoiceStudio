@@ -1,10 +1,16 @@
-# Plan: poprawki dubbingu (UI i backend)
+# Plan: poprawki UI i backendu (dubbing, głos, multiuser, Workflow)
 
-Status: **propozycja; wdrożone F2, G1, G3** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
+Status: **propozycja; wdrożone F2, G3, G1 częściowo** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
-Gałąź robocza: `fix/dub-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
+| Stan | Punkty |
+|---|---|
+| Wdrożone | F2, G3 |
+| Częściowo | G1 (brak `memo` węzłów i `useWorkflowMinZoom`) |
+| Otwarte | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, G2, G4, H1 |
+
+Gałąź robocza: `fix/app-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
 `CLAUDE.local.md`: nowa logika w nowych plikach, w plikach upstreamu tylko
 cienkie haki `XELTO:` dopisane do rejestru, teksty przez i18n (parytet
 `en.json`/`pl.json`), do każdej poprawki test regresyjny.
