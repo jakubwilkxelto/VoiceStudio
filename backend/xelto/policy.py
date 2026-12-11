@@ -58,6 +58,9 @@ RULES: list[tuple[str, str, RouteClass]] = [
     # The SPA mount, which only receives paths no API route claimed. "[*]" is a
     # literal "*": a bare "/*" glob would match every template.
     (_ANY, "/[*]", P),
+    # The shell routes main.py adds with OMNIVOICE_PUBLIC_API_BASE (fork F1).
+    ("GET", "/", P),
+    ("GET", "/index.html", P),
 
     # ── Administration: engines, models, setup, system, settings, integrations.
     ("GET", "/engines/*/health", A),

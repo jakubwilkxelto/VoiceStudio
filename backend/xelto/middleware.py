@@ -54,6 +54,7 @@ from xelto.workflow_store import WorkflowStore
 from xelto.config import ADMIN_PEER, USER_PEER
 from xelto.db_views import NO_IDENTITY_REFUSAL, OWNERSHIP_REFUSAL
 from xelto.identity import Identity, system_scope, use_identity
+from xelto.navigation import clear_session_header, is_html_navigation, starting_page
 from xelto.policy import BODY_OWNERS, Owner, RouteClass, classify, path_owner
 from xelto.resolvers import LIST_FILTERS, body_visible, filter_list, visible
 from xelto.resources import ResponseTap
@@ -61,6 +62,7 @@ from xelto.resources import ResponseTap
 logger = logging.getLogger("omnivoice.xelto")
 
 ANONYMOUS_PEER = "192.0.2.30"
+SESSION_EXPIRED = "session expired"  # xelto.authn
 _STATE_KEY = "auth_principal"  # core.auth._AUTH_STATE_KEY
 # Largest JSON body the gate reads to check the ids it names.
 MAX_CHECKED_BODY = 1024 * 1024
@@ -137,13 +139,25 @@ class XeltoMultiUserMiddleware:
             return
         method = "WS" if scope["type"] == "websocket" else str(scope["method"]).upper()
         template, params = match_route(self._routes_app.router.routes, scope)
+        if template is None and is_html_navigation(scope):
+            # A page load before upstream mounts the SPA: the server is starting.
+            status, headers, body = starting_page(scope)
+            if result.error == SESSION_EXPIRED:
+                headers.append(clear_session_header(self._auth.settings))
+            await send({"type": "http.response.start", "status": status, "headers": headers})
+            await send({"type": "http.response.body",
+                        "body": b"" if method == "HEAD" else body})
+            return
         template = template or scope["path"]
         policy_method = "GET" if method == "HEAD" else method
         route_class, _ = classify(policy_method, template)
 
         refusal = self._refusal(route_class, method, result, conn)
         if refusal is not None:
-            await _deny(scope, receive, send, *refusal)
+            # A stale cookie would keep failing every request until it expires.
+            extra = ([clear_session_header(self._auth.settings)]
+                     if result.error == SESSION_EXPIRED and refusal[0] == 401 else [])
+            await _deny(scope, receive, send, *refusal, headers=extra)
             return
 
         identity = result.identity
@@ -333,7 +347,8 @@ def _filtered(send: Send, key, predicate, identity: Identity) -> Send:
     return filtering
 
 
-async def _deny(scope: Scope, receive: Receive, send: Send, status: int, detail: str) -> None:
+async def _deny(scope: Scope, receive: Receive, send: Send, status: int, detail: str,
+                headers: list[tuple[bytes, bytes]] | None = None) -> None:
     if scope["type"] == "websocket":
         await receive()
         await send({"type": "websocket.close", "code": 1008, "reason": detail})
@@ -346,6 +361,7 @@ async def _deny(scope: Scope, receive: Receive, send: Send, status: int, detail:
             (b"content-type", b"application/json"),
             (b"content-length", str(len(body)).encode()),
             (b"cache-control", b"no-store"),
+            *(headers or []),
         ],
     })
     await send({"type": "http.response.body", "body": body})
