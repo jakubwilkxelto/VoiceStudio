@@ -191,6 +191,43 @@ uruchomionym wcześniej:
   Nagrania źródłowe i wyniki uruchomień zostają w IndexedDB przeglądarki:
   w innej przeglądarce workflow się otworzy, ale nagranie wejściowe trzeba
   wskazać ponownie.
+- **Workflowy na serwerze i webhook** (fork G2, `backend/xelto/workflows/`,
+  tabele `xelto_workflow_run` i `xelto_workflow_hook`, migracja `x0004`):
+  zapisany workflow można uruchomić na serwerze (`POST
+  /api/xelto/workflows/{id}/run`) albo z innej aplikacji przez webhook (`POST
+  /api/xelto/hooks/{token}`). Wejście: `{"text": "..."}` (zastępuje teksty
+  kroku Start, fragmenty oddzielone linią `---`) albo formularz multipart
+  z plikami `audio` (workflow z krokiem Audio). Odpowiedź 202 z `run_id`
+  (webhook: także `status_url`); stan i wyniki: `GET /api/xelto/runs/{run}`
+  albo `GET /api/xelto/hooks/{token}/runs/{run}`, audio wyniku pod
+  `…/items/{n}/audio`. Pozostałe: `GET …/workflows/{id}/runs` (ostatnie 20),
+  `POST /api/xelto/runs/{run}/cancel`, `GET`/`POST`/`DELETE
+  …/workflows/{id}/hook` (stan / nowy token, stary przestaje działać /
+  wyłączenie).
+  - Walidacja to port `compileWorkflow` z edytora (`compile.py`); parytet
+    pilnują wspólne przypadki `tests/xelto_fork/fixtures/workflow_compile.json`
+    (pytest i vitest). Nazwy języków kroku „Tłumacz” mapuje
+    `languages.json`, generowany z tabel edytora (test wykrywa rozjazd).
+  - Kroki wywołują te same trasy co edytor (`/generate`,
+    `/tools/normalize-speech`, `/transcribe`, `/convert`, `/dub/translate`)
+    w procesie, przez `dispatch_as(identity)` bramy: ta sama polityka tras,
+    kontrola własności i przypisanie plików co przy żądaniu użytkownika. Nic
+    nie woła serwisów upstreamu bezpośrednio.
+  - Własna kolejka (jedno zadanie naraz), nie `task_manager`, żeby długi
+    workflow nie blokował dubbingu. GPU dzielą i tak trasy (pula GPU); 503
+    „zajęte” jest ponawiane. Po restarcie niedokończone runy są oznaczane jako
+    `failed`.
+  - Webhook: w bazie tylko SHA-256 tokenu; run działa jako właściciel, zawsze
+    z rolą zwykłego użytkownika (także gdy token utworzył admin). Zły albo
+    odwołany token i cudzy run dają 404. Limity: 10 żądań na minutę na token,
+    5 oczekujących runów na użytkownika (429), body 1 MiB (JSON) / 50 MiB
+    (audio). Klucz master nie uruchamia workflowów (403). Uwaga: wyłączenie
+    konta w Keycloaku nie wyłącza jego webhooków. Trzeba je odwołać
+    (`DELETE …/hook`) albo usunąć workflow.
+  - Wyniki: pliki w `workflow_runs/<run>/` obok `xelto.db`; trzymane jest 50
+    ostatnich runów na workflow, starsze są usuwane razem z plikami.
+  - Brak wywołań wychodzących: `callback_url`, URL audio oraz kroki HTTP, MCP
+    i Agent to kolejny etap (G2.2, z ochroną SSRF).
 - **Bearer JWT** (`authn.py`): dla skryptów i API zgodnego z OpenAI. Token
   z Keycloaka (np. konto serwisowe `voicestudio-cli`, grant `client_credentials`),
   `aud` = `voicestudio`, role z `resource_access.voicestudio.roles`.
@@ -481,7 +518,12 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
   czyta ją bez zmian), a `useXeltoWorkflowSync` odsyła zmiany 800 ms po
   ostatniej edycji oraz od razu przy zamknięciu karty (`keepalive`, do
   64 KB). Pusta biblioteka na serwerze dostaje jednorazowo lokalną. Gdy
-  serwer nie odpowiada, edycja idzie lokalnie z komunikatem.
+  serwer nie odpowiada, edycja idzie lokalnie z komunikatem. Udostępnia też
+  otwarty workflow i `flush()` panelowi uruchomień.
+- `workflow-server-run.tsx`: przycisk „Serwer i webhook” w pasku tytułu
+  workflowu otwiera dialog: uruchomienie zapisanego workflowu na serwerze
+  (najpierw zapis), lista runów z wynikami i anulowaniem, webhook (adres
+  i przykład `curl` pokazane raz, nowy adres, wyłączenie).
 - `debounced-storage.ts`: zapis biblioteki workflowów do `localStorage`
   z opóźnieniem 300 ms zamiast przy każdej zmianie (upstream zapisywał
   w każdej klatce przeciągania kroku, co powodowało lagi).

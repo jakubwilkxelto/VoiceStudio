@@ -5,6 +5,10 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Workflow (multiuser): „Serwer i webhook” uruchamia zapisany workflow na
+  serwerze, także po zamknięciu strony, i pokazuje ostatnie runy z wynikami.
+  Webhook to tajny adres, który uruchamia workflow z innej aplikacji
+  (`curl`, n8n…), a wynik odczytuje się przez odpytywanie `status_url`.
 - Dubbing: pod kafelkami jakości tłumaczenia opis trybu (Fast / Autofit /
   Cinematic) i liczba dodatkowych wywołań LLM; przełącznik „Automatycznie
   dopasuj długie frazy” mówi, że w trybach Lip sync i Stretch video nic nie
