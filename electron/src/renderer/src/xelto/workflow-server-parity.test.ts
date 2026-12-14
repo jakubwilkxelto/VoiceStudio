@@ -13,6 +13,8 @@ interface Case {
   name: string;
   document: WorkflowDocument;
   error?: string;
+  /** A server-only step (fork G2.2): what the editor's own runtime says instead. */
+  browser_error?: string;
   steps?: string[];
   scripts?: number;
 }
@@ -20,8 +22,9 @@ interface Case {
 describe('server workflow parity', () => {
   for (const testCase of fixtures.cases as unknown as Case[]) {
     it(testCase.name, () => {
-      if (testCase.error) {
-        expect(() => compileWorkflow(testCase.document)).toThrow(testCase.error);
+      const error = testCase.browser_error ?? testCase.error;
+      if (error) {
+        expect(() => compileWorkflow(testCase.document)).toThrow(error);
         return;
       }
       const plan = compileWorkflow(testCase.document);

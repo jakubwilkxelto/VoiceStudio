@@ -17,10 +17,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, absoluteApiBase, apiFetch, apiJson, apiPath } from '@/lib/api/client';
 import { useXt } from './i18n';
 import { useXeltoWorkflowServer } from './workflow-sync';
+import { XeltoOutboundOff } from './workflow-http-step';
 
 export const POLL_MS = 2000;
 
@@ -130,6 +132,7 @@ function ServerRunDialog({
   const [runs, setRuns] = useState<ServerRun[]>([]);
   const [hook, setHook] = useState<HookState | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [signing, setSigning] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -195,10 +198,12 @@ function ServerRunDialog({
   const issue = async () => {
     try {
       await flush();
-      const issued = await apiJson<{ token: string; url: string }>(`${base(id)}/hook`, {
-        method: 'POST',
-      });
+      const issued = await apiJson<{ token: string; url: string; signing_secret?: string }>(
+        `${base(id)}/hook`,
+        { method: 'POST' },
+      );
       setToken(publicUrl(issued.url));
+      setSigning(issued.signing_secret ?? null);
       setHook({ active: true, created_at: Date.now() / 1000 });
     } catch (error) {
       fail(error);
@@ -209,6 +214,7 @@ function ServerRunDialog({
     try {
       await apiFetch(`${base(id)}/hook`, { method: 'DELETE' });
       setToken(null);
+      setSigning(null);
       setHook({ active: false, created_at: null });
     } catch (error) {
       fail(error);
@@ -312,6 +318,16 @@ function ServerRunDialog({
                 <CopyButton text={curlExample(token, takesAudio)} label={xt('workflow_server.copy')} />
               </div>
               <p className="text-muted-foreground">{xt('workflow_server.hook_poll')}</p>
+              {signing && (
+                <>
+                  <p>{xt('workflow_server.signing_secret')}</p>
+                  <div className="flex items-center gap-1">
+                    <code className="break-all">{signing}</code>
+                    <CopyButton text={signing} label={xt('workflow_server.copy')} />
+                  </div>
+                </>
+              )}
+              <p className="text-muted-foreground">{xt('workflow_server.callback_hint')}</p>
             </div>
           )}
           {hook?.active && !token && (
@@ -328,7 +344,93 @@ function ServerRunDialog({
             )}
           </div>
         </section>
+        <XeltoSecrets />
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface SecretName {
+  name: string;
+  updated_at: number;
+}
+
+/** The user's secrets for HTTP tool steps (fork G2.2): names only, values go one way. */
+export function XeltoSecrets() {
+  const xt = useXt();
+  const [names, setNames] = useState<SecretName[]>([]);
+  const [name, setName] = useState('');
+  const [value, setValue] = useState('');
+  const refresh = useCallback(async () => {
+    try {
+      setNames((await apiJson<{ secrets: SecretName[] }>('/api/xelto/secrets')).secrets);
+    } catch {
+      setNames([]);
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  const valid = /^[A-Z0-9_]{1,64}$/.test(name) && value.length > 0 && value.length <= 4096;
+  const save = async () => {
+    try {
+      await apiFetch(`/api/xelto/secrets/${name}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value }),
+      });
+      setName('');
+      setValue('');
+      toast.success(xt('workflow_server.secret_saved'));
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.detail : String(error));
+    }
+  };
+  const remove = async (secret: string) => {
+    try {
+      await apiFetch(`/api/xelto/secrets/${secret}`, { method: 'DELETE' });
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.detail : String(error));
+    }
+  };
+  return (
+    <section className="grid gap-2" aria-label={xt('workflow_server.secrets_heading')}>
+      <h3 className="text-sm font-medium">{xt('workflow_server.secrets_heading')}</h3>
+      <p className="text-sm text-muted-foreground">{xt('workflow_server.secrets_description', { example: '{{secret.NAME}}' })}</p>
+      <XeltoOutboundOff />
+      {!names.length && <p className="text-sm text-muted-foreground">{xt('workflow_server.no_secrets')}</p>}
+      <ul className="grid gap-1">
+        {names.map((secret) => (
+          <li key={secret.name} className="flex items-center justify-between gap-2 text-sm">
+            <code>{secret.name}</code>
+            <Button type="button" size="xs" variant="ghost" onClick={() => void remove(secret.name)}>
+              {xt('workflow_server.secret_remove')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          className="w-40"
+          aria-label={xt('workflow_server.secret_name')}
+          placeholder="API_KEY"
+          value={name}
+          onChange={(event) => setName(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_'))}
+        />
+        <Input
+          className="min-w-0 flex-1"
+          type="password"
+          autoComplete="off"
+          aria-label={xt('workflow_server.secret_value')}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        <Button type="button" size="sm" disabled={!valid} onClick={() => void save()}>
+          {xt('workflow_server.secret_save')}
+        </Button>
+      </div>
+    </section>
   );
 }
