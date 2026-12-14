@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { CheckIcon, CircleAlertIcon, CopyIcon, PlayIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { StepSetupIssue, WorkflowStep } from './workflow-model';
+import { XeltoServerRunButton } from '@/xelto/workflow-server-run'; // XELTO: fork G2
 
 /** Inline-editable workflow name, autosave status and the workflow's actions. */
 export function WorkflowTitleBar({
@@ -80,6 +81,8 @@ export function WorkflowTitleBar({
           <PlayIcon size={15} aria-hidden="true" />
           {t('workflowRun.run')}
         </Button>
+        {/* XELTO: run on the server and webhook, multi-user mode only (fork G2). */}
+        <XeltoServerRunButton />
         <Button size="sm" variant="outline" disabled={running} onClick={onDuplicate}>
           <CopyIcon size={15} aria-hidden="true" />
           {t('workflows.duplicate')}

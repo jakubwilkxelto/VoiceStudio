@@ -34,9 +34,38 @@ interface Remote {
 interface SyncState {
   revision: number;
   synced: string | null;
+  /** The editor's library as it is now (fork G2 reads the open workflow from it). */
+  library?: Library;
+  /** Save now; resolves once the server holds the current library (fork G2). */
+  flush?: () => Promise<boolean>;
+  listeners?: Set<() => void>;
 }
 
 const SyncContext = createContext<SyncState | null>(null);
+
+/** The open workflow and a way to save it first, for the server-run panel (fork G2). */
+export function useXeltoWorkflowServer(): {
+  document: Record<string, unknown> | null;
+  flush: () => Promise<boolean>;
+} | null {
+  const sync = useContext(SyncContext);
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    if (!sync) return;
+    sync.listeners ??= new Set();
+    const listener = () => rerender((n) => n + 1);
+    sync.listeners.add(listener);
+    return () => void sync.listeners?.delete(listener);
+  }, [sync]);
+  if (!sync?.library || !sync.flush) return null;
+  const { activeId, documents } = sync.library as { activeId?: unknown; documents?: unknown };
+  const document = Array.isArray(documents)
+    ? (documents.find((item) => (item as { id?: unknown })?.id === activeId) as
+        | Record<string, unknown>
+        | undefined)
+    : undefined;
+  return { document: document ?? null, flush: sync.flush };
+}
 
 /** The part of the library that is shared across browsers. */
 export function sharedPart(library: object): Library {
@@ -179,6 +208,21 @@ export function useXeltoWorkflowSync(library: object, adopt: (remote: Library) =
     if (!sync) return;
     const timer = window.setTimeout(() => void push(), SYNC_DELAY_MS);
     return () => window.clearTimeout(timer);
+  }, [library, sync, push]);
+
+  // Fork G2: the server-run panel reads the open workflow and saves before a run.
+  useEffect(() => {
+    if (!sync) return;
+    sync.library = library as Library;
+    sync.flush = async () => {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        if (!busy.current) await push();
+        if (!busy.current && JSON.stringify(sharedPart(latest.current)) === sync.synced) return true;
+        await new Promise((resolve) => window.setTimeout(resolve, 100));
+      }
+      return false;
+    };
+    for (const listener of sync.listeners ?? []) listener();
   }, [library, sync, push]);
 
   useEffect(() => {
