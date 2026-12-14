@@ -1,3 +1,9 @@
+import {
+  xeltoHttpIssue,
+  xeltoParseStep,
+  type XeltoHttpConfig,
+} from '@/xelto/workflow-http-step'; // XELTO: HTTP tool step, fork G2.2
+
 export const WORKFLOW_STORAGE_KEY = 'voicestudio.workflows.v1';
 
 export type StepKind =
@@ -11,7 +17,8 @@ export type StepKind =
   | 'transcribe'
   | 'translate'
   | 'convert'
-  | 'end';
+  | 'end'
+  | 'http'; // XELTO: server-only HTTP tool step, fork G2.2
 export const STEP_KINDS: StepKind[] = [
   'start',
   'agent',
@@ -24,6 +31,7 @@ export const STEP_KINDS: StepKind[] = [
   'translate',
   'convert',
   'end',
+  'http', // XELTO: fork G2.2
 ];
 
 export type ConditionMatch = 'contains' | 'equals' | 'starts' | 'ends';
@@ -49,6 +57,7 @@ export interface WorkflowStep {
   match?: ConditionMatch;
   media?: { id: string; name: string; type: string; size: number }[];
   scripts?: { name: string; text: string }[];
+  http?: XeltoHttpConfig; // XELTO: fork G2.2
 }
 
 export interface WorkflowConnection {
@@ -200,6 +209,7 @@ export function parseWorkflowLibrary(raw: string | null, untitled: string): Work
                     )
                 : [],
               phone: typeof step.phone === 'string' ? step.phone.slice(0, 80) : '',
+              ...xeltoParseStep(step), // XELTO: keeps the HTTP step's settings, fork G2.2
             },
           ];
         });
@@ -329,7 +339,7 @@ export function addWorkflowStepAfter(
   return connectWorkflowSteps(next, source.id, next.steps[next.steps.length - 1].id, handle);
 }
 
-export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condition' | 'draft'; // XELTO: 'draft', fork G4
+export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condition' | 'draft' | 'http'; // XELTO: 'draft', fork G4; 'http', fork G2.2
 
 /**
  * The setting a step still needs before the workflow can run, mirroring the
@@ -352,6 +362,8 @@ export function stepSetupIssue(step: WorkflowStep): StepSetupIssue | null {
     case 'agent':
     case 'call':
       return 'draft';
+    case 'http': // XELTO: fork G2.2
+      return xeltoHttpIssue(step);
     default:
       return null;
   }
