@@ -2625,6 +2625,414 @@
    },
    "browser_error": "unsupported",
    "error": "mcp"
+  },
+  {
+   "name": "server-only dub, mix and export",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "audio",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "media": [
+       {
+        "id": "m1",
+        "name": "clip.wav",
+        "type": "audio/wav",
+        "size": 4
+       }
+      ]
+     },
+     {
+      "id": "d",
+      "kind": "dub",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "dub": {
+       "language": "English"
+      }
+     },
+     {
+      "id": "m",
+      "kind": "mix",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "mix": {
+       "assetId": "bed",
+       "gainDb": -18,
+       "loop": true
+      }
+     },
+     {
+      "id": "e",
+      "kind": "export",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-d",
+      "source": "a",
+      "target": "d"
+     },
+     {
+      "id": "d-m",
+      "source": "d",
+      "target": "m"
+     },
+     {
+      "id": "m-e",
+      "source": "m",
+      "target": "e"
+     },
+     {
+      "id": "e-z",
+      "source": "e",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "steps": [
+    "a",
+    "d",
+    "m",
+    "e",
+    "z"
+   ]
+  },
+  {
+   "name": "server-only dub to Auto",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "audio",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "media": [
+       {
+        "id": "m1",
+        "name": "clip.wav",
+        "type": "audio/wav",
+        "size": 4
+       }
+      ]
+     },
+     {
+      "id": "d",
+      "kind": "dub",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "dub": {
+       "language": "Auto"
+      }
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-d",
+      "source": "a",
+      "target": "d"
+     },
+     {
+      "id": "d-z",
+      "source": "d",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "dub"
+  },
+  {
+   "name": "server-only audiobook to export",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "audiobook",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "book": {
+       "format": "m4b"
+      }
+     },
+     {
+      "id": "e",
+      "kind": "export",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "export": {
+       "name": "Book"
+      }
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-e",
+      "source": "b",
+      "target": "e"
+     },
+     {
+      "id": "e-z",
+      "source": "e",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "steps": [
+    "a",
+    "b",
+    "e",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "a book cannot be normalized",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "audiobook",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "book": {
+       "format": "mp3"
+      }
+     },
+     {
+      "id": "n",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-n",
+      "source": "b",
+      "target": "n"
+     },
+     {
+      "id": "n-z",
+      "source": "n",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "unsupported"
+  },
+  {
+   "name": "server-only mix without a bed",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "audio",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "media": [
+       {
+        "id": "m1",
+        "name": "clip.wav",
+        "type": "audio/wav",
+        "size": 4
+       }
+      ]
+     },
+     {
+      "id": "m",
+      "kind": "mix",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "mix": {
+       "assetId": ""
+      }
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-z",
+      "source": "m",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "mix"
   }
  ],
  "conditions": [

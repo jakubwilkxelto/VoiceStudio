@@ -1,15 +1,20 @@
 # Plan: poprawki UI i backendu (dubbing, głos, multiuser, Workflow)
 
-Status: **propozycja; wdrożone etapy 1–4 (A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G3, G4 (tylko blokada szkiców), H1) i G2 (MVP, G2.2, G2.3)** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
+Status: **wdrożone w całości** (A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1–G5, H1; każdy punkt oznaczony „Wdrożone”). Przegląd ręczny ekranów i dalsze prace: [`../ROADMAP.md`](../ROADMAP.md). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
 | Stan | Punkty |
 |---|---|
-| Wdrożone | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G2 (MVP: serwer, `/run`, webhook; G2.2: krok HTTP, `callback_url`, audio z URL; G2.3: krok MCP, Agent), G3, G4 (blokada szkiców), H1 |
-| Otwarte | G4 (nowe kroki) |
+| Wdrożone | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G2 (MVP: serwer, `/run`, webhook; G2.2: krok HTTP, `callback_url`, audio z URL; G2.3: krok MCP, Agent), G3, G4 (blokada szkiców; Dubbing, Audiobook, Miks z tłem, Eksport), H1 |
+| Wdrożone po teście G4 | G5 (mapa kroków, kontrola połączeń, historia uruchomień) |
+| Otwarte | (brak) |
+| Poza planem | merge `feat/workflow-media-steps` → `dev` (G4, G5); weryfikacja ręczna (niżej) w przeglądzie ekranów z [`../ROADMAP.md`](../ROADMAP.md) |
 
-Gałąź robocza: `fix/app-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
+Gałęzie (od `dev`, merge do `dev` z `--no-ff`): `fix/workflows-and-logout`, `fix/app-ui`,
+`fix/app-ui-2`, `-stage3`, `-stage4` (A–F, G1, G3, G4 blokada szkiców, H1)
+i `feat/workflow-server` (G2) są zmergowane; `feat/workflow-media-steps`
+(G4, G5) czeka na merge. Zgodnie z
 `CLAUDE.local.md`: nowa logika w nowych plikach, w plikach upstreamu tylko
 cienkie haki `XELTO:` dopisane do rejestru, teksty przez i18n (parytet
 `en.json`/`pl.json`), do każdej poprawki test regresyjny.
@@ -23,7 +28,7 @@ Priorytety: **P1** = prowadzi do błędnego wyniku albo blokuje pracę,
 
 ### A1 (P1). Wykrywanie języka z pierwszego fragmentu
 
-**Wdrożone:** głosowanie w `backend/xelto/dub_language.py` (`LanguageVotes`, waga = pewność × czas mowy), zapis `transcript_language` i `source_lang_warning` w jobie; haki w `dub_core.py`. Ostrzeżenia nie widać jeszcze w UI (A4). Testy: `tests/xelto_fork/test_dub_language.py`.
+**Wdrożone:** głosowanie w `backend/xelto/dub_language.py` (`LanguageVotes`, waga = pewność × czas mowy), zapis `transcript_language` i `source_lang_warning` w jobie; haki w `dub_core.py`. Ostrzeżenie pokazuje UI (A4). Testy: `tests/xelto_fork/test_dub_language.py`.
 
 **Objaw:** ścieżka „English” była po polsku. Job miał `source_lang="en"`,
 `media_language="pl"`. Whisper na pierwszym fragmencie (intro, muzyka) wykrył
@@ -372,7 +377,8 @@ w trakcie przeciągania (`workflows-page.tsx`, `onNodesChange`, ~L295) woła
 Pliki upstreamu: zmiana w samym `workflows-page.tsx` i
 `use-workflow-library.ts` jest większa niż cienki hak. Opcja tańsza dla
 merge'a: wydzielić handler do `xelto/workflow-drag.ts` i podpiąć go jedną
-linią (`XELTO:`). Do rozważenia zgłoszenie upstreamowi jako issue (nie PR).
+linią (`XELTO:`). Zgłoszenia do upstreamu nie robimy (fork tylko pobiera
+jego zmiany, `CLAUDE.local.md`).
 
 **Test:** przeciągnięcie węzła o 100 zdarzeń `position` → 0 zapisów do
 `localStorage` w trakcie, 1 po `dragStop`. Ręcznie: profil wydajności w
@@ -442,7 +448,7 @@ odrzucony; agent przekraczający limit iteracji → błąd, nie pętla.
 
 ### G4 (P3). Mało kroków
 
-**Wdrożone (część):** kroki `agent` i `call` zwracają problem konfiguracji `draft` (`workflow-model.ts`, hak), więc „Uruchom” jest zablokowane z wyjaśnieniem już przed uruchomieniem. Tekst `workflowRun.invalid_draft` pochodzi z katalogu forka (`workflow_run` w `i18n/xelto`, dokładany bez nadpisywania upstreamu). Nowe kroki (dubbing, audiobook, pętla, miks) zostają otwarte.
+**Wdrożone (część):** kroki `agent` i `call` zwracają problem konfiguracji `draft` (`workflow-model.ts`, hak), więc „Uruchom” jest zablokowane z wyjaśnieniem już przed uruchomieniem. Tekst `workflowRun.invalid_draft` pochodzi z katalogu forka (`workflow_run` w `i18n/xelto`, dokładany bez nadpisywania upstreamu). **Wdrożone (nowe kroki):** Dubbing, Audiobook (także z dokumentów EPUB/PDF/TXT), Miks z tłem i Eksport, tylko na serwerze (multiuser); szczegóły w [`workflow-media-steps.md`](workflow-media-steps.md) i `docs/fork/multiuser.md`. Pętla po plikach już działała (start „Audio”, do 50 plików). Testy: `tests/xelto_fork/test_workflow_media.py`, `test_batch_audio_only.py`, `xelto/workflow-media-steps.test.tsx`.
 
 Poza narzędziami (G2) brakuje kroków łączących główne funkcje aplikacji:
 dubbing pliku (`/dub/*`), audiobook z pliku, zapis wyniku do projektu, pętla
@@ -508,23 +514,36 @@ odświeżenie → nadal rozwinięty; zwinięcie → odświeżenie → zwinięty.
 
 ---
 
+## G5. Workflow: mapa kroków, kontrola połączeń, historia uruchomień
+
+**Wdrożone:** szczegóły w [`workflow-usability.md`](workflow-usability.md). Tabela typów kroków wspólna dla edytora i testu kompilatora, kontrola połączeń przy rysowaniu, „Mapa kroków”, paleta w 2 kolumnach w niskim oknie, „Historia” runów serwera (migracja `x0008`). Testy: `tests/xelto_fork/test_step_types.py`, `test_workflow_history.py`, `xelto/workflow-types.test.ts`, `xelto/workflow-history.test.tsx`.
+
 ## Kolejność wdrożenia
 
 1. A1, A2, B1, D1, G1 (błędne wyniki, blokady, nieużywalny Workflow), z testami.
 2. A3, A4, B2, C1, C2, E5, F2, H1 (najwięcej dezorientacji w UI).
 3. D2, D3, B3, E1, E2, F1, G3, G4.
 4. C3, C4, B4, D4, E3, E4.
-5. G2 (serwerowe workflowy, webhook, kroki HTTP i MCP, Agent): wdrożone.
-   Dalej G4 (nowe kroki: dubbing, audiobook, pętla, miks).
+5. G2 (serwerowe workflowy, webhook, kroki HTTP i MCP, Agent) i G4 (dubbing,
+   audiobook, miks, eksport).
+6. G5 (mapa kroków, kontrola połączeń, historia uruchomień).
+
+Wszystkie etapy wdrożone.
 
 ## Weryfikacja
 
+Testy automatyczne są przy każdym punkcie (`tests/xelto_fork/`,
+`electron/src/renderer/src/xelto/*.test.ts*`). Przed merge'em
+`feat/workflow-media-steps`:
+
 ```sh
-uv run pytest tests/xelto_fork tests -k "dub" -q
+uv run pytest tests/xelto_fork -q
+uv run pytest tests -k "dub" -q
 bun run test && bun run typecheck
 ```
 
-Ręcznie: to samo nagranie z linku i z pliku, język „Auto”, PL→EN, narracja
+Ręcznie (jeszcze nie wykonane; część przeglądu ekranów z
+[`../ROADMAP.md`](../ROADMAP.md)): to samo nagranie z linku i z pliku, język „Auto”, PL→EN, narracja
 włączona; ścieżka EN po angielsku, plan bez blokady, zmiana silnika
 generuje audio od nowa. Wylogowanie wraca do aplikacji bez ekranu
 potwierdzenia Keycloaka. Przeciąganie kroków w Workflow płynne przy 15

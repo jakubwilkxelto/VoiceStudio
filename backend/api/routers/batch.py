@@ -45,6 +45,10 @@ from services.tts_backend import (
     active_backend_id, ensure_active_engine_licence, resolve_generation_backend,
     seed_engine_call,
 )
+from xelto.batch_audio import (  # XELTO: audio-only batch output (fork G4.1)
+    audio_only_output as _xelto_audio_only,
+    download_kind as _xelto_download_kind,
+)
 
 router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
 logger = logging.getLogger("omnivoice.batch")
@@ -1032,7 +1036,14 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                     timeout=600, check=True,
                 )
 
-        await loop.run_in_executor(None, _mix)
+        # XELTO: an audio-only source ends in audio, not a failed picture mux (fork G4.1)
+        audio_only = await loop.run_in_executor(
+            None, _xelto_audio_only, ffmpeg, video_path, track_path, batch_dir, target_lang,
+            job.get("preserve_bg", True))
+        if audio_only:
+            output_path = audio_only
+        else:
+            await loop.run_in_executor(None, _mix)
         outputs[target_lang] = output_path
 
     job["outputs"] = outputs
@@ -1364,8 +1375,9 @@ def download_batch_output(job_id: str, lang: str):
         raise HTTPException(404, f"No output for language '{lang}'")
 
     filename = portable_filename(f"{os.path.splitext(job['filename'])[0]}_{lang}.mp4", "output.mp4")
+    filename, media_type = _xelto_download_kind(path, filename)  # XELTO: audio output (fork G4.1)
     return FileResponse(
         path,
-        media_type="video/mp4",
+        media_type=media_type,
         filename=filename,
     )

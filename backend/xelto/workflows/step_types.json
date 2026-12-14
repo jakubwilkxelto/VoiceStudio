@@ -1,0 +1,134 @@
+{
+ "_doc": "Fork G5.1: what each workflow step takes and gives. Shared by the editor (xelto/workflow-types.ts) and tests/xelto_fork/test_step_types.py, which checks it against compile.py. 'output' 'same' passes the input type on; 'where' says which runner executes the step.",
+ "types": [
+  "text",
+  "audio",
+  "speech",
+  "book"
+ ],
+ "steps": {
+  "start": {
+   "accepts": [],
+   "output": "text",
+   "where": "both"
+  },
+  "audio": {
+   "accepts": [],
+   "output": "audio",
+   "where": "both"
+  },
+  "speak": {
+   "accepts": [
+    "text"
+   ],
+   "output": "speech",
+   "where": "both"
+  },
+  "transcribe": {
+   "accepts": [
+    "audio",
+    "speech"
+   ],
+   "output": "text",
+   "where": "both"
+  },
+  "translate": {
+   "accepts": [
+    "text"
+   ],
+   "output": "text",
+   "where": "both"
+  },
+  "convert": {
+   "accepts": [
+    "audio",
+    "speech"
+   ],
+   "output": "speech",
+   "where": "both"
+  },
+  "normalize": {
+   "accepts": [
+    "speech"
+   ],
+   "output": "speech",
+   "where": "both"
+  },
+  "condition": {
+   "accepts": [
+    "text"
+   ],
+   "output": "same",
+   "where": "both"
+  },
+  "http": {
+   "accepts": [
+    "text"
+   ],
+   "output": "text",
+   "where": "server"
+  },
+  "mcp": {
+   "accepts": [
+    "text"
+   ],
+   "output": "text",
+   "where": "server"
+  },
+  "agent": {
+   "accepts": [
+    "text"
+   ],
+   "output": "text",
+   "where": "server"
+  },
+  "call": {
+   "accepts": [],
+   "output": null,
+   "where": "draft"
+  },
+  "dub": {
+   "accepts": [
+    "audio",
+    "speech"
+   ],
+   "output": "speech",
+   "where": "server"
+  },
+  "audiobook": {
+   "accepts": [
+    "text"
+   ],
+   "output": "book",
+   "where": "server"
+  },
+  "mix": {
+   "accepts": [
+    "audio",
+    "speech"
+   ],
+   "output": "same",
+   "where": "server"
+  },
+  "export": {
+   "accepts": [
+    "text",
+    "audio",
+    "speech",
+    "book"
+   ],
+   "output": "same",
+   "where": "server"
+  },
+  "end": {
+   "accepts": [
+    "text",
+    "audio",
+    "speech",
+    "book"
+   ],
+   "output": null,
+   "where": "both"
+  }
+ }
+}

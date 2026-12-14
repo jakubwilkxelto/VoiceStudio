@@ -46,6 +46,8 @@ import { WorkflowTemplatePicker } from './workflow-template-picker';
 import { WorkflowTitleBar } from './workflow-title-bar';
 import { FitWorkflowOnOpen, workflowFitPadding, useWorkflowMinZoom } from './workflow-fit';
 import { XeltoWorkflowsGate } from '@/xelto/workflow-sync'; // XELTO: fork G3
+import { useXeltoConnectionRules } from '@/xelto/workflow-connection-rules'; // XELTO: fork G5.2
+import { XeltoWorkflowHeaderActions } from '@/xelto/workflow-header-actions'; // XELTO: fork G5.2, G5.3
 
 function WorkflowCanvas({
   onCalls,
@@ -67,6 +69,7 @@ function WorkflowCanvas({
   const selected = document.steps.find((step) => step.id === selectedId) ?? null;
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>([]);
   const minZoom = useWorkflowMinZoom(nodes);
+  const xeltoRules = useXeltoConnectionRules(document); // XELTO: refuse connections a step cannot take, fork G5.2
 
   const mappedNodes = useMemo<CanvasNode[]>(
     () =>
@@ -185,6 +188,11 @@ function WorkflowCanvas({
           <PhoneCallIcon aria-hidden="true" />
           {t('calls.title')}
         </Button>
+        <XeltoWorkflowHeaderActions /* XELTO: step map and run history, fork G5.2, G5.3 */
+          disabled={running}
+          workflows={library.documents}
+          onOpenWorkflow={(id) => setLibrary((current) => ({ ...current, activeId: id }))}
+        />
       </WorkspaceHeader>
       {cleanupError && (
         <div role="alert" className="flex items-center gap-2 px-4 text-xs text-destructive">
@@ -320,6 +328,7 @@ function WorkflowCanvas({
             }}
             nodesDraggable={!running}
             nodesConnectable={!running}
+            {...xeltoRules /* XELTO: fork G5.2 */}
             elementsSelectable={!running}
             onConnect={(connection: Connection) =>
               updateDocument((current) =>

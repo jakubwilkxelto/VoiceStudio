@@ -16,6 +16,7 @@ from starlette.types import ASGIApp
 
 from xelto.workflows.executor import INCOMPLETE, StepFailed
 from xelto.workflows.languages import language_code
+from xelto.workflows.media import MediaContext, MediaSteps
 
 logger = logging.getLogger("omnivoice.xelto")
 
@@ -146,19 +147,22 @@ class InProcessOperations:
         return translated.get("text") or ""
 
 
-class ServerOperations(InProcessOperations):
-    """The editor's steps plus the server-only tool steps (fork G2.2, G2.3).
+class ServerOperations(MediaSteps, InProcessOperations):
+    """The editor's steps plus the server-only tool steps (fork G2.2, G2.3) and media
+    steps (fork G4, :mod:`xelto.workflows.media`).
 
     ``secrets`` are the owner's, decrypted once for this run and kept in memory;
-    ``servers`` are the owner's MCP servers.
+    ``servers`` are the owner's MCP servers; ``media`` says whose files the media
+    steps use.
     """
 
     def __init__(self, app: ASGIApp, base_url: str, outbound, secrets: dict[str, str],
-                 servers: dict | None = None):
+                 servers: dict | None = None, media: MediaContext | None = None):
         super().__init__(app, base_url)
         self._outbound = outbound
         self._secrets = secrets
         self._servers = servers or {}
+        self._media = media or MediaContext(owner="", workflow="")
 
     async def mcp(self, text: str, step: dict, item: dict) -> str:
         from xelto.workflows.mcp_client import call_mcp_step

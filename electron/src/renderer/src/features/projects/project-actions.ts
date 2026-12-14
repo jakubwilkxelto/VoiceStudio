@@ -30,6 +30,7 @@ import { dubInputSelection } from '../dub/dub-input-selection';
 import type { DubProject } from './project-format';
 import type { LibraryKind } from './library-filter';
 import type { RenderRecord } from './render-details';
+import { xeltoDownloadExport } from '@/xelto/workflow-media-steps'; // XELTO: fork G4
 
 export interface ExportRecord {
   id: string;
@@ -259,6 +260,7 @@ export function useProjectActions({
     await navigate({ to: '/clone' });
   };
   const reveal = async (record: ExportRecord) => {
+    if (xeltoDownloadExport(record)) return; // XELTO: a workflow export is downloaded, fork G4
     const bridge = getBridge();
     if (bridge) await bridge.files.revealPath(record.destination_path);
     else

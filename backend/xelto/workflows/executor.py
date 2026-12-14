@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import time
 from collections.abc import Awaitable, Callable
 from typing import Protocol
 
@@ -36,6 +37,11 @@ class Operations(Protocol):
     async def http(self, text: str, step: dict, item: dict) -> str: ...
     async def mcp(self, text: str, step: dict, item: dict) -> str: ...
     async def agent(self, text: str, step: dict, item: dict) -> str: ...
+    # Fork G4 (xelto.workflows.media); ``index`` is the clip's place in the run.
+    async def dub(self, audio: bytes, step: dict, item: dict, index: int) -> bytes: ...
+    async def audiobook(self, text: str, step: dict, item: dict, index: int) -> bytes: ...
+    async def mix(self, audio: bytes, step: dict, item: dict, index: int) -> bytes: ...
+    async def export(self, value: Value, step: dict, item: dict, index: int) -> Value: ...
 
 
 async def _unless_cancelled(work: Awaitable, cancelled: asyncio.Event):
@@ -56,8 +62,14 @@ async def _unless_cancelled(work: Awaitable, cancelled: asyncio.Event):
     raise RunCancelled
 
 
-async def _run_step(step: dict, value: Value, ops: Operations, item: dict) -> Value:
+MEDIA_STEPS = ("dub", "audiobook", "mix", "export")
+
+
+async def _run_step(step: dict, value: Value, ops: Operations, item: dict,
+                    index: int) -> Value:
     kind = step.get("kind")
+    if kind in MEDIA_STEPS:
+        return await getattr(ops, kind)(value, step, item, index)
     if kind == "http":
         return await ops.http(value, step, item)  # type: ignore[arg-type]
     if kind == "mcp":
@@ -75,6 +87,20 @@ async def _run_step(step: dict, value: Value, ops: Operations, item: dict) -> Va
     if kind == "convert":
         return await ops.convert(value, step)  # type: ignore[arg-type]
     raise WorkflowValidationError("unsupported")
+
+
+def _traced(item: dict, step: dict) -> dict:
+    """Open a trace entry for ``step`` on the clip (fork G5.3: the run history's timeline)."""
+    entry = {"step": step["id"], "kind": step.get("kind"), "started": time.time(),
+             "state": "running"}
+    item.setdefault("trace", []).append(entry)
+    return entry
+
+
+def _close(entry: dict | None, state: str) -> None:
+    if entry is not None and entry.get("state") == "running":
+        entry["state"] = state
+        entry["ms"] = int((time.time() - entry["started"]) * 1000)
 
 
 async def execute(
@@ -95,9 +121,11 @@ async def execute(
     by_id = {step["id"]: step for step in plan.steps}
     start = plan.input
     for index, item in enumerate(items):
+        entry = None
         try:
             if cancelled.is_set():
                 raise RunCancelled
+            item["started"] = time.time()
             value = inputs[index]
             if callable(value):  # fetched when the clip starts (audio from a URL)
                 item["state"] = "running"
@@ -117,8 +145,11 @@ async def execute(
                     continue
                 item["state"] = "running"
                 item["step_id"] = step["id"]
+                entry = _traced(item, step)
                 await checkpoint()
-                value = await _unless_cancelled(_run_step(step, value, ops, item), cancelled)
+                value = await _unless_cancelled(_run_step(step, value, ops, item, index),
+                                                 cancelled)
+                _close(entry, "done")
                 if not value or (isinstance(value, str) and not value.strip()):
                     raise StepFailed(INCOMPLETE)
                 cursor = plan.next.get(step["id"])
@@ -130,13 +161,18 @@ async def execute(
                 item["output"] = {"kind": "audio", "file": await save_audio(index, value)}
             item["state"] = "done"
             item["step_id"] = finished["id"]
+            item["finished"] = time.time()
             await checkpoint()
         except RunCancelled:
             item["state"] = "cancelled"
+            _close(entry, "cancelled")
+            item["finished"] = time.time()
             await checkpoint()
             raise
         except Exception as exc:  # noqa: BLE001 - reported on the item, then the run stops
             item["state"] = "failed"
+            _close(entry, "failed")
+            item["finished"] = time.time()
             from xelto.workflows.agent import AgentError
             from xelto.workflows.mcp_client import McpError
             from xelto.workflows.outbound import OutboundRefused

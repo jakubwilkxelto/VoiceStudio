@@ -23,6 +23,7 @@ import {
 } from './workflow-model';
 import { XeltoHttpIcon, xeltoHttpSummary } from '@/xelto/workflow-http-step'; // XELTO: fork G2.2
 import { XeltoMcpIcon, xeltoMcpSummary } from '@/xelto/workflow-tool-steps'; // XELTO: fork G2.3
+import { XeltoBookIcon, XeltoDubIcon, XeltoExportIcon, XeltoMixIcon, xeltoMediaSummary } from '@/xelto/workflow-media-steps'; // XELTO: fork G4
 
 export const STEP_ICONS: Record<StepKind, typeof PlayIcon> = {
   start: PlayIcon,
@@ -38,6 +39,10 @@ export const STEP_ICONS: Record<StepKind, typeof PlayIcon> = {
   end: FlagIcon,
   http: XeltoHttpIcon, // XELTO: fork G2.2
   mcp: XeltoMcpIcon, // XELTO: fork G2.3
+  dub: XeltoDubIcon, // XELTO: fork G4
+  audiobook: XeltoBookIcon, // XELTO: fork G4
+  mix: XeltoMixIcon, // XELTO: fork G4
+  export: XeltoExportIcon, // XELTO: fork G4
 };
 
 export type CanvasNode = Node<{
@@ -72,6 +77,11 @@ export function stepSummary(step: WorkflowStep, t: TFunction, voiceName?: string
       return xeltoHttpSummary(step);
     case 'mcp': // XELTO: fork G2.3
       return xeltoMcpSummary(step);
+    case 'dub': // XELTO: media steps, fork G4
+    case 'audiobook':
+    case 'mix':
+    case 'export':
+      return xeltoMediaSummary(step);
     default:
       return step.text || t('workflows.add_details');
   }

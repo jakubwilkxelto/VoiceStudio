@@ -39,6 +39,8 @@ class Run:
     updated_at: float
     callback_url: str | None = None
     callback: str | None = None  # delivery of the result: None, "sent" or "failed"
+    trigger: str | None = None  # "editor", "api" or "webhook" (fork G5.3); None before x0008
+    workflow_name: str | None = None
 
     def public(self) -> dict:
         return {
@@ -48,6 +50,8 @@ class Run:
             "error": self.error,
             "items": self.items,
             "callback": self.callback,
+            "trigger": self.trigger,
+            "workflow_name": self.workflow_name,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -63,11 +67,13 @@ class Hook:
 
 def _run(row) -> Run:
     return Run(row[0], row[1], row[2], row[3], row[4], json.loads(row[5]), row[6], row[7], row[8],
-               row[9], row[10])
+               row[9], row[10], row[11], row[12])
 
 
 _RUN_COLUMNS = ("id, sub, doc_id, hook, status, items, error, created_at, updated_at, "
-                "callback_url, callback")
+                "callback_url, callback, trigger, workflow_name")
+TRIGGERS = ("editor", "api", "webhook")
+MAX_LIST = 100
 
 
 class RunStore:
@@ -86,15 +92,17 @@ class RunStore:
     # ── runs
 
     def create(self, sub: str, doc_id: str, items: list[dict], hook: str | None,
-               callback_url: str | None = None) -> Run:
+               callback_url: str | None = None, trigger: str | None = None,
+               workflow_name: str | None = None) -> Run:
         now = time.time()
         run = Run(uuid.uuid4().hex, sub, doc_id, hook, "queued", items, None, now, now,
-                  callback_url)
+                  callback_url, None, trigger, workflow_name)
         with self._tx() as conn:
             conn.execute(
-                f"INSERT INTO xelto_workflow_run({_RUN_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                f"INSERT INTO xelto_workflow_run({_RUN_COLUMNS}) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (run.id, sub, doc_id, hook, run.status, json.dumps(items), None, now, now,
-                 callback_url, None))
+                 callback_url, None, trigger, workflow_name))
         return run
 
     def set_callback(self, run_id: str, outcome: str) -> None:
@@ -134,6 +142,35 @@ class RunStore:
                                 "WHERE sub = ? AND doc_id = ? ORDER BY created_at DESC LIMIT ?",
                                 (sub, doc_id, limit)).fetchall()
         return [_run(r) for r in rows]
+
+    def history(self, sub: str, *, status: str | None = None, doc_id: str | None = None,
+                before: float | None = None, limit: int = 50) -> list[Run]:
+        """The owner's runs of every workflow, newest first (fork G5.3).
+
+        ``before`` is the ``created_at`` of the last run a caller already has."""
+        where, args = ["sub = ?"], [sub]
+        if status:
+            where.append("status = ?")
+            args.append(status)
+        if doc_id:
+            where.append("doc_id = ?")
+            args.append(doc_id)
+        if before is not None:
+            where.append("created_at < ?")
+            args.append(before)
+        with self._tx() as conn:
+            rows = conn.execute(
+                f"SELECT {_RUN_COLUMNS} FROM xelto_workflow_run WHERE {' AND '.join(where)} "
+                "ORDER BY created_at DESC LIMIT ?",
+                (*args, max(1, min(limit, MAX_LIST)))).fetchall()
+        return [_run(r) for r in rows]
+
+    def delete(self, sub: str, run_id: str) -> bool:
+        """Forget a finished run of the owner's; a live one stays."""
+        with self._tx() as conn:
+            return conn.execute(
+                "DELETE FROM xelto_workflow_run WHERE id = ? AND sub = ? AND status NOT IN (?, ?)",
+                (run_id, sub, *LIVE)).rowcount > 0
 
     def live_count(self, sub: str) -> int:
         with self._tx() as conn:

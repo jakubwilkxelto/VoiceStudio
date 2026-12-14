@@ -11,6 +11,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { apiJson } from '@/lib/api/client';
 import { useXt } from './i18n';
 import { useXeltoUser } from './session';
+import { XELTO_MEDIA_KINDS } from './workflow-media-steps';
+import { useTypeNames } from './workflow-connection-rules';
+import { STEP_TYPES } from './workflow-types';
+import './workflows-fork.css'; // fork G5.2: the palette fits a short window
+
+/** Kinds that exist only where server runs do (multi-user mode). */
+const SERVER_ONLY: readonly string[] = ['http', 'mcp', ...XELTO_MEDIA_KINDS];
 
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 export type XeltoHttpMethod = (typeof HTTP_METHODS)[number];
@@ -85,15 +92,27 @@ export function xeltoHttpSummary(step: { http?: XeltoHttpConfig }): string {
 /** Palette filter: the tool steps exist only where server runs do (multi-user mode). */
 export function useXeltoStepAvailable(): (kind: string) => boolean {
   const user = useXeltoUser();
-  return (kind) => !['http', 'mcp'].includes(kind) || user !== null;
+  return (kind) => !SERVER_ONLY.includes(kind) || user !== null;
 }
 
 export function XeltoPaletteHint({ kind }: { kind: string }) {
   const xt = useXt();
   const user = useXeltoUser();
+  const typeNames = useTypeNames();
   // Server-only kinds; the agent too once server runs exist (fork G2.3).
-  if (!['http', 'mcp'].includes(kind) && !(kind === 'agent' && user)) return null;
-  return <span className="opacity-70">{xt('workflow_http.server_only')}</span>;
+  const serverOnly = SERVER_ONLY.includes(kind) || (kind === 'agent' && user);
+  // What the step takes and gives (fork G5.2), from the connection rules.
+  const types = STEP_TYPES[kind as keyof typeof STEP_TYPES];
+  const flow =
+    types && types.accepts.length && types.output
+      ? `${typeNames(types.accepts)} → ${types.output === 'same' ? xt('workflow_types.same') : typeNames([types.output])}`
+      : null;
+  return (
+    <>
+      {flow && <span className="opacity-70">{flow}</span>}
+      {serverOnly && <span className="opacity-70">{xt('workflow_http.server_only')}</span>}
+    </>
+  );
 }
 
 export interface XeltoOutboundState {

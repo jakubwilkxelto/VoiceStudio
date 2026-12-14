@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ApiError, apiFetch, apiJson } from '@/lib/api/client';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { useXt } from './i18n';
+import { XeltoMediaStepFields, type XeltoMediaKind, type XeltoMediaSettings } from './workflow-media-steps';
 import {
   XeltoHttpStepFields,
   XeltoOutboundOff,
@@ -182,7 +183,7 @@ function RunCode({ code }: { code: string }) {
 
 // ── inspector fields
 
-type ToolStep = {
+type ToolStep = XeltoMediaSettings & {
   kind: string;
   text: string;
   mcp?: XeltoMcpConfig;
@@ -194,8 +195,11 @@ export function XeltoToolStepFields({
   onChange,
 }: {
   step: ToolStep;
-  onChange(change: { mcp?: XeltoMcpConfig; agent?: XeltoAgentConfig }): void;
+  onChange(change: XeltoMediaSettings & { mcp?: XeltoMcpConfig; agent?: XeltoAgentConfig }): void;
 }) {
+  // Fork G4: the media steps' fields, through this hook rather than a new one.
+  if (['dub', 'audiobook', 'mix', 'export'].includes(step.kind as XeltoMediaKind))
+    return <XeltoMediaStepFields step={step} onChange={onChange} />;
   if (step.kind === 'mcp') return <McpStepFields step={step} onChange={onChange} />;
   if (step.kind === 'agent' && serverSteps) return <AgentStepFields step={step} onChange={onChange} />;
   return null;
