@@ -76,7 +76,20 @@
     "describe_none": "La descrizione non è stata riconosciuta. Imposta le caratteristiche in {{details}} qui sotto."
   },
   "workflow_run": {
-    "invalid_draft": "Questo passaggio è una bozza e non può ancora essere eseguito. Rimuovilo per eseguire il workflow."
+    "invalid_draft": "Questo passaggio è una bozza e non può ancora essere eseguito. Rimuovilo per eseguire il workflow.",
+    "invalid_http": "Il passaggio HTTP richiede un metodo e un indirizzo, e le intestazioni devono essere valide.",
+    "step_failed": "Un passaggio non è riuscito sul server.",
+    "outbound_disabled": "L'amministratore non ha consentito ai workflow di collegarsi ad altri server.",
+    "outbound_host_not_allowed": "Questo indirizzo non è nell'elenco dei server consentiti dall'amministratore.",
+    "outbound_bad_url": "Non è un indirizzo http(s) valido.",
+    "outbound_private_address": "Questo indirizzo porta a una rete privata, che i workflow non possono raggiungere.",
+    "outbound_redirect": "Il server ha risposto con un reindirizzamento, che i workflow non seguono.",
+    "outbound_too_large": "La risposta è troppo grande.",
+    "outbound_timeout": "Il server non ha risposto in tempo.",
+    "outbound_http_status": "Il server ha risposto con un errore.",
+    "outbound_unreachable": "Impossibile raggiungere il server.",
+    "outbound_extract": "La risposta non contiene un valore nel percorso indicato.",
+    "outbound_secret_missing": "Un segreto usato da questo passaggio non è impostato. Aggiungilo in Segreti."
   },
   "engine": {
     "weights_label": "Download dei pesi del modello",
@@ -126,6 +139,35 @@
     "hook_create": "Crea webhook",
     "hook_rotate": "Nuovo indirizzo",
     "hook_revoke": "Disattiva",
-    "copy": "Copia"
+    "copy": "Copia",
+    "secrets_heading": "Segreti",
+    "secrets_description": "Chiavi e password per i passaggi HTTP, usate come {{example}}. Salvate cifrate; un valore salvato non può essere mostrato di nuovo.",
+    "secret_name": "Nome",
+    "secret_value": "Valore",
+    "secret_save": "Salva segreto",
+    "secret_remove": "Rimuovi",
+    "no_secrets": "Ancora nessun segreto.",
+    "secret_saved": "Segreto salvato.",
+    "signing_secret": "Chiave di firma: usala per verificare l'intestazione X-Xelto-Signature (HMAC-SHA256 del corpo) dei callback. Mostrata una sola volta.",
+    "callback_hint": "Aggiungi callback_url alla richiesta per ricevere lì il risultato al termine."
+  },
+  "workflow_steps": {
+    "step_http": "Strumento HTTP"
+  },
+  "workflow_http": {
+    "server_only": "Solo sul server",
+    "server_only_note": "Questo passaggio chiama un altro server. Viene eseguito solo quando il workflow gira sul server, mai in questo browser.",
+    "outbound_off": "I collegamenti dei workflow ad altri server sono disattivati. Un amministratore deve prima elencare i server consentiti.",
+    "method": "Metodo",
+    "url": "Indirizzo",
+    "headers": "Intestazioni",
+    "header_name": "Nome intestazione",
+    "header_value": "Valore intestazione",
+    "add_header": "Aggiungi intestazione",
+    "remove_header": "Rimuovi intestazione",
+    "body": "Corpo",
+    "extract": "Valore dalla risposta",
+    "extract_hint": "Percorso facoltativo nella risposta JSON, ad es. data.items[0].text. Vuoto: tutta la risposta.",
+    "variables": "Puoi usare:"
   }
 }

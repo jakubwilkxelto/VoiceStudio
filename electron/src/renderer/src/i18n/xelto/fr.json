@@ -76,7 +76,20 @@
     "describe_none": "La description n'a pas été reconnue. Définissez les caractéristiques dans {{details}} ci-dessous."
   },
   "workflow_run": {
-    "invalid_draft": "Cette étape est un brouillon et ne peut pas encore s'exécuter. Retirez-la pour lancer le workflow."
+    "invalid_draft": "Cette étape est un brouillon et ne peut pas encore s'exécuter. Retirez-la pour lancer le workflow.",
+    "invalid_http": "L’étape HTTP a besoin d’une méthode et d’une adresse, et ses en-têtes doivent être valides.",
+    "step_failed": "Une étape a échoué sur le serveur.",
+    "outbound_disabled": "L’administrateur n’a pas autorisé les workflows à se connecter à d’autres serveurs.",
+    "outbound_host_not_allowed": "Cette adresse ne figure pas dans la liste des serveurs autorisés par l’administrateur.",
+    "outbound_bad_url": "Ce n’est pas une adresse http(s) valide.",
+    "outbound_private_address": "Cette adresse mène à un réseau privé, inaccessible aux workflows.",
+    "outbound_redirect": "Le serveur a répondu par une redirection, que les workflows ne suivent pas.",
+    "outbound_too_large": "La réponse est trop volumineuse.",
+    "outbound_timeout": "Le serveur n’a pas répondu à temps.",
+    "outbound_http_status": "Le serveur a répondu par une erreur.",
+    "outbound_unreachable": "Impossible de joindre le serveur.",
+    "outbound_extract": "La réponse ne contient aucune valeur au chemin indiqué.",
+    "outbound_secret_missing": "Un secret utilisé par cette étape n’est pas défini. Ajoutez-le dans Secrets."
   },
   "engine": {
     "weights_label": "Téléchargement des poids du modèle",
@@ -126,6 +139,35 @@
     "hook_create": "Créer un webhook",
     "hook_rotate": "Nouvelle adresse",
     "hook_revoke": "Désactiver",
-    "copy": "Copier"
+    "copy": "Copier",
+    "secrets_heading": "Secrets",
+    "secrets_description": "Clés et mots de passe pour les étapes HTTP, utilisés comme {{example}}. Enregistrés chiffrés ; une valeur enregistrée ne peut plus être affichée.",
+    "secret_name": "Nom",
+    "secret_value": "Valeur",
+    "secret_save": "Enregistrer le secret",
+    "secret_remove": "Retirer",
+    "no_secrets": "Aucun secret pour l’instant.",
+    "secret_saved": "Secret enregistré.",
+    "signing_secret": "Clé de signature : vérifiez avec elle l’en-tête X-Xelto-Signature (HMAC-SHA256 du corps) des rappels. Affichée une seule fois.",
+    "callback_hint": "Ajoutez callback_url à la requête pour que le résultat y soit envoyé à la fin."
+  },
+  "workflow_steps": {
+    "step_http": "Outil HTTP"
+  },
+  "workflow_http": {
+    "server_only": "Uniquement sur le serveur",
+    "server_only_note": "Cette étape appelle un autre serveur. Elle ne s’exécute que lorsque le workflow est lancé sur le serveur, jamais dans ce navigateur.",
+    "outbound_off": "Les connexions des workflows vers d’autres serveurs sont désactivées. Un administrateur doit d’abord lister les serveurs autorisés.",
+    "method": "Méthode",
+    "url": "Adresse",
+    "headers": "En-têtes",
+    "header_name": "Nom de l’en-tête",
+    "header_value": "Valeur de l’en-tête",
+    "add_header": "Ajouter un en-tête",
+    "remove_header": "Retirer l’en-tête",
+    "body": "Corps",
+    "extract": "Valeur de la réponse",
+    "extract_hint": "Chemin facultatif dans la réponse JSON, par ex. data.items[0].text. Vide : toute la réponse.",
+    "variables": "Vous pouvez utiliser :"
   }
 }

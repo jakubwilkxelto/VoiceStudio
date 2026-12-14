@@ -76,7 +76,20 @@
     "describe_none": "Không nhận ra mô tả. Hãy đặt các đặc điểm trong phần {{details}} bên dưới."
   },
   "workflow_run": {
-    "invalid_draft": "Bước này là bản nháp và chưa chạy được. Hãy xóa nó để chạy quy trình."
+    "invalid_draft": "Bước này là bản nháp và chưa chạy được. Hãy xóa nó để chạy quy trình.",
+    "invalid_http": "Bước HTTP cần phương thức và địa chỉ, và các tiêu đề phải hợp lệ.",
+    "step_failed": "Một bước đã thất bại trên máy chủ.",
+    "outbound_disabled": "Quản trị viên chưa cho phép quy trình kết nối đến máy chủ khác.",
+    "outbound_host_not_allowed": "Địa chỉ này không có trong danh sách máy chủ được quản trị viên cho phép.",
+    "outbound_bad_url": "Đây không phải địa chỉ http(s) hợp lệ.",
+    "outbound_private_address": "Địa chỉ này dẫn tới mạng riêng mà quy trình không được truy cập.",
+    "outbound_redirect": "Máy chủ trả lời bằng chuyển hướng, quy trình không đi theo chuyển hướng.",
+    "outbound_too_large": "Phản hồi quá lớn.",
+    "outbound_timeout": "Máy chủ không trả lời kịp.",
+    "outbound_http_status": "Máy chủ trả lời bằng lỗi.",
+    "outbound_unreachable": "Không kết nối được tới máy chủ.",
+    "outbound_extract": "Phản hồi không có giá trị tại đường dẫn đã cho.",
+    "outbound_secret_missing": "Một khóa bí mật mà bước này dùng chưa được đặt. Hãy thêm trong mục Bí mật."
   },
   "engine": {
     "weights_label": "Tải trọng số mô hình",
@@ -126,6 +139,35 @@
     "hook_create": "Tạo webhook",
     "hook_rotate": "Địa chỉ mới",
     "hook_revoke": "Tắt",
-    "copy": "Sao chép"
+    "copy": "Sao chép",
+    "secrets_heading": "Bí mật",
+    "secrets_description": "Khóa và mật khẩu cho các bước HTTP, dùng dưới dạng {{example}}. Được lưu mã hóa; giá trị đã lưu không thể hiển thị lại.",
+    "secret_name": "Tên",
+    "secret_value": "Giá trị",
+    "secret_save": "Lưu bí mật",
+    "secret_remove": "Xóa",
+    "no_secrets": "Chưa có bí mật nào.",
+    "secret_saved": "Đã lưu bí mật.",
+    "signing_secret": "Khóa ký: dùng để kiểm tra tiêu đề X-Xelto-Signature (HMAC-SHA256 của nội dung) trong callback. Chỉ hiển thị một lần.",
+    "callback_hint": "Thêm callback_url vào yêu cầu để kết quả được gửi tới đó khi chạy xong."
+  },
+  "workflow_steps": {
+    "step_http": "Công cụ HTTP"
+  },
+  "workflow_http": {
+    "server_only": "Chỉ chạy trên máy chủ",
+    "server_only_note": "Bước này gọi một máy chủ khác. Nó chỉ chạy khi quy trình được chạy trên máy chủ, không bao giờ trong trình duyệt này.",
+    "outbound_off": "Kết nối của quy trình tới máy chủ khác đang tắt. Quản trị viên cần liệt kê các máy chủ được phép trước.",
+    "method": "Phương thức",
+    "url": "Địa chỉ",
+    "headers": "Tiêu đề",
+    "header_name": "Tên tiêu đề",
+    "header_value": "Giá trị tiêu đề",
+    "add_header": "Thêm tiêu đề",
+    "remove_header": "Xóa tiêu đề",
+    "body": "Nội dung",
+    "extract": "Giá trị từ phản hồi",
+    "extract_hint": "Đường dẫn tùy chọn trong phản hồi JSON, ví dụ data.items[0].text. Để trống: toàn bộ phản hồi.",
+    "variables": "Bạn có thể dùng:"
   }
 }

@@ -76,7 +76,20 @@
     "describe_none": "Deskripsi tidak dikenali. Atur ciri-cirinya di {{details}} di bawah."
   },
   "workflow_run": {
-    "invalid_draft": "Langkah ini masih draf dan belum bisa dijalankan. Hapus untuk menjalankan alur kerja."
+    "invalid_draft": "Langkah ini masih draf dan belum bisa dijalankan. Hapus untuk menjalankan alur kerja.",
+    "invalid_http": "Langkah HTTP memerlukan metode dan alamat, dan header-nya harus valid.",
+    "step_failed": "Sebuah langkah gagal di server.",
+    "outbound_disabled": "Administrator belum mengizinkan alur kerja terhubung ke server lain.",
+    "outbound_host_not_allowed": "Alamat ini tidak ada dalam daftar server yang diizinkan administrator.",
+    "outbound_bad_url": "Ini bukan alamat http(s) yang valid.",
+    "outbound_private_address": "Alamat ini mengarah ke jaringan pribadi yang tidak boleh dijangkau alur kerja.",
+    "outbound_redirect": "Server menjawab dengan pengalihan, yang tidak diikuti alur kerja.",
+    "outbound_too_large": "Jawabannya terlalu besar.",
+    "outbound_timeout": "Server tidak menjawab tepat waktu.",
+    "outbound_http_status": "Server menjawab dengan galat.",
+    "outbound_unreachable": "Server tidak dapat dihubungi.",
+    "outbound_extract": "Jawaban tidak memiliki nilai pada jalur yang diberikan.",
+    "outbound_secret_missing": "Rahasia yang dipakai langkah ini belum diatur. Tambahkan di bagian Rahasia."
   },
   "engine": {
     "weights_label": "Unduhan bobot model",
@@ -126,6 +139,35 @@
     "hook_create": "Buat webhook",
     "hook_rotate": "Alamat baru",
     "hook_revoke": "Matikan",
-    "copy": "Salin"
+    "copy": "Salin",
+    "secrets_heading": "Rahasia",
+    "secrets_description": "Kunci dan kata sandi untuk langkah HTTP, dipakai sebagai {{example}}. Disimpan terenkripsi; nilai yang tersimpan tidak bisa ditampilkan lagi.",
+    "secret_name": "Nama",
+    "secret_value": "Nilai",
+    "secret_save": "Simpan rahasia",
+    "secret_remove": "Hapus",
+    "no_secrets": "Belum ada rahasia.",
+    "secret_saved": "Rahasia disimpan.",
+    "signing_secret": "Kunci tanda tangan: periksa header X-Xelto-Signature (HMAC-SHA256 dari isi) pada callback dengannya. Hanya ditampilkan sekali.",
+    "callback_hint": "Tambahkan callback_url ke permintaan agar hasilnya dikirim ke sana saat selesai."
+  },
+  "workflow_steps": {
+    "step_http": "Alat HTTP"
+  },
+  "workflow_http": {
+    "server_only": "Hanya di server",
+    "server_only_note": "Langkah ini memanggil server lain. Langkah ini hanya berjalan saat alur kerja dijalankan di server, tidak pernah di browser ini.",
+    "outbound_off": "Koneksi alur kerja ke server lain dimatikan. Administrator harus mencantumkan server yang diizinkan terlebih dahulu.",
+    "method": "Metode",
+    "url": "Alamat",
+    "headers": "Header",
+    "header_name": "Nama header",
+    "header_value": "Nilai header",
+    "add_header": "Tambah header",
+    "remove_header": "Hapus header",
+    "body": "Isi",
+    "extract": "Nilai dari jawaban",
+    "extract_hint": "Jalur opsional di jawaban JSON, mis. data.items[0].text. Kosong: seluruh jawaban.",
+    "variables": "Anda dapat menggunakan:"
   }
 }

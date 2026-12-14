@@ -76,7 +76,20 @@
     "describe_none": "No se reconoció la descripción. Define los rasgos en {{details}}, más abajo."
   },
   "workflow_run": {
-    "invalid_draft": "Este paso es un borrador y aún no se puede ejecutar. Quítalo para ejecutar el flujo."
+    "invalid_draft": "Este paso es un borrador y aún no se puede ejecutar. Quítalo para ejecutar el flujo.",
+    "invalid_http": "El paso HTTP necesita un método y una dirección, y sus encabezados deben ser válidos.",
+    "step_failed": "Un paso falló en el servidor.",
+    "outbound_disabled": "El administrador no ha permitido que los flujos se conecten a otros servidores.",
+    "outbound_host_not_allowed": "Esta dirección no está en la lista de servidores permitidos por el administrador.",
+    "outbound_bad_url": "No es una dirección http(s) válida.",
+    "outbound_private_address": "Esta dirección lleva a una red privada, a la que los flujos no pueden acceder.",
+    "outbound_redirect": "El servidor respondió con una redirección, que los flujos no siguen.",
+    "outbound_too_large": "La respuesta es demasiado grande.",
+    "outbound_timeout": "El servidor no respondió a tiempo.",
+    "outbound_http_status": "El servidor respondió con un error.",
+    "outbound_unreachable": "No se pudo conectar con el servidor.",
+    "outbound_extract": "La respuesta no tiene un valor en la ruta indicada.",
+    "outbound_secret_missing": "Falta un secreto que usa este paso. Añádelo en Secretos."
   },
   "engine": {
     "weights_label": "Descarga de los pesos del modelo",
@@ -126,6 +139,35 @@
     "hook_create": "Crear webhook",
     "hook_rotate": "Nueva dirección",
     "hook_revoke": "Desactivar",
-    "copy": "Copiar"
+    "copy": "Copiar",
+    "secrets_heading": "Secretos",
+    "secrets_description": "Claves y contraseñas para pasos HTTP, usadas como {{example}}. Se guardan cifradas; un valor guardado no se puede volver a mostrar.",
+    "secret_name": "Nombre",
+    "secret_value": "Valor",
+    "secret_save": "Guardar secreto",
+    "secret_remove": "Quitar",
+    "no_secrets": "Aún no hay secretos.",
+    "secret_saved": "Secreto guardado.",
+    "signing_secret": "Clave de firma: comprueba con ella el encabezado X-Xelto-Signature (HMAC-SHA256 del cuerpo) de las devoluciones. Solo se muestra una vez.",
+    "callback_hint": "Añade callback_url a la solicitud para que el resultado se envíe allí al terminar."
+  },
+  "workflow_steps": {
+    "step_http": "Herramienta HTTP"
+  },
+  "workflow_http": {
+    "server_only": "Solo en el servidor",
+    "server_only_note": "Este paso llama a otro servidor. Solo se ejecuta cuando el flujo se ejecuta en el servidor, nunca en este navegador.",
+    "outbound_off": "Las conexiones de los flujos con otros servidores están desactivadas. Un administrador debe indicar antes los servidores permitidos.",
+    "method": "Método",
+    "url": "Dirección",
+    "headers": "Encabezados",
+    "header_name": "Nombre del encabezado",
+    "header_value": "Valor del encabezado",
+    "add_header": "Añadir encabezado",
+    "remove_header": "Quitar encabezado",
+    "body": "Cuerpo",
+    "extract": "Valor de la respuesta",
+    "extract_hint": "Ruta opcional en la respuesta JSON, p. ej. data.items[0].text. Vacío: la respuesta completa.",
+    "variables": "Puedes usar:"
   }
 }

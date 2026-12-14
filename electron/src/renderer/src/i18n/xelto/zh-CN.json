@@ -76,7 +76,20 @@
     "describe_none": "无法识别该描述。请在下方“{{details}}”中设置特征。"
   },
   "workflow_run": {
-    "invalid_draft": "此步骤为草稿，暂时无法运行。删除它即可运行工作流。"
+    "invalid_draft": "此步骤为草稿，暂时无法运行。删除它即可运行工作流。",
+    "invalid_http": "HTTP 步骤需要方法和地址，且请求头必须有效。",
+    "step_failed": "某个步骤在服务器上失败。",
+    "outbound_disabled": "管理员未允许工作流连接到其他服务器。",
+    "outbound_host_not_allowed": "此地址不在管理员允许的服务器列表中。",
+    "outbound_bad_url": "这不是有效的 http(s) 地址。",
+    "outbound_private_address": "此地址指向私有网络，工作流无法访问。",
+    "outbound_redirect": "服务器返回了重定向，工作流不会跟随重定向。",
+    "outbound_too_large": "响应过大。",
+    "outbound_timeout": "服务器未及时响应。",
+    "outbound_http_status": "服务器返回了错误。",
+    "outbound_unreachable": "无法连接到服务器。",
+    "outbound_extract": "响应中指定路径下没有值。",
+    "outbound_secret_missing": "此步骤使用的密钥尚未设置。请在“密钥”中添加。"
   },
   "engine": {
     "weights_label": "模型权重下载",
@@ -126,6 +139,35 @@
     "hook_create": "创建 Webhook",
     "hook_rotate": "新地址",
     "hook_revoke": "关闭",
-    "copy": "复制"
+    "copy": "复制",
+    "secrets_heading": "密钥",
+    "secrets_description": "用于 HTTP 步骤的密钥和密码，以 {{example}} 的形式使用。加密保存；保存后的值无法再次显示。",
+    "secret_name": "名称",
+    "secret_value": "值",
+    "secret_save": "保存密钥",
+    "secret_remove": "移除",
+    "no_secrets": "还没有密钥。",
+    "secret_saved": "密钥已保存。",
+    "signing_secret": "签名密钥：用它校验回调中的 X-Xelto-Signature 请求头（请求体的 HMAC-SHA256）。只显示一次。",
+    "callback_hint": "在请求中添加 callback_url，运行结束后结果会发送到该地址。"
+  },
+  "workflow_steps": {
+    "step_http": "HTTP 工具"
+  },
+  "workflow_http": {
+    "server_only": "仅在服务器上运行",
+    "server_only_note": "此步骤会调用另一台服务器。只有在服务器上运行工作流时才会执行，绝不会在此浏览器中执行。",
+    "outbound_off": "工作流与其他服务器的连接已关闭。需要管理员先列出允许的服务器。",
+    "method": "方法",
+    "url": "地址",
+    "headers": "请求头",
+    "header_name": "请求头名称",
+    "header_value": "请求头值",
+    "add_header": "添加请求头",
+    "remove_header": "移除请求头",
+    "body": "请求体",
+    "extract": "从响应中取值",
+    "extract_hint": "JSON 响应中的可选路径，例如 data.items[0].text。留空：整个响应。",
+    "variables": "可以使用："
   }
 }

@@ -76,7 +76,20 @@
     "describe_none": "Die Beschreibung wurde nicht erkannt. Lege die Merkmale unten unter {{details}} fest."
   },
   "workflow_run": {
-    "invalid_draft": "Dieser Schritt ist ein Entwurf und kann noch nicht ausgeführt werden. Entferne ihn, um den Workflow auszuführen."
+    "invalid_draft": "Dieser Schritt ist ein Entwurf und kann noch nicht ausgeführt werden. Entferne ihn, um den Workflow auszuführen.",
+    "invalid_http": "Der HTTP-Schritt braucht eine Methode und eine Adresse, und seine Header müssen gültig sein.",
+    "step_failed": "Ein Schritt ist auf dem Server fehlgeschlagen.",
+    "outbound_disabled": "Der Administrator hat Workflows keine Verbindungen zu anderen Servern erlaubt.",
+    "outbound_host_not_allowed": "Diese Adresse steht nicht auf der Liste der vom Administrator erlaubten Server.",
+    "outbound_bad_url": "Das ist keine gültige http(s)-Adresse.",
+    "outbound_private_address": "Diese Adresse führt in ein privates Netzwerk, das Workflows nicht erreichen dürfen.",
+    "outbound_redirect": "Der Server hat mit einer Weiterleitung geantwortet, der Workflows nicht folgen.",
+    "outbound_too_large": "Die Antwort ist zu groß.",
+    "outbound_timeout": "Der Server hat nicht rechtzeitig geantwortet.",
+    "outbound_http_status": "Der Server hat mit einem Fehler geantwortet.",
+    "outbound_unreachable": "Der Server war nicht erreichbar.",
+    "outbound_extract": "Die Antwort enthält unter dem angegebenen Pfad keinen Wert.",
+    "outbound_secret_missing": "Ein Geheimnis, das dieser Schritt nutzt, ist nicht gesetzt. Füge es unter Geheimnisse hinzu."
   },
   "engine": {
     "weights_label": "Download der Modellgewichte",
@@ -126,6 +139,35 @@
     "hook_create": "Webhook erstellen",
     "hook_rotate": "Neue Adresse",
     "hook_revoke": "Ausschalten",
-    "copy": "Kopieren"
+    "copy": "Kopieren",
+    "secrets_heading": "Geheimnisse",
+    "secrets_description": "Schlüssel und Passwörter für HTTP-Schritte, verwendet als {{example}}. Verschlüsselt gespeichert; ein gespeicherter Wert lässt sich nicht wieder anzeigen.",
+    "secret_name": "Name",
+    "secret_value": "Wert",
+    "secret_save": "Geheimnis speichern",
+    "secret_remove": "Entfernen",
+    "no_secrets": "Noch keine Geheimnisse.",
+    "secret_saved": "Geheimnis gespeichert.",
+    "signing_secret": "Signaturschlüssel: prüfe damit den Header X-Xelto-Signature (HMAC-SHA256 des Inhalts) der Callbacks. Wird nur einmal angezeigt.",
+    "callback_hint": "Füge der Anfrage callback_url hinzu, damit das Ergebnis nach dem Ende dorthin gesendet wird."
+  },
+  "workflow_steps": {
+    "step_http": "HTTP-Werkzeug"
+  },
+  "workflow_http": {
+    "server_only": "Läuft nur auf dem Server",
+    "server_only_note": "Dieser Schritt ruft einen anderen Server auf. Er läuft nur, wenn der Workflow auf dem Server ausgeführt wird, nie in diesem Browser.",
+    "outbound_off": "Verbindungen von Workflows zu anderen Servern sind aus. Ein Administrator muss zuerst die erlaubten Server eintragen.",
+    "method": "Methode",
+    "url": "Adresse",
+    "headers": "Header",
+    "header_name": "Header-Name",
+    "header_value": "Header-Wert",
+    "add_header": "Header hinzufügen",
+    "remove_header": "Header entfernen",
+    "body": "Inhalt",
+    "extract": "Wert aus der Antwort",
+    "extract_hint": "Optionaler Pfad in der JSON-Antwort, z. B. data.items[0].text. Leer: die ganze Antwort.",
+    "variables": "Verfügbar:"
   }
 }

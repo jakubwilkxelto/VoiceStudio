@@ -76,7 +76,20 @@
     "describe_none": "Beskrivningen kändes inte igen. Ställ in egenskaperna under {{details}} nedan."
   },
   "workflow_run": {
-    "invalid_draft": "Det här steget är ett utkast och kan inte köras än. Ta bort det för att köra arbetsflödet."
+    "invalid_draft": "Det här steget är ett utkast och kan inte köras än. Ta bort det för att köra arbetsflödet.",
+    "invalid_http": "HTTP-steget behöver en metod och en adress, och rubrikerna måste vara giltiga.",
+    "step_failed": "Ett steg misslyckades på servern.",
+    "outbound_disabled": "Administratören har inte tillåtit arbetsflöden att ansluta till andra servrar.",
+    "outbound_host_not_allowed": "Adressen finns inte på administratörens lista över tillåtna servrar.",
+    "outbound_bad_url": "Det här är inte en giltig http(s)-adress.",
+    "outbound_private_address": "Adressen leder till ett privat nätverk, som arbetsflöden inte får nå.",
+    "outbound_redirect": "Servern svarade med en omdirigering, som arbetsflöden inte följer.",
+    "outbound_too_large": "Svaret är för stort.",
+    "outbound_timeout": "Servern svarade inte i tid.",
+    "outbound_http_status": "Servern svarade med ett fel.",
+    "outbound_unreachable": "Det gick inte att nå servern.",
+    "outbound_extract": "Svaret har inget värde på den angivna sökvägen.",
+    "outbound_secret_missing": "En hemlighet som steget använder är inte angiven. Lägg till den under Hemligheter."
   },
   "engine": {
     "weights_label": "Nedladdning av modellvikter",
@@ -126,6 +139,35 @@
     "hook_create": "Skapa webhook",
     "hook_rotate": "Ny adress",
     "hook_revoke": "Stäng av",
-    "copy": "Kopiera"
+    "copy": "Kopiera",
+    "secrets_heading": "Hemligheter",
+    "secrets_description": "Nycklar och lösenord för HTTP-steg, används som {{example}}. Sparas krypterade; ett sparat värde kan inte visas igen.",
+    "secret_name": "Namn",
+    "secret_value": "Värde",
+    "secret_save": "Spara hemlighet",
+    "secret_remove": "Ta bort",
+    "no_secrets": "Inga hemligheter än.",
+    "secret_saved": "Hemligheten sparades.",
+    "signing_secret": "Signeringsnyckel: kontrollera rubriken X-Xelto-Signature (HMAC-SHA256 av innehållet) i återanrop med den. Visas bara en gång.",
+    "callback_hint": "Lägg till callback_url i anropet så skickas resultatet dit när körningen är klar."
+  },
+  "workflow_steps": {
+    "step_http": "HTTP-verktyg"
+  },
+  "workflow_http": {
+    "server_only": "Körs bara på servern",
+    "server_only_note": "Steget anropar en annan server. Det körs bara när arbetsflödet körs på servern, aldrig i den här webbläsaren.",
+    "outbound_off": "Arbetsflödens anslutningar till andra servrar är avstängda. En administratör måste först ange tillåtna servrar.",
+    "method": "Metod",
+    "url": "Adress",
+    "headers": "Rubriker",
+    "header_name": "Rubriknamn",
+    "header_value": "Rubrikvärde",
+    "add_header": "Lägg till rubrik",
+    "remove_header": "Ta bort rubrik",
+    "body": "Innehåll",
+    "extract": "Värde från svaret",
+    "extract_hint": "Valfri sökväg i JSON-svaret, t.ex. data.items[0].text. Tomt: hela svaret.",
+    "variables": "Du kan använda:"
   }
 }

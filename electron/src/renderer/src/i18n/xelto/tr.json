@@ -76,7 +76,20 @@
     "describe_none": "Açıklama tanınmadı. Özellikleri aşağıdaki {{details}} bölümünde ayarlayın."
   },
   "workflow_run": {
-    "invalid_draft": "Bu adım bir taslak ve henüz çalıştırılamaz. İş akışını çalıştırmak için kaldırın."
+    "invalid_draft": "Bu adım bir taslak ve henüz çalıştırılamaz. İş akışını çalıştırmak için kaldırın.",
+    "invalid_http": "HTTP adımı bir yöntem ve adres gerektirir; başlıkları da geçerli olmalıdır.",
+    "step_failed": "Bir adım sunucuda başarısız oldu.",
+    "outbound_disabled": "Yönetici iş akışlarının başka sunuculara bağlanmasına izin vermedi.",
+    "outbound_host_not_allowed": "Bu adres yöneticinin izin verdiği sunucular listesinde değil.",
+    "outbound_bad_url": "Bu geçerli bir http(s) adresi değil.",
+    "outbound_private_address": "Bu adres, iş akışlarının erişemeyeceği özel bir ağa çıkıyor.",
+    "outbound_redirect": "Sunucu, iş akışlarının izlemediği bir yönlendirmeyle yanıt verdi.",
+    "outbound_too_large": "Yanıt çok büyük.",
+    "outbound_timeout": "Sunucu zamanında yanıt vermedi.",
+    "outbound_http_status": "Sunucu bir hatayla yanıt verdi.",
+    "outbound_unreachable": "Sunucuya ulaşılamadı.",
+    "outbound_extract": "Yanıtta belirtilen yolda bir değer yok.",
+    "outbound_secret_missing": "Bu adımın kullandığı bir gizli değer ayarlanmamış. Gizli değerler bölümünden ekleyin."
   },
   "engine": {
     "weights_label": "Model ağırlıkları indiriliyor",
@@ -126,6 +139,35 @@
     "hook_create": "Webhook oluştur",
     "hook_rotate": "Yeni adres",
     "hook_revoke": "Kapat",
-    "copy": "Kopyala"
+    "copy": "Kopyala",
+    "secrets_heading": "Gizli değerler",
+    "secrets_description": "HTTP adımları için anahtarlar ve parolalar, {{example}} olarak kullanılır. Şifreli saklanır; kaydedilen değer bir daha gösterilemez.",
+    "secret_name": "Ad",
+    "secret_value": "Değer",
+    "secret_save": "Gizli değeri kaydet",
+    "secret_remove": "Kaldır",
+    "no_secrets": "Henüz gizli değer yok.",
+    "secret_saved": "Gizli değer kaydedildi.",
+    "signing_secret": "İmza anahtarı: geri çağrılardaki X-Xelto-Signature başlığını (gövdenin HMAC-SHA256 değeri) bununla doğrulayın. Yalnızca bir kez gösterilir.",
+    "callback_hint": "Çalıştırma bitince sonucun gönderilmesi için isteğe callback_url ekleyin."
+  },
+  "workflow_steps": {
+    "step_http": "HTTP aracı"
+  },
+  "workflow_http": {
+    "server_only": "Yalnızca sunucuda çalışır",
+    "server_only_note": "Bu adım başka bir sunucuyu çağırır. Yalnızca iş akışı sunucuda çalıştırıldığında çalışır, bu tarayıcıda asla.",
+    "outbound_off": "İş akışlarının başka sunuculara bağlantısı kapalı. Önce bir yöneticinin izin verilen sunucuları listelemesi gerekir.",
+    "method": "Yöntem",
+    "url": "Adres",
+    "headers": "Başlıklar",
+    "header_name": "Başlık adı",
+    "header_value": "Başlık değeri",
+    "add_header": "Başlık ekle",
+    "remove_header": "Başlığı kaldır",
+    "body": "Gövde",
+    "extract": "Yanıttan değer",
+    "extract_hint": "JSON yanıtında isteğe bağlı yol, ör. data.items[0].text. Boş: yanıtın tamamı.",
+    "variables": "Kullanabilecekleriniz:"
   }
 }

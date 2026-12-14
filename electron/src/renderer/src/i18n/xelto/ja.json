@@ -76,7 +76,20 @@
     "describe_none": "説明を認識できませんでした。下の「{{details}}」で特徴を設定してください。"
   },
   "workflow_run": {
-    "invalid_draft": "このステップは下書きのため、まだ実行できません。ワークフローを実行するには削除してください。"
+    "invalid_draft": "このステップは下書きのため、まだ実行できません。ワークフローを実行するには削除してください。",
+    "invalid_http": "HTTPステップにはメソッドとアドレスが必要で、ヘッダーも正しくなければなりません。",
+    "step_failed": "サーバーでステップが失敗しました。",
+    "outbound_disabled": "管理者がワークフローから他のサーバーへの接続を許可していません。",
+    "outbound_host_not_allowed": "このアドレスは管理者が許可したサーバーの一覧にありません。",
+    "outbound_bad_url": "有効な http(s) アドレスではありません。",
+    "outbound_private_address": "このアドレスはワークフローがアクセスできないプライベートネットワークを指しています。",
+    "outbound_redirect": "サーバーがリダイレクトで応答しました。ワークフローはリダイレクトに従いません。",
+    "outbound_too_large": "応答が大きすぎます。",
+    "outbound_timeout": "サーバーが時間内に応答しませんでした。",
+    "outbound_http_status": "サーバーがエラーを返しました。",
+    "outbound_unreachable": "サーバーに接続できませんでした。",
+    "outbound_extract": "指定したパスに応答の値がありません。",
+    "outbound_secret_missing": "このステップが使うシークレットが設定されていません。シークレットで追加してください。"
   },
   "engine": {
     "weights_label": "モデルの重みのダウンロード",
@@ -126,6 +139,35 @@
     "hook_create": "Webhookを作成",
     "hook_rotate": "新しいアドレス",
     "hook_revoke": "オフにする",
-    "copy": "コピー"
+    "copy": "コピー",
+    "secrets_heading": "シークレット",
+    "secrets_description": "HTTPステップ用のキーやパスワードで、{{example}} として使います。暗号化して保存され、保存した値は再表示できません。",
+    "secret_name": "名前",
+    "secret_value": "値",
+    "secret_save": "シークレットを保存",
+    "secret_remove": "削除",
+    "no_secrets": "シークレットはまだありません。",
+    "secret_saved": "シークレットを保存しました。",
+    "signing_secret": "署名キー: コールバックの X-Xelto-Signature ヘッダー（本文の HMAC-SHA256）をこれで検証してください。表示は一度だけです。",
+    "callback_hint": "リクエストに callback_url を追加すると、実行終了時に結果がそこへ送信されます。"
+  },
+  "workflow_steps": {
+    "step_http": "HTTPツール"
+  },
+  "workflow_http": {
+    "server_only": "サーバーでのみ実行",
+    "server_only_note": "このステップは別のサーバーを呼び出します。ワークフローをサーバーで実行したときだけ動作し、このブラウザーでは動作しません。",
+    "outbound_off": "ワークフローから他のサーバーへの接続はオフです。先に管理者が許可するサーバーを登録する必要があります。",
+    "method": "メソッド",
+    "url": "アドレス",
+    "headers": "ヘッダー",
+    "header_name": "ヘッダー名",
+    "header_value": "ヘッダー値",
+    "add_header": "ヘッダーを追加",
+    "remove_header": "ヘッダーを削除",
+    "body": "本文",
+    "extract": "応答から取り出す値",
+    "extract_hint": "JSON応答内のパス（任意）。例: data.items[0].text。空欄なら応答全体。",
+    "variables": "使用できるもの:"
   }
 }

@@ -21,7 +21,10 @@ export const XELTO_LOCALES: Record<string, Record<string, unknown>> = Object.fro
  * namespace (dynamic keys such as `workflowRun.invalid_${issue}`). Merged
  * without overwriting, so upstream text always wins.
  */
-export const UPSTREAM_GROUPS: Record<string, string> = { workflow_run: 'workflowRun' };
+export const UPSTREAM_GROUPS: Record<string, string> = {
+  workflow_run: 'workflowRun',
+  workflow_steps: 'workflows', // fork G2.2: workflows.step_http
+};
 
 function register() {
   for (const [locale, catalog] of Object.entries(XELTO_LOCALES)) {

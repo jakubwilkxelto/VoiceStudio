@@ -76,7 +76,20 @@
     "describe_none": "Opis nie został rozpoznany. Ustaw cechy w sekcji {{details}} poniżej."
   },
   "workflow_run": {
-    "invalid_draft": "Ten krok to szkic i jeszcze się nie wykona. Usuń go, żeby uruchomić workflow."
+    "invalid_draft": "Ten krok to szkic i jeszcze się nie wykona. Usuń go, żeby uruchomić workflow.",
+    "invalid_http": "Krok HTTP wymaga metody i adresu, a jego nagłówki muszą być poprawne.",
+    "step_failed": "Krok nie powiódł się na serwerze.",
+    "outbound_disabled": "Administrator nie zezwolił workflowom na połączenia z innymi serwerami.",
+    "outbound_host_not_allowed": "Tego adresu nie ma na liście serwerów dozwolonych przez administratora.",
+    "outbound_bad_url": "To nie jest poprawny adres http(s).",
+    "outbound_private_address": "Ten adres prowadzi do sieci prywatnej, do której workflowy nie mają dostępu.",
+    "outbound_redirect": "Serwer odpowiedział przekierowaniem, a workflowy nie podążają za przekierowaniami.",
+    "outbound_too_large": "Odpowiedź jest za duża.",
+    "outbound_timeout": "Serwer nie odpowiedział na czas.",
+    "outbound_http_status": "Serwer odpowiedział błędem.",
+    "outbound_unreachable": "Nie udało się połączyć z serwerem.",
+    "outbound_extract": "W odpowiedzi nie ma wartości pod podaną ścieżką.",
+    "outbound_secret_missing": "Sekret używany przez ten krok nie jest ustawiony. Dodaj go w sekcji Sekrety."
   },
   "engine": {
     "weights_label": "Pobieranie wag modelu",
@@ -126,6 +139,35 @@
     "hook_create": "Utwórz webhook",
     "hook_rotate": "Nowy adres",
     "hook_revoke": "Wyłącz",
-    "copy": "Kopiuj"
+    "copy": "Kopiuj",
+    "secrets_heading": "Sekrety",
+    "secrets_description": "Klucze i hasła do kroków HTTP, używane jako {{example}}. Zapisywane zaszyfrowane; zapisanej wartości nie da się ponownie wyświetlić.",
+    "secret_name": "Nazwa",
+    "secret_value": "Wartość",
+    "secret_save": "Zapisz sekret",
+    "secret_remove": "Usuń",
+    "no_secrets": "Brak sekretów.",
+    "secret_saved": "Sekret zapisany.",
+    "signing_secret": "Klucz podpisu: sprawdzaj nim nagłówek X-Xelto-Signature (HMAC-SHA256 treści) w callbackach. Pokazywany tylko raz.",
+    "callback_hint": "Dodaj callback_url do żądania, a wynik zostanie tam wysłany po zakończeniu."
+  },
+  "workflow_steps": {
+    "step_http": "Narzędzie HTTP"
+  },
+  "workflow_http": {
+    "server_only": "Działa tylko na serwerze",
+    "server_only_note": "Ten krok wywołuje inny serwer. Działa tylko przy uruchomieniu workflowu na serwerze, nigdy w tej przeglądarce.",
+    "outbound_off": "Połączenia workflowów z innymi serwerami są wyłączone. Administrator musi najpierw wpisać dozwolone serwery.",
+    "method": "Metoda",
+    "url": "Adres",
+    "headers": "Nagłówki",
+    "header_name": "Nazwa nagłówka",
+    "header_value": "Wartość nagłówka",
+    "add_header": "Dodaj nagłówek",
+    "remove_header": "Usuń nagłówek",
+    "body": "Treść",
+    "extract": "Wartość z odpowiedzi",
+    "extract_hint": "Opcjonalna ścieżka w odpowiedzi JSON, np. data.items[0].text. Puste: cała odpowiedź.",
+    "variables": "Możesz użyć:"
   }
 }

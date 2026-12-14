@@ -76,7 +76,20 @@
     "describe_none": "Non se recoñeceu a descrición. Define os trazos en {{details}}, máis abaixo."
   },
   "workflow_run": {
-    "invalid_draft": "Este paso é un borrador e aínda non se pode executar. Quítao para executar o fluxo."
+    "invalid_draft": "Este paso é un borrador e aínda non se pode executar. Quítao para executar o fluxo.",
+    "invalid_http": "O paso HTTP precisa dun método e dun enderezo, e as súas cabeceiras deben ser válidas.",
+    "step_failed": "Un paso fallou no servidor.",
+    "outbound_disabled": "O administrador non permitiu que os fluxos se conecten a outros servidores.",
+    "outbound_host_not_allowed": "Este enderezo non está na lista de servidores permitidos polo administrador.",
+    "outbound_bad_url": "Non é un enderezo http(s) válido.",
+    "outbound_private_address": "Este enderezo leva a unha rede privada, á que os fluxos non poden chegar.",
+    "outbound_redirect": "O servidor respondeu cunha redirección, que os fluxos non seguen.",
+    "outbound_too_large": "A resposta é demasiado grande.",
+    "outbound_timeout": "O servidor non respondeu a tempo.",
+    "outbound_http_status": "O servidor respondeu cun erro.",
+    "outbound_unreachable": "Non se puido contactar co servidor.",
+    "outbound_extract": "A resposta non ten un valor na ruta indicada.",
+    "outbound_secret_missing": "Falta un segredo que usa este paso. Engádeo en Segredos."
   },
   "engine": {
     "weights_label": "Descarga dos pesos do modelo",
@@ -126,6 +139,35 @@
     "hook_create": "Crear webhook",
     "hook_rotate": "Novo enderezo",
     "hook_revoke": "Desactivar",
-    "copy": "Copiar"
+    "copy": "Copiar",
+    "secrets_heading": "Segredos",
+    "secrets_description": "Chaves e contrasinais para pasos HTTP, usados como {{example}}. Gárdanse cifrados; un valor gardado non se pode volver mostrar.",
+    "secret_name": "Nome",
+    "secret_value": "Valor",
+    "secret_save": "Gardar segredo",
+    "secret_remove": "Quitar",
+    "no_secrets": "Aínda non hai segredos.",
+    "secret_saved": "Segredo gardado.",
+    "signing_secret": "Chave de sinatura: comproba con ela a cabeceira X-Xelto-Signature (HMAC-SHA256 do corpo) das devolucións. Só se mostra unha vez.",
+    "callback_hint": "Engade callback_url á solicitude para que o resultado se envíe alí ao rematar."
+  },
+  "workflow_steps": {
+    "step_http": "Ferramenta HTTP"
+  },
+  "workflow_http": {
+    "server_only": "Só no servidor",
+    "server_only_note": "Este paso chama a outro servidor. Só se executa cando o fluxo se executa no servidor, nunca neste navegador.",
+    "outbound_off": "As conexións dos fluxos con outros servidores están desactivadas. Un administrador debe indicar antes os servidores permitidos.",
+    "method": "Método",
+    "url": "Enderezo",
+    "headers": "Cabeceiras",
+    "header_name": "Nome da cabeceira",
+    "header_value": "Valor da cabeceira",
+    "add_header": "Engadir cabeceira",
+    "remove_header": "Quitar cabeceira",
+    "body": "Corpo",
+    "extract": "Valor da resposta",
+    "extract_hint": "Ruta opcional na resposta JSON, p. ex. data.items[0].text. Baleiro: toda a resposta.",
+    "variables": "Podes usar:"
   }
 }

@@ -76,7 +76,20 @@
     "describe_none": "The description was not recognized. Set the traits in {{details}} below."
   },
   "workflow_run": {
-    "invalid_draft": "This step is a draft and can't run yet. Remove it to run the workflow."
+    "invalid_draft": "This step is a draft and can't run yet. Remove it to run the workflow.",
+    "invalid_http": "The HTTP step needs a method and an address, and its headers must be valid.",
+    "step_failed": "A step failed on the server.",
+    "outbound_disabled": "The administrator has not allowed connections from workflows to other servers.",
+    "outbound_host_not_allowed": "This address is not on the administrator's list of allowed servers.",
+    "outbound_bad_url": "This is not a valid http(s) address.",
+    "outbound_private_address": "This address leads to a private network, which workflows may not reach.",
+    "outbound_redirect": "The server answered with a redirect, which workflows do not follow.",
+    "outbound_too_large": "The answer is too large.",
+    "outbound_timeout": "The server did not answer in time.",
+    "outbound_http_status": "The server answered with an error.",
+    "outbound_unreachable": "The server could not be reached.",
+    "outbound_extract": "The answer has no value at the given path.",
+    "outbound_secret_missing": "A secret used by this step is not set. Add it under Secrets."
   },
   "engine": {
     "weights_label": "Model weights download",
@@ -126,6 +139,35 @@
     "hook_create": "Create webhook",
     "hook_rotate": "New address",
     "hook_revoke": "Turn off",
-    "copy": "Copy"
+    "copy": "Copy",
+    "secrets_heading": "Secrets",
+    "secrets_description": "Keys and passwords for HTTP steps, used as {{example}}. Saved encrypted; once saved, a value cannot be shown again.",
+    "secret_name": "Name",
+    "secret_value": "Value",
+    "secret_save": "Save secret",
+    "secret_remove": "Remove",
+    "no_secrets": "No secrets yet.",
+    "secret_saved": "Secret saved.",
+    "signing_secret": "Signing key: check the X-Xelto-Signature header (HMAC-SHA256 of the body) of callbacks with it. Shown only once.",
+    "callback_hint": "Add callback_url to the request to have the result sent there when the run ends."
+  },
+  "workflow_steps": {
+    "step_http": "HTTP tool"
+  },
+  "workflow_http": {
+    "server_only": "Runs only on the server",
+    "server_only_note": "This step calls another server. It runs only when the workflow is run on the server, never in this browser.",
+    "outbound_off": "Connections from workflows to other servers are off. An administrator has to list the allowed servers first.",
+    "method": "Method",
+    "url": "Address",
+    "headers": "Headers",
+    "header_name": "Header name",
+    "header_value": "Header value",
+    "add_header": "Add header",
+    "remove_header": "Remove header",
+    "body": "Body",
+    "extract": "Value from the answer",
+    "extract_hint": "Optional path in the JSON answer, e.g. data.items[0].text. Empty: the whole answer.",
+    "variables": "You can use:"
   }
 }

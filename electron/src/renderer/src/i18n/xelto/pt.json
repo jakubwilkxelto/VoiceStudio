@@ -76,7 +76,20 @@
     "describe_none": "A descrição não foi reconhecida. Defina as características em {{details}}, abaixo."
   },
   "workflow_run": {
-    "invalid_draft": "Esta etapa é um rascunho e ainda não pode ser executada. Remova-a para executar o fluxo."
+    "invalid_draft": "Esta etapa é um rascunho e ainda não pode ser executada. Remova-a para executar o fluxo.",
+    "invalid_http": "O passo HTTP precisa de um método e de um endereço, e os cabeçalhos têm de ser válidos.",
+    "step_failed": "Um passo falhou no servidor.",
+    "outbound_disabled": "O administrador não permitiu que os fluxos se liguem a outros servidores.",
+    "outbound_host_not_allowed": "Este endereço não está na lista de servidores permitidos pelo administrador.",
+    "outbound_bad_url": "Não é um endereço http(s) válido.",
+    "outbound_private_address": "Este endereço leva a uma rede privada, que os fluxos não podem alcançar.",
+    "outbound_redirect": "O servidor respondeu com um redirecionamento, que os fluxos não seguem.",
+    "outbound_too_large": "A resposta é demasiado grande.",
+    "outbound_timeout": "O servidor não respondeu a tempo.",
+    "outbound_http_status": "O servidor respondeu com um erro.",
+    "outbound_unreachable": "Não foi possível contactar o servidor.",
+    "outbound_extract": "A resposta não tem um valor no caminho indicado.",
+    "outbound_secret_missing": "Falta um segredo usado por este passo. Adicione-o em Segredos."
   },
   "engine": {
     "weights_label": "Download dos pesos do modelo",
@@ -126,6 +139,35 @@
     "hook_create": "Criar webhook",
     "hook_rotate": "Novo endereço",
     "hook_revoke": "Desativar",
-    "copy": "Copiar"
+    "copy": "Copiar",
+    "secrets_heading": "Segredos",
+    "secrets_description": "Chaves e palavras-passe para passos HTTP, usadas como {{example}}. Guardadas cifradas; um valor guardado não pode voltar a ser mostrado.",
+    "secret_name": "Nome",
+    "secret_value": "Valor",
+    "secret_save": "Guardar segredo",
+    "secret_remove": "Remover",
+    "no_secrets": "Ainda não há segredos.",
+    "secret_saved": "Segredo guardado.",
+    "signing_secret": "Chave de assinatura: use-a para verificar o cabeçalho X-Xelto-Signature (HMAC-SHA256 do corpo) dos callbacks. Só é mostrada uma vez.",
+    "callback_hint": "Adicione callback_url ao pedido para receber lá o resultado no fim."
+  },
+  "workflow_steps": {
+    "step_http": "Ferramenta HTTP"
+  },
+  "workflow_http": {
+    "server_only": "Só no servidor",
+    "server_only_note": "Este passo chama outro servidor. Só é executado quando o fluxo corre no servidor, nunca neste navegador.",
+    "outbound_off": "As ligações dos fluxos a outros servidores estão desativadas. Um administrador tem de indicar primeiro os servidores permitidos.",
+    "method": "Método",
+    "url": "Endereço",
+    "headers": "Cabeçalhos",
+    "header_name": "Nome do cabeçalho",
+    "header_value": "Valor do cabeçalho",
+    "add_header": "Adicionar cabeçalho",
+    "remove_header": "Remover cabeçalho",
+    "body": "Corpo",
+    "extract": "Valor da resposta",
+    "extract_hint": "Caminho opcional na resposta JSON, por ex. data.items[0].text. Vazio: toda a resposta.",
+    "variables": "Pode usar:"
   }
 }

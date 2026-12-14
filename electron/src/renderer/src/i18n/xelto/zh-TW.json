@@ -76,7 +76,20 @@
     "describe_none": "無法辨識此描述。請在下方「{{details}}」中設定特徵。"
   },
   "workflow_run": {
-    "invalid_draft": "此步驟為草稿，暫時無法執行。刪除它即可執行工作流程。"
+    "invalid_draft": "此步驟為草稿，暫時無法執行。刪除它即可執行工作流程。",
+    "invalid_http": "HTTP 步驟需要方法和網址，且標頭必須有效。",
+    "step_failed": "某個步驟在伺服器上失敗。",
+    "outbound_disabled": "管理員未允許工作流程連線到其他伺服器。",
+    "outbound_host_not_allowed": "此網址不在管理員允許的伺服器清單中。",
+    "outbound_bad_url": "這不是有效的 http(s) 網址。",
+    "outbound_private_address": "此網址指向私人網路，工作流程無法存取。",
+    "outbound_redirect": "伺服器回傳了重新導向，工作流程不會跟隨重新導向。",
+    "outbound_too_large": "回應過大。",
+    "outbound_timeout": "伺服器未及時回應。",
+    "outbound_http_status": "伺服器回傳了錯誤。",
+    "outbound_unreachable": "無法連線到伺服器。",
+    "outbound_extract": "回應中指定路徑下沒有值。",
+    "outbound_secret_missing": "此步驟使用的密鑰尚未設定。請在「密鑰」中新增。"
   },
   "engine": {
     "weights_label": "模型權重下載",
@@ -126,6 +139,35 @@
     "hook_create": "建立 Webhook",
     "hook_rotate": "新網址",
     "hook_revoke": "關閉",
-    "copy": "複製"
+    "copy": "複製",
+    "secrets_heading": "密鑰",
+    "secrets_description": "用於 HTTP 步驟的金鑰和密碼，以 {{example}} 的形式使用。加密儲存；儲存後的值無法再次顯示。",
+    "secret_name": "名稱",
+    "secret_value": "值",
+    "secret_save": "儲存密鑰",
+    "secret_remove": "移除",
+    "no_secrets": "尚無密鑰。",
+    "secret_saved": "密鑰已儲存。",
+    "signing_secret": "簽章金鑰：用它驗證回呼中的 X-Xelto-Signature 標頭（內容的 HMAC-SHA256）。只會顯示一次。",
+    "callback_hint": "在請求中加入 callback_url，執行結束後結果會傳送到該網址。"
+  },
+  "workflow_steps": {
+    "step_http": "HTTP 工具"
+  },
+  "workflow_http": {
+    "server_only": "僅在伺服器上執行",
+    "server_only_note": "此步驟會呼叫另一台伺服器。只有在伺服器上執行工作流程時才會執行，絕不會在此瀏覽器中執行。",
+    "outbound_off": "工作流程與其他伺服器的連線已關閉。需要管理員先列出允許的伺服器。",
+    "method": "方法",
+    "url": "網址",
+    "headers": "標頭",
+    "header_name": "標頭名稱",
+    "header_value": "標頭值",
+    "add_header": "新增標頭",
+    "remove_header": "移除標頭",
+    "body": "內容",
+    "extract": "從回應取值",
+    "extract_hint": "JSON 回應中的選填路徑，例如 data.items[0].text。留空：整個回應。",
+    "variables": "可以使用："
   }
 }

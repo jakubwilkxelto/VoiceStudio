@@ -76,7 +76,20 @@
     "describe_none": "De beschrijving is niet herkend. Stel de kenmerken hieronder in bij {{details}}."
   },
   "workflow_run": {
-    "invalid_draft": "Deze stap is een concept en kan nog niet worden uitgevoerd. Verwijder hem om de workflow uit te voeren."
+    "invalid_draft": "Deze stap is een concept en kan nog niet worden uitgevoerd. Verwijder hem om de workflow uit te voeren.",
+    "invalid_http": "De HTTP-stap heeft een methode en een adres nodig, en de headers moeten geldig zijn.",
+    "step_failed": "Een stap is op de server mislukt.",
+    "outbound_disabled": "De beheerder heeft workflows geen verbindingen met andere servers toegestaan.",
+    "outbound_host_not_allowed": "Dit adres staat niet op de lijst van servers die de beheerder toestaat.",
+    "outbound_bad_url": "Dit is geen geldig http(s)-adres.",
+    "outbound_private_address": "Dit adres leidt naar een privénetwerk, dat workflows niet mogen bereiken.",
+    "outbound_redirect": "De server antwoordde met een doorverwijzing, die workflows niet volgen.",
+    "outbound_too_large": "Het antwoord is te groot.",
+    "outbound_timeout": "De server antwoordde niet op tijd.",
+    "outbound_http_status": "De server antwoordde met een fout.",
+    "outbound_unreachable": "De server was niet bereikbaar.",
+    "outbound_extract": "Het antwoord heeft geen waarde op het opgegeven pad.",
+    "outbound_secret_missing": "Een geheim dat deze stap gebruikt, is niet ingesteld. Voeg het toe onder Geheimen."
   },
   "engine": {
     "weights_label": "Download van modelgewichten",
@@ -126,6 +139,35 @@
     "hook_create": "Webhook maken",
     "hook_rotate": "Nieuw adres",
     "hook_revoke": "Uitschakelen",
-    "copy": "Kopiëren"
+    "copy": "Kopiëren",
+    "secrets_heading": "Geheimen",
+    "secrets_description": "Sleutels en wachtwoorden voor HTTP-stappen, gebruikt als {{example}}. Versleuteld opgeslagen; een opgeslagen waarde kan niet opnieuw worden getoond.",
+    "secret_name": "Naam",
+    "secret_value": "Waarde",
+    "secret_save": "Geheim opslaan",
+    "secret_remove": "Verwijderen",
+    "no_secrets": "Nog geen geheimen.",
+    "secret_saved": "Geheim opgeslagen.",
+    "signing_secret": "Ondertekeningssleutel: controleer hiermee de header X-Xelto-Signature (HMAC-SHA256 van de inhoud) van callbacks. Wordt maar één keer getoond.",
+    "callback_hint": "Voeg callback_url toe aan het verzoek om het resultaat na afloop daarheen te laten sturen."
+  },
+  "workflow_steps": {
+    "step_http": "HTTP-tool"
+  },
+  "workflow_http": {
+    "server_only": "Alleen op de server",
+    "server_only_note": "Deze stap roept een andere server aan. Hij werkt alleen als de workflow op de server draait, nooit in deze browser.",
+    "outbound_off": "Verbindingen van workflows met andere servers staan uit. Een beheerder moet eerst de toegestane servers opgeven.",
+    "method": "Methode",
+    "url": "Adres",
+    "headers": "Headers",
+    "header_name": "Headernaam",
+    "header_value": "Headerwaarde",
+    "add_header": "Header toevoegen",
+    "remove_header": "Header verwijderen",
+    "body": "Inhoud",
+    "extract": "Waarde uit het antwoord",
+    "extract_hint": "Optioneel pad in het JSON-antwoord, bijv. data.items[0].text. Leeg: het hele antwoord.",
+    "variables": "Je kunt gebruiken:"
   }
 }
