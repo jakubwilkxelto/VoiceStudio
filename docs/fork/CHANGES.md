@@ -5,6 +5,19 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Workflow: „Mapa kroków” pokazuje, co który krok przyjmuje i oddaje, a canvas
+  nie pozwala połączyć kroków, które do siebie nie pasują (np. Mowa →
+  Audiobook), i mówi, za czym je podłączyć. Paleta w niskim oknie ma dwie
+  kolumny, więc „End” jest zawsze widoczny.
+- Workflow (multiuser): „Historia” z runami wszystkich workflowów (z panelu,
+  webhooka i API): status, źródło, czas, przebieg kroków z czasami, błędy
+  i wyniki; runy można anulować i usuwać.
+- Workflow (multiuser): nowe kroki Dubbing (klip na inny język przez kolejkę
+  Batch), Audiobook (tekst albo wgrane dokumenty EPUB/PDF/TXT jako MP3 lub
+  M4B), Miks z tłem (wgrana muzyka pod mową) i Eksport (wynik na liście
+  Eksportów w Projektach, do pobrania).
+- Batch: plik audio bez obrazu (wav, mp3) kończy się dubbingiem w audio
+  zamiast błędu na ostatnim etapie.
 - Workflow (multiuser): krok „Narzędzie MCP” wywołuje narzędzie z własnego
   serwera MCP (lista serwerów w „Serwer i webhook”), a krok Agent działa na
   serwerze: model z umiejętności „Agent workflowu” wykonuje instrukcję i sam

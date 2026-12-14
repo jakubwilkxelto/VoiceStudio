@@ -295,6 +295,57 @@ uruchomionym wcześniej:
     (`agent_steps`), nigdy treść rozmowy ani argumenty.
   - Edytor w przeglądarce obu kroków nie wykonuje (`unsupported`); na
     desktopie Agent zostaje szkicem jak w upstreamie.
+- **Kroki Dubbing, Audiobook, Miks z tłem i Eksport** (fork G4,
+  `workflows/media.py`, `assets.py`, migracja `x0007`). Tylko serwer; edytor
+  w przeglądarce ich nie wykonuje (`unsupported`), kafle w palecie są tylko
+  w multiuser. Wartość między krokami to tekst, audio albo `book` (plik
+  audiobooka, przyjmują go tylko Eksport i Koniec).
+  - Dubbing (`step.dub = {language, voiceId?, preserveBackground?,
+    provider?}`, audio → mowa): klip idzie do kolejki Batch
+    (`/batch/enqueue`: ASR, tłumaczenie, głos, miks), krok odpytuje
+    `/batch/jobs/{id}` co 2 s, pobiera ścieżkę i usuwa zadanie; anulowanie
+    runu anuluje zadanie. `preserveBackground` domyślnie wyłączone, bo Batch
+    podkłada pod dubbing cały oryginał (z mową), a nie samo tło; podkład
+    dokłada krok Miks. Batch dostał przy tym poprawkę (`xelto/batch_audio.py`,
+    haki w `batch.py`): plik bez strumienia wideo kończy się plikiem
+    `output_{lang}.wav` zamiast błędu ffmpeg na `-map 0:v`.
+  - Audiobook (`step.book = {format: mp3|m4b, language?, voiceId?}`, tekst →
+    `book`): `POST /audiobook` (SSE do zdarzenia `done`), potem
+    `GET /audio/{output}`. Błąd albo niepuste `failed_chapters` kończy klip
+    błędem. Workflow z audiobookiem przyjmuje klipy do 2 000 000 znaków
+    zamiast 20 000.
+  - Wejście z dokumentów: `/run` i webhook (multipart) przyjmują pola
+    `document` (TXT, MD, EPUB, PDF, do 50 plików, łącznie 50 MB) dla workflowu
+    startującego od tekstu, zamiast `text`. Każdy plik to klip, którego tekst
+    daje `/audiobook/import` (rozdziały z EPUB/PDF). Błędne wejście → 422
+    `invalid_document`.
+  - Miks z tłem (`step.mix = {assetId, name, gainDb, loop}`, audio → audio):
+    podkład z magazynu użytkownika, ffmpeg z `bed_mix_filter` upstreamu;
+    długość = mowa, podkład zapętlony albo dopełniony ciszą, poziom
+    `gainDb` (−40…0 dB, domyślnie −18). Podkłady: `GET/POST
+    /api/xelto/workflow-assets` (multipart `file`, audio sprawdzone przez
+    ffmpeg, do 50 MB, 20 plików i 500 MB na użytkownika),
+    `DELETE …/workflow-assets/{id}`. Brak podkładu przy starcie → 422
+    `invalid_mix`.
+  - Eksport (`step.export = {name?}`, dowolna wartość, przechodzi dalej bez
+    zmian): wpis na liście Eksportów w Projektach (`/export/record`,
+    `destination_path` = `workflow://<plik>`) i kopia w
+    `workflow_exports/` obok `xelto.db`. `GET /api/xelto/exports/{id}` ją
+    pobiera (tylko właściciel). Limit 500 plików albo 5 GB na użytkownika:
+    najstarsze kopie i ich wiersze w Eksportach znikają.
+  - Wyniki runu mają rozszerzenie z zawartości (`01.wav`, `01.m4b`…)
+    i odpowiedni typ MIME.
+- **Historia uruchomień** (fork G5.3, migracja `x0008`): run zapisuje źródło
+  (`trigger`: `editor` dla strony z ciasteczkiem, `api` dla tokena bearer,
+  `webhook`) i nazwę workflowu z chwili startu (`workflow_name`). Każdy klip
+  ma `started`/`finished` i `trace`: lista kroków z `started`, `ms` i stanem
+  (`done`, `failed`, `cancelled`), zapisana w JSON klipu. Trasy:
+  `GET /api/xelto/runs?status=&workflow=&before=&limit=` (wszystkie runy
+  użytkownika, najnowsze pierwsze, do 100 na stronę, `next` to kursor
+  `created_at`), `DELETE /api/xelto/runs/{id}` (zakończony run i jego pliki;
+  trwający → 409). Retencja bez zmian: 50 zakończonych runów na workflow.
+  Runy z przycisku „Uruchom” w przeglądarce nie trafiają na serwer, więc nie
+  ma ich w historii.
 - **Bearer JWT** (`authn.py`): dla skryptów i API zgodnego z OpenAI. Token
   z Keycloaka (np. konto serwisowe `voicestudio-cli`, grant `client_credentials`),
   `aud` = `voicestudio`, role z `resource_access.voicestudio.roles`.
@@ -600,6 +651,24 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
   limit kroków, ostrzeżenie o niegotowej umiejętności) i sekcja „Serwery MCP”
   w panelu „Serwer i webhook”. Flagę trybu serwera ustawia
   `XeltoWorkflowsGate`; bez niej Agent jest szkicem.
+- `workflow-media-steps.tsx`: kroki Dubbing, Audiobook, Miks z tłem
+  i Eksport (pola w inspektorze przez `XeltoToolStepFields`, walidacja jak na
+  serwerze, podkłady do miksu z wgrywaniem i usuwaniem) oraz przycisk
+  „Pobierz” zamiast „Pokaż w folderze” dla eksportów z workflowu
+  w Projektach. Panel „Serwer i webhook” przyjmuje dokumenty dla workflowów
+  tekstowych.
+- `workflow-types.ts` (+ `backend/xelto/workflows/step_types.json`): co każdy
+  krok przyjmuje i oddaje. `tests/xelto_fork/test_step_types.py` sprawdza
+  tabelę z kompilatorem serwera, `workflow-types.test.ts` kopię w TS z tabelą.
+- `workflow-connection-rules.tsx`: canvas nie tworzy połączenia, którego
+  wartości następny krok nie przyjmie, i mówi dlaczego (toast z podpowiedzią,
+  za jakim krokiem go podłączyć). Tooltip w palecie pokazuje „przyjmuje →
+  oddaje”; `workflows-fork.css` układa paletę w 2 kolumny w niskim oknie.
+- `workflow-step-map.tsx`, `workflow-history.tsx`,
+  `workflow-header-actions.tsx`: przyciski „Mapa kroków” (tabela typów,
+  legenda, przykłady łańcuchów) i „Historia” (tylko multiuser: lista runów
+  z filtrami, szczegóły z osią kroków, odsłuch, pobranie, anulowanie,
+  usuwanie, „Otwórz workflow”) w nagłówku strony Workflow.
 - `debounced-storage.ts`: zapis biblioteki workflowów do `localStorage`
   z opóźnieniem 300 ms zamiast przy każdej zmianie (upstream zapisywał
   w każdej klatce przeciągania kroku, co powodowało lagi).

@@ -1,13 +1,14 @@
 # Plan: poprawki UI i backendu (dubbing, głos, multiuser, Workflow)
 
-Status: **propozycja; wdrożone etapy 1–4 (A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G3, G4 (tylko blokada szkiców), H1) i G2 (MVP, G2.2, G2.3)** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
+Status: **propozycja; wdrożone etapy 1–5 (A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G2 (MVP, G2.2, G2.3), G3, G4, H1)** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
 | Stan | Punkty |
 |---|---|
-| Wdrożone | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G2 (MVP: serwer, `/run`, webhook; G2.2: krok HTTP, `callback_url`, audio z URL; G2.3: krok MCP, Agent), G3, G4 (blokada szkiców), H1 |
-| Otwarte | G4 (nowe kroki) |
+| Wdrożone | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G2 (MVP: serwer, `/run`, webhook; G2.2: krok HTTP, `callback_url`, audio z URL; G2.3: krok MCP, Agent), G3, G4 (blokada szkiców; Dubbing, Audiobook, Miks z tłem, Eksport), H1 |
+| Wdrożone po teście G4 | G5 (mapa kroków, kontrola połączeń, historia uruchomień) |
+| Otwarte | (brak) |
 
 Gałąź robocza: `fix/app-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
 `CLAUDE.local.md`: nowa logika w nowych plikach, w plikach upstreamu tylko
@@ -442,7 +443,7 @@ odrzucony; agent przekraczający limit iteracji → błąd, nie pętla.
 
 ### G4 (P3). Mało kroków
 
-**Wdrożone (część):** kroki `agent` i `call` zwracają problem konfiguracji `draft` (`workflow-model.ts`, hak), więc „Uruchom” jest zablokowane z wyjaśnieniem już przed uruchomieniem. Tekst `workflowRun.invalid_draft` pochodzi z katalogu forka (`workflow_run` w `i18n/xelto`, dokładany bez nadpisywania upstreamu). Nowe kroki (dubbing, audiobook, pętla, miks) zostają otwarte.
+**Wdrożone (część):** kroki `agent` i `call` zwracają problem konfiguracji `draft` (`workflow-model.ts`, hak), więc „Uruchom” jest zablokowane z wyjaśnieniem już przed uruchomieniem. Tekst `workflowRun.invalid_draft` pochodzi z katalogu forka (`workflow_run` w `i18n/xelto`, dokładany bez nadpisywania upstreamu). **Wdrożone (nowe kroki):** Dubbing, Audiobook (także z dokumentów EPUB/PDF/TXT), Miks z tłem i Eksport, tylko na serwerze (multiuser); szczegóły w [`workflow-media-steps.md`](workflow-media-steps.md) i `docs/fork/multiuser.md`. Pętla po plikach już działała (start „Audio”, do 50 plików). Testy: `tests/xelto_fork/test_workflow_media.py`, `test_batch_audio_only.py`, `xelto/workflow-media-steps.test.tsx`.
 
 Poza narzędziami (G2) brakuje kroków łączących główne funkcje aplikacji:
 dubbing pliku (`/dub/*`), audiobook z pliku, zapis wyniku do projektu, pętla
@@ -508,14 +509,18 @@ odświeżenie → nadal rozwinięty; zwinięcie → odświeżenie → zwinięty.
 
 ---
 
+## G5. Workflow: mapa kroków, kontrola połączeń, historia uruchomień
+
+**Wdrożone:** szczegóły w [`workflow-usability.md`](workflow-usability.md). Tabela typów kroków wspólna dla edytora i testu kompilatora, kontrola połączeń przy rysowaniu, „Mapa kroków”, paleta w 2 kolumnach w niskim oknie, „Historia” runów serwera (migracja `x0008`). Testy: `tests/xelto_fork/test_step_types.py`, `test_workflow_history.py`, `xelto/workflow-types.test.ts`, `xelto/workflow-history.test.tsx`.
+
 ## Kolejność wdrożenia
 
 1. A1, A2, B1, D1, G1 (błędne wyniki, blokady, nieużywalny Workflow), z testami.
 2. A3, A4, B2, C1, C2, E5, F2, H1 (najwięcej dezorientacji w UI).
 3. D2, D3, B3, E1, E2, F1, G3, G4.
 4. C3, C4, B4, D4, E3, E4.
-5. G2 (serwerowe workflowy, webhook, kroki HTTP i MCP, Agent): wdrożone.
-   Dalej G4 (nowe kroki: dubbing, audiobook, pętla, miks).
+5. G2 (serwerowe workflowy, webhook, kroki HTTP i MCP, Agent) i G4 (dubbing,
+   audiobook, miks, eksport): wdrożone.
 
 ## Weryfikacja
 
