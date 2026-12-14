@@ -37,6 +37,8 @@ class Run:
     error: str | None
     created_at: float
     updated_at: float
+    callback_url: str | None = None
+    callback: str | None = None  # delivery of the result: None, "sent" or "failed"
 
     def public(self) -> dict:
         return {
@@ -45,6 +47,7 @@ class Run:
             "status": self.status,
             "error": self.error,
             "items": self.items,
+            "callback": self.callback,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -59,10 +62,12 @@ class Hook:
 
 
 def _run(row) -> Run:
-    return Run(row[0], row[1], row[2], row[3], row[4], json.loads(row[5]), row[6], row[7], row[8])
+    return Run(row[0], row[1], row[2], row[3], row[4], json.loads(row[5]), row[6], row[7], row[8],
+               row[9], row[10])
 
 
-_RUN_COLUMNS = "id, sub, doc_id, hook, status, items, error, created_at, updated_at"
+_RUN_COLUMNS = ("id, sub, doc_id, hook, status, items, error, created_at, updated_at, "
+                "callback_url, callback")
 
 
 class RunStore:
@@ -80,14 +85,29 @@ class RunStore:
 
     # ── runs
 
-    def create(self, sub: str, doc_id: str, items: list[dict], hook: str | None) -> Run:
+    def create(self, sub: str, doc_id: str, items: list[dict], hook: str | None,
+               callback_url: str | None = None) -> Run:
         now = time.time()
-        run = Run(uuid.uuid4().hex, sub, doc_id, hook, "queued", items, None, now, now)
+        run = Run(uuid.uuid4().hex, sub, doc_id, hook, "queued", items, None, now, now,
+                  callback_url)
         with self._tx() as conn:
             conn.execute(
-                f"INSERT INTO xelto_workflow_run({_RUN_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?)",
-                (run.id, sub, doc_id, hook, run.status, json.dumps(items), None, now, now))
+                f"INSERT INTO xelto_workflow_run({_RUN_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (run.id, sub, doc_id, hook, run.status, json.dumps(items), None, now, now,
+                 callback_url, None))
         return run
+
+    def set_callback(self, run_id: str, outcome: str) -> None:
+        with self._tx() as conn:
+            conn.execute("UPDATE xelto_workflow_run SET callback = ? WHERE id = ?",
+                         (outcome, run_id))
+
+    def get_any(self, run_id: str) -> Run | None:
+        """A run by id alone, for the server's own work (callbacks); never for a caller."""
+        with self._tx() as conn:
+            row = conn.execute(f"SELECT {_RUN_COLUMNS} FROM xelto_workflow_run WHERE id = ?",
+                               (run_id,)).fetchone()
+        return _run(row) if row else None
 
     def update(self, run_id: str, *, status: str, items: list[dict],
                error: str | None = None) -> None:

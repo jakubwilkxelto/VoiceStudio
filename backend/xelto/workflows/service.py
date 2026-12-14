@@ -5,10 +5,15 @@ a long workflow must not hold up dubbing behind it on that one worker, and a
 later dubbing step inside a workflow would wait on itself there. The GPU is
 still shared fairly, because every step goes through the same routes (and so
 the same GPU pool) as the editor's requests.
+
+Calls out of the server (HTTP tool steps, audio from a URL, the result
+callback) all go through :mod:`xelto.workflows.outbound` (fork G2.2).
 """
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import json
 import logging
 import shutil
@@ -22,13 +27,16 @@ from xelto.workflow_store import WorkflowStore
 from xelto.workflows.compile import WorkflowValidationError, compile_workflow, text_scripts
 from xelto.workflows.compile import MAX_SCRIPTS
 from xelto.workflows.executor import RunCancelled, StepFailed, execute
-from xelto.workflows.operations import InProcessOperations
+from xelto.workflows.operations import ServerOperations
+from xelto.workflows.outbound import MAX_AUDIO, Outbound, OutboundRefused
+from xelto.workflows.secrets import SecretStore
 from xelto.workflows.store import Run, RunStore
 
 logger = logging.getLogger("omnivoice.xelto")
 
 MAX_LIVE_RUNS = 5  # queued or running, per user
 KEEP_RUNS = 50  # per user and workflow; older runs and their files are removed
+CALLBACK_DELAYS = (1.0, 5.0, 25.0)  # waits before each retry of a failed delivery
 
 
 class WorkflowNotFound(Exception):
@@ -43,6 +51,8 @@ class TooManyRuns(Exception):
 class RunInput:
     text: str | None = None
     audio: tuple[tuple[str, bytes], ...] = ()
+    audio_urls: tuple[str, ...] = ()
+    callback_url: str | None = None
 
 
 def _stem(name: str) -> str:
@@ -50,16 +60,39 @@ def _stem(name: str) -> str:
     return base.rsplit(".", 1)[0] if "." in base else base
 
 
+def _url_stem(url: str) -> str:
+    from urllib.parse import unquote, urlsplit
+
+    return _stem(unquote(urlsplit(url).path.rsplit("/", 1)[-1])) or "audio"
+
+
+def signing_key(deployment_secret: str, hook_digest: str) -> bytes:
+    """The key a webhook's callbacks are signed with; derived, so nothing is stored."""
+    return hmac.new(deployment_secret.encode("utf-8"), f"callback:{hook_digest}".encode(),
+                    hashlib.sha256).digest()
+
+
+def signature(key: bytes, body: bytes) -> str:
+    return "sha256=" + hmac.new(key, body, hashlib.sha256).hexdigest()
+
+
 class WorkflowRunner:
     def __init__(self, dispatch_as: Callable[[Identity], object], base_url: str,
-                 runs: RunStore, library: WorkflowStore, root: Callable[[], Path]):
+                 runs: RunStore, library: WorkflowStore, root: Callable[[], Path],
+                 secrets: SecretStore, deployment_secret: str):
         self._dispatch_as = dispatch_as
         self._base_url = base_url
         self.runs = runs
+        self.secrets = secrets
+        self._deployment_secret = deployment_secret
         self._library = library
         self._root = root
         self._queue = JobQueue(name="xelto-workflows", concurrency=1)
         self._swept = False
+        self._deliveries: set[asyncio.Task] = set()
+
+    def signing_key(self, hook_digest: str) -> bytes:
+        return signing_key(self._deployment_secret, hook_digest)
 
     def output_dir(self, run_id: str) -> Path:
         return self._root() / run_id
@@ -98,23 +131,39 @@ class WorkflowRunner:
         """Validate and record a run (worker thread); refuses before anything is queued."""
         self.sweep()
         plan = compile_workflow(self._document(owner.sub, doc_id))
+        # Every destination is checked before the run exists (OutboundRefused).
+        policy = Outbound().policy
+        if given.callback_url is not None:
+            policy.check(given.callback_url)
+        for url in given.audio_urls:
+            policy.check(url)
         if plan.takes_audio:
-            if not given.audio or len(given.audio) > MAX_SCRIPTS:
+            count = len(given.audio) + len(given.audio_urls)
+            if not count or count > MAX_SCRIPTS:
                 raise WorkflowValidationError("media")
             items = [{"name": _stem(name), "state": "ready"} for name, _ in given.audio]
             inputs: list = [data for _, data in given.audio]
+            items += [{"name": _url_stem(url), "state": "ready"} for url in given.audio_urls]
+            inputs += [self._fetcher(url) for url in given.audio_urls]
         else:
-            if given.audio:
+            if given.audio or given.audio_urls:
                 raise WorkflowValidationError("scripts")
             scripts = text_scripts(plan, given.text)
             items = [{"name": s["name"], "state": "ready"} for s in scripts]
             inputs = [s["text"] for s in scripts]
         if self.runs.live_count(owner.sub) >= MAX_LIVE_RUNS:
             raise TooManyRuns
-        run = self.runs.create(owner.sub, doc_id, items, hook)
+        run = self.runs.create(owner.sub, doc_id, items, hook, given.callback_url)
         for old in self.runs.prune(owner.sub, doc_id, KEEP_RUNS):
             shutil.rmtree(self.output_dir(old), ignore_errors=True)
         return run, plan, inputs
+
+    @staticmethod
+    def _fetcher(url: str):
+        async def fetch() -> bytes:
+            return (await Outbound().request("GET", url, limit=MAX_AUDIO)).body
+
+        return fetch
 
     async def submit(self, owner: Identity, doc_id: str, given: RunInput,
                      hook: str | None = None) -> Run:
@@ -139,12 +188,14 @@ class WorkflowRunner:
         if run.status == "queued":
             items = [{**item, "state": "cancelled"} for item in run.items]
             await asyncio.to_thread(self.runs.update, run.id, status="cancelled", items=items)
+            self._schedule_callback(run.id)
         return True
 
     async def _run(self, job: Job, owner: Identity, run: Run, plan, inputs: list) -> None:
         items = [dict(item) for item in run.items]
         directory = self.output_dir(run.id)
-        ops = InProcessOperations(self._dispatch_as(owner), self._base_url)
+        secrets = await asyncio.to_thread(self.secrets.values, owner.sub)
+        ops = ServerOperations(self._dispatch_as(owner), self._base_url, Outbound(), secrets)
 
         async def checkpoint(status: str = "running", error: str | None = None) -> None:
             await asyncio.to_thread(self.runs.update, run.id, status=status, items=items,
@@ -175,3 +226,46 @@ class WorkflowRunner:
             await checkpoint("failed", "workflowRun.step_failed")
         finally:
             await ops.aclose()
+            self._schedule_callback(run.id)
+
+    # ── result callback
+
+    def _schedule_callback(self, run_id: str) -> None:
+        task = asyncio.ensure_future(self._deliver(run_id))
+        self._deliveries.add(task)
+        task.add_done_callback(self._deliveries.discard)
+
+    def callback_body(self, run: Run) -> dict:
+        """What the callback carries: the run, with each audio result's path relative
+        to the run's status URL (``{status_url}/items/{n}/audio``)."""
+        view = run.public()
+        view["items"] = [
+            {**item, "output": {"kind": "audio", "path": f"items/{index}/audio"}}
+            if (item.get("output") or {}).get("kind") == "audio" else item
+            for index, item in enumerate(view["items"])
+        ]
+        return view
+
+    async def _deliver(self, run_id: str) -> None:
+        run = await asyncio.to_thread(self.runs.get_any, run_id)
+        if run is None or not run.callback_url:
+            return
+        body = json.dumps(self.callback_body(run), separators=(",", ":")).encode("utf-8")
+        headers = {"Content-Type": "application/json", "X-Xelto-Run": run.id}
+        if run.hook:
+            headers["X-Xelto-Signature"] = signature(self.signing_key(run.hook), body)
+        outcome = "failed"
+        for attempt, delay in enumerate((0.0, *CALLBACK_DELAYS)):
+            if delay:
+                await asyncio.sleep(delay)
+            try:
+                await Outbound().request("POST", run.callback_url, headers=headers, content=body)
+            except OutboundRefused as exc:
+                if exc.code in ("disabled", "host_not_allowed", "bad_url"):
+                    break  # the operator changed the policy: retrying cannot help
+                logger.info("workflow run %s: callback attempt %d failed (%s)",
+                            run.id, attempt + 1, exc.code)
+                continue
+            outcome = "sent"
+            break
+        await asyncio.to_thread(self.runs.set_callback, run.id, outcome)

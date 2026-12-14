@@ -15,6 +15,18 @@ Signed in (session cookie with the CSRF marker, or a Keycloak bearer token)::
     POST   runs/{run}/cancel
     GET    runs/{run}/items/{n}/audio
 
+Secrets for HTTP tool steps and the outbound policy (fork G2.2)::
+
+    GET    secrets                    names only; a value never comes back
+    PUT    secrets/{NAME}             {"value": "..."}
+    DELETE secrets/{NAME}
+    GET    outbound                   {"enabled": bool, "hosts": [...] (admins only)}
+
+A run's body may also carry ``callback_url`` (receives the result when the run
+ends) and, for a workflow that starts from audio, ``audio_url`` /
+``audio_urls`` instead of uploaded files. Each must be allowed by the
+operator's outbound policy (:mod:`xelto.workflows.outbound`), else 422.
+
 Webhook (the token in the path is the only credential)::
 
     POST   hooks/{token}              same body as /run  ->  202 {run_id, status_url}
@@ -39,6 +51,8 @@ from core.csrf import cookie_csrf_allowed
 from xelto.authn import MASTER_KEY_IDENTITY, AuthResult
 from xelto.identity import Identity
 from xelto.workflows.compile import WorkflowValidationError
+from xelto.workflows.outbound import OutboundRefused, Policy
+from xelto.workflows.secrets import MAX_VALUE, NAME as SECRET_NAME, TooManySecrets
 from xelto.workflows.service import RunInput, TooManyRuns, WorkflowNotFound, WorkflowRunner
 from xelto.workflows.store import Run, token_hash
 
@@ -57,6 +71,9 @@ _OWNER_ROUTES = [
     (re.compile(rf"runs/({_ID})"), "status"),
     (re.compile(rf"runs/({_ID})/cancel"), "cancel"),
     (re.compile(rf"runs/({_ID})/items/(\d{{1,3}})/audio"), "audio"),
+    (re.compile(r"secrets"), "secrets"),
+    (re.compile(r"secrets/([A-Z0-9_]{1,64})"), "secret"),
+    (re.compile(r"outbound"), "outbound"),
 ]
 _HOOK_ROUTES = [
     (re.compile(rf"hooks/({_TOKEN})"), "start"),
@@ -98,7 +115,8 @@ async def _body(request: Request, limit: int) -> bytes:
 
 
 async def read_input(request: Request) -> RunInput | JSONResponse:
-    """``{"text"}`` as JSON, or a multipart form with ``text`` and/or ``audio`` files."""
+    """JSON ``{text, callback_url, audio_url, audio_urls}``, or a multipart form with the
+    same fields and/or ``audio`` files."""
     kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
     multipart = kind == "multipart/form-data"
     try:
@@ -112,10 +130,12 @@ async def read_input(request: Request) -> RunInput | JSONResponse:
             data = json.loads(raw)
         except ValueError:
             return JSONResponse({"detail": "invalid JSON"}, status_code=422)
-        text = data.get("text") if isinstance(data, dict) else None
-        if not isinstance(data, dict) or (text is not None and not isinstance(text, str)):
+        if not isinstance(data, dict):
             return JSONResponse({"detail": 'expected {"text": "..."}'}, status_code=422)
-        return RunInput(text=text)
+        listed = data.get("audio_urls", [])
+        audio_urls = None if not isinstance(listed, list) else (
+            ([data["audio_url"]] if "audio_url" in data else []) + listed)
+        return _input(data.get("text"), data.get("callback_url"), audio_urls, ())
 
     replayed = False
 
@@ -126,9 +146,11 @@ async def read_input(request: Request) -> RunInput | JSONResponse:
         replayed = True
         return {"type": "http.request", "body": raw, "more_body": False}
 
-    form = await Request(request.scope, replay).form(max_files=50, max_fields=10)
+    form = await Request(request.scope, replay).form(max_files=50, max_fields=60)
     try:
         text = form.get("text")
+        callback_url = form.get("callback_url")
+        audio_urls = form.getlist("audio_url") + form.getlist("audio_urls")
         audio = []
         for upload in form.getlist("audio"):
             if isinstance(upload, str):
@@ -136,9 +158,18 @@ async def read_input(request: Request) -> RunInput | JSONResponse:
             audio.append((upload.filename or "audio", await upload.read()))
     finally:
         await form.close()
+    return _input(text, callback_url, audio_urls, tuple(audio))
+
+
+def _input(text, callback_url, audio_urls, audio) -> RunInput | JSONResponse:
     if text is not None and not isinstance(text, str):
-        return JSONResponse({"detail": "text must be a form field"}, status_code=422)
-    return RunInput(text=text, audio=tuple(audio))
+        return JSONResponse({"detail": "text must be a string"}, status_code=422)
+    if callback_url is not None and not isinstance(callback_url, str):
+        return JSONResponse({"detail": "callback_url must be a string"}, status_code=422)
+    if audio_urls is None or not all(isinstance(u, str) for u in audio_urls):
+        return JSONResponse({"detail": "audio_url must be a string"}, status_code=422)
+    return RunInput(text=text, audio=audio, audio_urls=tuple(audio_urls),
+                    callback_url=callback_url or None)
 
 
 class RunEndpoints:
@@ -178,6 +209,9 @@ class RunEndpoints:
         except WorkflowValidationError as exc:
             return JSONResponse({"detail": f"workflowRun.invalid_{exc.code}",
                                  "code": exc.code}, status_code=422)
+        except OutboundRefused as exc:
+            return JSONResponse({"detail": str(exc), "code": f"outbound_{exc.code}"},
+                                status_code=422)
         except TooManyRuns:
             return JSONResponse({"detail": "too many workflow runs waiting; try again later"},
                                 status_code=429, headers={"retry-after": "30"})
@@ -216,6 +250,8 @@ class RunEndpoints:
         sub = identity.sub
         runs = self.runner.runs
 
+        if action in ("secrets", "secret", "outbound"):
+            return await self._settings(request, identity, action, params)
         if action == "run":
             if method != "POST":
                 return _method_not_allowed()
@@ -237,8 +273,9 @@ class RunEndpoints:
                 except WorkflowNotFound:
                     return _not_found()
                 token = await asyncio.to_thread(runs.issue_hook, identity, doc_id)
-                return JSONResponse({"token": token, "url": f"{PREFIX}hooks/{token}"},
-                                    status_code=201)
+                key = self.runner.signing_key(token_hash(token)).hex()
+                return JSONResponse({"token": token, "url": f"{PREFIX}hooks/{token}",
+                                     "signing_secret": key}, status_code=201)
             if method == "DELETE":
                 await asyncio.to_thread(runs.revoke_hook, sub, doc_id)
                 return Response(status_code=204)
@@ -259,6 +296,48 @@ class RunEndpoints:
         if writes:
             return _method_not_allowed()
         return self._audio(run, params[1])
+
+    async def _settings(self, request: Request, identity: Identity, action: str,
+                        params: tuple) -> Response:
+        method = request.method.upper()
+        secrets = self.runner.secrets
+        if action == "outbound":
+            if method not in ("GET", "HEAD"):
+                return _method_not_allowed()
+            policy = Policy.from_env()
+            view: dict = {"enabled": policy.enabled}
+            if identity.is_admin:
+                view["hosts"] = list(policy.public)
+                view["private_hosts"] = list(policy.private)
+            return JSONResponse(view)
+        if action == "secrets":
+            if method not in ("GET", "HEAD"):
+                return _method_not_allowed()
+            names = await asyncio.to_thread(secrets.names, identity.sub)
+            return JSONResponse({"secrets": names})
+        name = params[0]
+        if not SECRET_NAME.match(name):
+            return _not_found()
+        if method == "DELETE":
+            await asyncio.to_thread(secrets.delete, identity.sub, name)
+            return Response(status_code=204)
+        if method != "PUT":
+            return _method_not_allowed()
+        try:
+            body = json.loads(await _body(request, MAX_VALUE * 2))
+        except _TooLarge:
+            return JSONResponse({"detail": "secret too large"}, status_code=413)
+        except ValueError:
+            return JSONResponse({"detail": "invalid JSON"}, status_code=422)
+        value = body.get("value") if isinstance(body, dict) else None
+        if not isinstance(value, str) or not value or len(value) > MAX_VALUE:
+            return JSONResponse({"detail": f"expected {{value: 1..{MAX_VALUE} chars}}"},
+                                status_code=422)
+        try:
+            await asyncio.to_thread(secrets.put, identity.sub, name, value)
+        except TooManySecrets:
+            return JSONResponse({"detail": "too many secrets"}, status_code=409)
+        return Response(status_code=204)
 
     # ── webhook
 

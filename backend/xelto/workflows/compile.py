@@ -22,7 +22,8 @@ MAX_SCRIPT_CHARS = 20_000
 
 
 class WorkflowValidationError(ValueError):
-    """``code`` is one of the editor's: graph, unsupported, scripts, voice, media, language, condition."""
+    """``code`` is one of the editor's (graph, unsupported, scripts, voice, media, language,
+    condition) or ``http``, a server-only tool step without a usable request."""
 
     def __init__(self, code: str):
         super().__init__(code)
@@ -146,6 +147,12 @@ def compile_workflow(document: Any) -> ExecutionPlan:
             if (not step.get("sourceLanguage") or not step.get("language")
                     or step.get("language") == "Auto"):
                 raise WorkflowValidationError("language")
+        elif kind == "http" and value_type == "text":
+            # Server only (fork G2.2): the editor's own runtime refuses this kind.
+            from xelto.workflows.outbound import valid_http_config
+
+            if not valid_http_config(step.get("http")):
+                raise WorkflowValidationError("http")
         elif kind != "normalize" or value_type != "speech":
             raise WorkflowValidationError("unsupported")
         if kind in ("speak", "convert") and not _text(step, "voiceId").strip():

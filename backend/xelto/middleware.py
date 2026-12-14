@@ -145,6 +145,10 @@ class XeltoMultiUserMiddleware:
     def public_url(self) -> str:
         return self._auth.settings.public_url
 
+    @property
+    def deployment_secret(self) -> str:
+        return self._auth.settings.secret
+
     def dispatch_as(self, identity: Identity) -> ASGIApp:
         """An ASGI app that serves upstream routes as ``identity``, inside this gate.
 

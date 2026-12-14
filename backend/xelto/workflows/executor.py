@@ -33,6 +33,7 @@ class Operations(Protocol):
     async def transcribe(self, audio: bytes, step: dict) -> str: ...
     async def translate(self, text: str, step: dict) -> str: ...
     async def convert(self, audio: bytes, step: dict) -> bytes: ...
+    async def http(self, text: str, step: dict, item: dict) -> str: ...
 
 
 async def _unless_cancelled(work: Awaitable, cancelled: asyncio.Event):
@@ -53,8 +54,10 @@ async def _unless_cancelled(work: Awaitable, cancelled: asyncio.Event):
     raise RunCancelled
 
 
-async def _run_step(step: dict, value: Value, ops: Operations) -> Value:
+async def _run_step(step: dict, value: Value, ops: Operations, item: dict) -> Value:
     kind = step.get("kind")
+    if kind == "http":
+        return await ops.http(value, step, item)  # type: ignore[arg-type]
     if kind == "speak":
         return await ops.speak(value, step)  # type: ignore[arg-type]
     if kind == "normalize":
@@ -80,7 +83,7 @@ async def execute(
     """Run every item; ``items`` is updated in place and saved through ``checkpoint``.
 
     ``inputs[i]`` is item ``i``'s value at the input step (text, or uploaded
-    audio). ``save_audio(i, data)`` stores an audio result and returns the
+    audio), or a coroutine function that fetches it when the item starts. ``save_audio(i, data)`` stores an audio result and returns the
     name the item's ``output`` records.
     """
     by_id = {step["id"]: step for step in plan.steps}
@@ -89,7 +92,12 @@ async def execute(
         try:
             if cancelled.is_set():
                 raise RunCancelled
-            value: Value = inputs[index]
+            value = inputs[index]
+            if callable(value):  # fetched when the clip starts (audio from a URL)
+                item["state"] = "running"
+                item["step_id"] = start["id"]
+                await checkpoint()
+                value = await _unless_cancelled(value(), cancelled)
             finished = start
             cursor = plan.next.get(start["id"])
             while cursor:
@@ -104,7 +112,7 @@ async def execute(
                 item["state"] = "running"
                 item["step_id"] = step["id"]
                 await checkpoint()
-                value = await _unless_cancelled(_run_step(step, value, ops), cancelled)
+                value = await _unless_cancelled(_run_step(step, value, ops, item), cancelled)
                 if not value or (isinstance(value, str) and not value.strip()):
                     raise StepFailed(INCOMPLETE)
                 cursor = plan.next.get(step["id"])
@@ -123,7 +131,9 @@ async def execute(
             raise
         except Exception as exc:  # noqa: BLE001 - reported on the item, then the run stops
             item["state"] = "failed"
-            item["error"] = str(exc) if isinstance(exc, (StepFailed, WorkflowValidationError)) \
-                else "workflowRun.step_failed"
+            from xelto.workflows.outbound import OutboundRefused
+
+            known = (StepFailed, WorkflowValidationError, OutboundRefused)
+            item["error"] = str(exc) if isinstance(exc, known) else "workflowRun.step_failed"
             await checkpoint()
             raise StepFailed(item["error"]) from exc

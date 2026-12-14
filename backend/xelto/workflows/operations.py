@@ -144,3 +144,21 @@ class InProcessOperations:
         if not translated or translated.get("error"):
             raise StepFailed((translated or {}).get("error") or INCOMPLETE)
         return translated.get("text") or ""
+
+
+class ServerOperations(InProcessOperations):
+    """The editor's steps plus the server-only tool steps (fork G2.2).
+
+    ``secrets`` are the owner's, decrypted once for this run and kept in memory.
+    """
+
+    def __init__(self, app: ASGIApp, base_url: str, outbound, secrets: dict[str, str]):
+        super().__init__(app, base_url)
+        self._outbound = outbound
+        self._secrets = secrets
+
+    async def http(self, text: str, step: dict, item: dict) -> str:
+        from xelto.workflows.outbound import call_http_step
+
+        return await call_http_step(self._outbound, step.get("http") or {}, value=text,
+                                    item_name=str(item.get("name", "")), secrets=self._secrets)
