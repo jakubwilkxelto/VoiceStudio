@@ -2309,6 +2309,322 @@
    },
    "browser_error": "unsupported",
    "error": "http"
+  },
+  {
+   "name": "server-only agent",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "m",
+      "kind": "agent",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Summarise.",
+      "phone": ""
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-s",
+      "source": "m",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "steps": [
+    "a",
+    "m",
+    "s",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "agent without an instruction",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "m",
+      "kind": "agent",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-s",
+      "source": "m",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "agent"
+  },
+  {
+   "name": "server-only MCP step",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "m",
+      "kind": "mcp",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "mcp": {
+       "server": "kb",
+       "tool": "lookup",
+       "arguments": "{}"
+      }
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-s",
+      "source": "m",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "steps": [
+    "a",
+    "m",
+    "s",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "MCP step without a tool",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "m",
+      "kind": "mcp",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "mcp": {
+       "server": "kb"
+      }
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-s",
+      "source": "m",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "mcp"
   }
  ],
  "conditions": [
