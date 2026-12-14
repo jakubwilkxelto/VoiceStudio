@@ -8,6 +8,9 @@ for that user alone.
 ``GET /api/xelto/workflows``  ->  ``{"library": {...} | null, "revision": n}``
 ``PUT /api/xelto/workflows``  <-  ``{"library": {...}, "base_revision": n}``
                               ->  ``{"revision": n + 1}``, or 409 with the current copy
+
+Workflow runs and webhooks (fork G2) live under the same prefix; see
+:mod:`xelto.workflows.endpoints`.
 """
 from __future__ import annotations
 
@@ -48,8 +51,21 @@ def _stored_json(data: str | None, revision: int) -> dict:
 
 
 class UserDataEndpoints:
-    def __init__(self, workflows: WorkflowStore):
+    def __init__(self, workflows: WorkflowStore, gate=None):
         self.workflows = workflows
+        self.run_endpoints = None
+        if gate is not None:
+            from pathlib import Path
+
+            from xelto import store
+            from xelto.workflows.endpoints import RunEndpoints
+            from xelto.workflows.service import WorkflowRunner
+            from xelto.workflows.store import RunStore
+
+            self.run_endpoints = RunEndpoints(WorkflowRunner(
+                gate.dispatch_as, gate.public_url, RunStore(store.db_path), workflows,
+                lambda: Path(store.db_path()).parent / "workflow_runs",
+            ))
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send,
                        result: AuthResult) -> None:
@@ -64,6 +80,10 @@ class UserDataEndpoints:
     async def _dispatch(self, request: Request, result: AuthResult) -> Response:
         name = request.url.path[len(PREFIX):]
         method = request.method.upper()
+        if self.run_endpoints is not None and name.startswith("hooks/"):
+            return await self.run_endpoints.hook(request, name)
+        if self.run_endpoints is not None and name.startswith(("workflows/", "runs/")):
+            return await self.run_endpoints.owner(request, result, name)
         if name != "workflows":
             return JSONResponse({"detail": "Not Found"}, status_code=404)
         identity = result.identity

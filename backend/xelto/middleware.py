@@ -6,7 +6,8 @@ runs after it. For each request it:
 
 1. serves the sign-in endpoints (``/api/auth/oidc/*``) itself;
 2. resolves the caller (Keycloak JWT or session cookie; nothing upstream),
-   and serves the fork's per-user data (``/api/xelto/*``, :mod:`xelto.user_data`);
+   and serves the fork's per-user data (``/api/xelto/*``, :mod:`xelto.user_data`),
+   including workflow runs and their webhooks (:mod:`xelto.workflows`);
 3. applies the route policy and, for cookie callers, CSRF;
 4. checks that what the path names (a dub job, task, batch job, bundle,
    profile or file), and the ids a few routes take in their JSON body, belong
@@ -116,7 +117,7 @@ class XeltoMultiUserMiddleware:
         self._routes_app = routes_app
         self._auth = auth
         self._sign_in = SignInEndpoints(auth)
-        self._user_data = UserDataEndpoints(WorkflowStore(store.db_path))
+        self._user_data = UserDataEndpoints(WorkflowStore(store.db_path), gate=self)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -138,6 +139,37 @@ class XeltoMultiUserMiddleware:
         if scope["path"].startswith(USER_DATA_PREFIX):
             await self._user_data(scope, receive, send, result)
             return
+        await self._gated(scope, receive, send, result, conn)
+
+    @property
+    def public_url(self) -> str:
+        return self._auth.settings.public_url
+
+    def dispatch_as(self, identity: Identity) -> ASGIApp:
+        """An ASGI app that serves upstream routes as ``identity``, inside this gate.
+
+        For work the server does on a user's behalf with no request of theirs
+        in flight (fork G2: a workflow run started by a webhook). Each call
+        takes exactly the path a request authenticated as ``identity`` takes:
+        route policy, ownership of what it names, the attached principal,
+        the identity context and the claiming of files the response points
+        to. Never the fork's own endpoints or sign-in, so it cannot recurse.
+        """
+        result = AuthResult(identity, CredentialTransport.HEADER, f"workflow:{identity.sub}")
+
+        async def app(scope: Scope, receive: Receive, send: Send) -> None:
+            path = scope.get("path", "")
+            if scope["type"] != "http" or path.startswith((USER_DATA_PREFIX, SIGN_IN_PREFIX)):
+                await _deny(scope, receive, send, 404, "Not Found")
+                return
+            # What Starlette.__call__ sets before the middleware a request passes.
+            scope.setdefault("app", self._routes_app)
+            await self._gated(scope, receive, send, result, HTTPConnection(scope))
+
+        return app
+
+    async def _gated(self, scope: Scope, receive: Receive, send: Send, result: AuthResult,
+                     conn: HTTPConnection) -> None:
         method = "WS" if scope["type"] == "websocket" else str(scope["method"]).upper()
         template, params = match_route(self._routes_app.router.routes, scope)
         if template is None and is_html_navigation(scope):
