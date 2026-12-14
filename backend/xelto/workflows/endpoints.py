@@ -20,7 +20,14 @@ Secrets for HTTP tool steps and the outbound policy (fork G2.2)::
     GET    secrets                    names only; a value never comes back
     PUT    secrets/{NAME}             {"value": "..."}
     DELETE secrets/{NAME}
-    GET    outbound                   {"enabled": bool, "hosts": [...] (admins only)}
+    GET    outbound                   {"enabled", "agent": {ready, reason}, "hosts" (admins)}
+
+The user's MCP servers for MCP tool steps and agents (fork G2.3)::
+
+    GET    mcp-servers                {"servers": [{id, name, url, headers}]}
+    PUT    mcp-servers/{id}           {"name", "url", "headers": [{name, value}]}
+    DELETE mcp-servers/{id}
+    GET    mcp-servers/{id}/tools     the server's tools, asked live through the gate
 
 A run's body may also carry ``callback_url`` (receives the result when the run
 ends) and, for a workflow that starts from audio, ``audio_url`` /
@@ -52,6 +59,8 @@ from xelto.authn import MASTER_KEY_IDENTITY, AuthResult
 from xelto.identity import Identity
 from xelto.workflows.compile import WorkflowValidationError
 from xelto.workflows.outbound import OutboundRefused, Policy
+from xelto.workflows.mcp_client import McpError, McpServer, valid_server
+from xelto.workflows.mcp_store import SERVER_ID, TooManyServers
 from xelto.workflows.secrets import MAX_VALUE, NAME as SECRET_NAME, TooManySecrets
 from xelto.workflows.service import RunInput, TooManyRuns, WorkflowNotFound, WorkflowRunner
 from xelto.workflows.store import Run, token_hash
@@ -74,6 +83,9 @@ _OWNER_ROUTES = [
     (re.compile(r"secrets"), "secrets"),
     (re.compile(r"secrets/([A-Z0-9_]{1,64})"), "secret"),
     (re.compile(r"outbound"), "outbound"),
+    (re.compile(r"mcp-servers"), "mcp_servers"),
+    (re.compile(r"mcp-servers/([a-z0-9_-]{1,40})"), "mcp_server"),
+    (re.compile(r"mcp-servers/([a-z0-9_-]{1,40})/tools"), "mcp_tools"),
 ]
 _HOOK_ROUTES = [
     (re.compile(rf"hooks/({_TOKEN})"), "start"),
@@ -252,6 +264,8 @@ class RunEndpoints:
 
         if action in ("secrets", "secret", "outbound"):
             return await self._settings(request, identity, action, params)
+        if action in ("mcp_servers", "mcp_server", "mcp_tools"):
+            return await self._mcp(request, identity, action, params)
         if action == "run":
             if method != "POST":
                 return _method_not_allowed()
@@ -305,7 +319,10 @@ class RunEndpoints:
             if method not in ("GET", "HEAD"):
                 return _method_not_allowed()
             policy = Policy.from_env()
-            view: dict = {"enabled": policy.enabled}
+            from xelto.workflows.agent import skill_state
+
+            view: dict = {"enabled": policy.enabled,
+                          "agent": await asyncio.to_thread(skill_state)}
             if identity.is_admin:
                 view["hosts"] = list(policy.public)
                 view["private_hosts"] = list(policy.private)
@@ -337,6 +354,60 @@ class RunEndpoints:
             await asyncio.to_thread(secrets.put, identity.sub, name, value)
         except TooManySecrets:
             return JSONResponse({"detail": "too many secrets"}, status_code=409)
+        return Response(status_code=204)
+
+    async def _mcp(self, request: Request, identity: Identity, action: str,
+                   params: tuple) -> Response:
+        method = request.method.upper()
+        store = self.runner.mcp_servers
+        if action == "mcp_servers":
+            if method not in ("GET", "HEAD"):
+                return _method_not_allowed()
+            servers = await asyncio.to_thread(store.all, identity.sub)
+            return JSONResponse({"servers": [s.public() for s in servers.values()]})
+        server_id = params[0]
+        if action == "mcp_tools":
+            if method not in ("GET", "HEAD"):
+                return _method_not_allowed()
+            server = await asyncio.to_thread(store.get, identity.sub, server_id)
+            if server is None:
+                return _not_found()
+            secrets = await asyncio.to_thread(self.runner.secrets.values, identity.sub)
+            from xelto.workflows import mcp_client
+
+            try:
+                async with mcp_client.connect(server, secrets) as conn:
+                    tools = await conn.list_tools()
+            except (McpError, OutboundRefused) as exc:
+                return JSONResponse({"detail": str(exc)}, status_code=502)
+            return JSONResponse({"tools": tools})
+        if method == "DELETE":
+            await asyncio.to_thread(store.delete, identity.sub, server_id)
+            return Response(status_code=204)
+        if method != "PUT":
+            return _method_not_allowed()
+        try:
+            body = json.loads(await _body(request, 64 * 1024))
+        except _TooLarge:
+            return JSONResponse({"detail": "request body too large"}, status_code=413)
+        except ValueError:
+            return JSONResponse({"detail": "invalid JSON"}, status_code=422)
+        if not isinstance(body, dict):
+            return JSONResponse({"detail": "expected an object"}, status_code=422)
+        name, url, headers = body.get("name"), body.get("url"), body.get("headers", [])
+        if not SERVER_ID.match(server_id) or not valid_server(name, url, headers):
+            return JSONResponse({"detail": "expected {name, url, headers: [{name, value}]}"},
+                                status_code=422)
+        try:
+            Policy.from_env().check(url)
+        except OutboundRefused as exc:
+            return JSONResponse({"detail": str(exc), "code": f"outbound_{exc.code}"},
+                                status_code=422)
+        try:
+            await asyncio.to_thread(store.put, identity.sub,
+                                    McpServer(server_id, name.strip(), url, headers))
+        except TooManyServers:
+            return JSONResponse({"detail": "too many MCP servers"}, status_code=409)
         return Response(status_code=204)
 
     # ── webhook

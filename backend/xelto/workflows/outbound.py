@@ -209,6 +209,13 @@ def valid_http_config(config: object) -> bool:
     headers = config.get("headers") or []
     if method not in METHODS or not isinstance(url, str) or not url.strip():
         return False
+    if not valid_headers(headers):
+        return False
+    return all(isinstance(config.get(k, ""), str) for k in ("body", "extract"))
+
+
+def valid_headers(headers: object) -> bool:
+    """A list of ``{name, value}`` a request may carry (also MCP server headers)."""
     if not isinstance(headers, list) or len(headers) > MAX_HEADERS:
         return False
     for header in headers:
@@ -218,7 +225,7 @@ def valid_http_config(config: object) -> bool:
                 or header["name"].lower() in _RESERVED_HEADERS
                 or "\r" in header["value"] or "\n" in header["value"]):
             return False
-    return all(isinstance(config.get(k, ""), str) for k in ("body", "extract"))
+    return True
 
 
 async def call_http_step(outbound: Outbound, config: dict, *, value: str, item_name: str,

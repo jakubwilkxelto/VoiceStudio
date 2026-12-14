@@ -42,6 +42,9 @@ def install(app, *, oidc_transport=None) -> None:
     _chain_migrations_after_init_db()
     _build_as_system()
     _scope_data()
+    from xelto.workflows.agent import register_skill
+
+    register_skill()  # the "workflow_agent" LLM skill (fork G2.3)
     logger.info("multi-user mode on: sign-in through %s", settings.issuer)
     if settings.files_mode == "lenient":
         logger.warning("multi-user mode: OMNIVOICE_MULTIUSER_FILES=lenient serves files no "

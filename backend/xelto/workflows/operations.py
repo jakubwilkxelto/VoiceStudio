@@ -147,15 +147,33 @@ class InProcessOperations:
 
 
 class ServerOperations(InProcessOperations):
-    """The editor's steps plus the server-only tool steps (fork G2.2).
+    """The editor's steps plus the server-only tool steps (fork G2.2, G2.3).
 
-    ``secrets`` are the owner's, decrypted once for this run and kept in memory.
+    ``secrets`` are the owner's, decrypted once for this run and kept in memory;
+    ``servers`` are the owner's MCP servers.
     """
 
-    def __init__(self, app: ASGIApp, base_url: str, outbound, secrets: dict[str, str]):
+    def __init__(self, app: ASGIApp, base_url: str, outbound, secrets: dict[str, str],
+                 servers: dict | None = None):
         super().__init__(app, base_url)
         self._outbound = outbound
         self._secrets = secrets
+        self._servers = servers or {}
+
+    async def mcp(self, text: str, step: dict, item: dict) -> str:
+        from xelto.workflows.mcp_client import call_mcp_step
+
+        return await call_mcp_step(step.get("mcp") or {}, self._servers, value=text,
+                                   item_name=str(item.get("name", "")), secrets=self._secrets)
+
+    async def agent(self, text: str, step: dict, item: dict) -> str:
+        from xelto.workflows.agent import run_agent
+
+        answer, turns = await run_agent(step, text, servers=self._servers,
+                                        secrets=self._secrets, outbound=self._outbound,
+                                        item_name=str(item.get("name", "")))
+        item["agent_steps"] = item.get("agent_steps", 0) + turns
+        return answer
 
     async def http(self, text: str, step: dict, item: dict) -> str:
         from xelto.workflows.outbound import call_http_step

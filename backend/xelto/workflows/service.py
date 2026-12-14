@@ -22,13 +22,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.job_queue import Job, JobQueue
-from xelto.identity import Identity
+from xelto.identity import Identity, use_identity
 from xelto.workflow_store import WorkflowStore
 from xelto.workflows.compile import WorkflowValidationError, compile_workflow, text_scripts
 from xelto.workflows.compile import MAX_SCRIPTS
 from xelto.workflows.executor import RunCancelled, StepFailed, execute
 from xelto.workflows.operations import ServerOperations
 from xelto.workflows.outbound import MAX_AUDIO, Outbound, OutboundRefused
+from xelto.workflows.mcp_store import McpServerStore
 from xelto.workflows.secrets import SecretStore
 from xelto.workflows.store import Run, RunStore
 
@@ -79,11 +80,13 @@ def signature(key: bytes, body: bytes) -> str:
 class WorkflowRunner:
     def __init__(self, dispatch_as: Callable[[Identity], object], base_url: str,
                  runs: RunStore, library: WorkflowStore, root: Callable[[], Path],
-                 secrets: SecretStore, deployment_secret: str):
+                 secrets: SecretStore, deployment_secret: str,
+                 mcp_servers: McpServerStore | None = None):
         self._dispatch_as = dispatch_as
         self._base_url = base_url
         self.runs = runs
         self.secrets = secrets
+        self.mcp_servers = mcp_servers
         self._deployment_secret = deployment_secret
         self._library = library
         self._root = root
@@ -195,7 +198,10 @@ class WorkflowRunner:
         items = [dict(item) for item in run.items]
         directory = self.output_dir(run.id)
         secrets = await asyncio.to_thread(self.secrets.values, owner.sub)
-        ops = ServerOperations(self._dispatch_as(owner), self._base_url, Outbound(), secrets)
+        servers = (await asyncio.to_thread(self.mcp_servers.all, owner.sub)
+                   if self.mcp_servers is not None else {})
+        ops = ServerOperations(self._dispatch_as(owner), self._base_url, Outbound(), secrets,
+                               servers)
 
         async def checkpoint(status: str = "running", error: str | None = None) -> None:
             await asyncio.to_thread(self.runs.update, run.id, status=status, items=items,
@@ -212,7 +218,10 @@ class WorkflowRunner:
             return name
 
         try:
-            await execute(plan, items, inputs, ops, job.cancel_event, checkpoint, save_audio)
+            # The owner's identity for what steps read directly (LLM settings for an agent).
+            with use_identity(owner):
+                await execute(plan, items, inputs, ops, job.cancel_event, checkpoint,
+                              save_audio)
             await checkpoint("done")
         except RunCancelled:
             for item in items:

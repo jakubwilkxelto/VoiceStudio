@@ -34,6 +34,8 @@ class Operations(Protocol):
     async def translate(self, text: str, step: dict) -> str: ...
     async def convert(self, audio: bytes, step: dict) -> bytes: ...
     async def http(self, text: str, step: dict, item: dict) -> str: ...
+    async def mcp(self, text: str, step: dict, item: dict) -> str: ...
+    async def agent(self, text: str, step: dict, item: dict) -> str: ...
 
 
 async def _unless_cancelled(work: Awaitable, cancelled: asyncio.Event):
@@ -58,6 +60,10 @@ async def _run_step(step: dict, value: Value, ops: Operations, item: dict) -> Va
     kind = step.get("kind")
     if kind == "http":
         return await ops.http(value, step, item)  # type: ignore[arg-type]
+    if kind == "mcp":
+        return await ops.mcp(value, step, item)  # type: ignore[arg-type]
+    if kind == "agent":
+        return await ops.agent(value, step, item)  # type: ignore[arg-type]
     if kind == "speak":
         return await ops.speak(value, step)  # type: ignore[arg-type]
     if kind == "normalize":
@@ -131,9 +137,11 @@ async def execute(
             raise
         except Exception as exc:  # noqa: BLE001 - reported on the item, then the run stops
             item["state"] = "failed"
+            from xelto.workflows.agent import AgentError
+            from xelto.workflows.mcp_client import McpError
             from xelto.workflows.outbound import OutboundRefused
 
-            known = (StepFailed, WorkflowValidationError, OutboundRefused)
+            known = (StepFailed, WorkflowValidationError, OutboundRefused, McpError, AgentError)
             item["error"] = str(exc) if isinstance(exc, known) else "workflowRun.step_failed"
             await checkpoint()
             raise StepFailed(item["error"]) from exc
