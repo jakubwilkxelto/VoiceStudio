@@ -50,7 +50,7 @@ beforeEach(() => {
     voice('a', 'Zoe', 100),
     voice('b', 'Adam', 300, 'English'),
     voice('c', 'Mia', 200),
-    { ...voice('d', 'Design only', 400), kind: 'design' } as Profile,
+    { ...voice('d', 'No clip', 400), ref_audio_path: null } as unknown as Profile, // XELTO: fork E3, designed voices are listed; a clone without a clip is not
   ];
 });
 afterEach(() => {

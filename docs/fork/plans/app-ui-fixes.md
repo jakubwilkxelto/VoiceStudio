@@ -1,13 +1,13 @@
 # Plan: poprawki UI i backendu (dubbing, głos, multiuser, Workflow)
 
-Status: **propozycja; wdrożone etapy 1–3 (A1–A4, B1–B3, C1, C2, D1–D3, E1, E2, E5, F1, F2, G1, G3, G4 (tylko blokada szkiców), H1)** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
+Status: **propozycja; wdrożone etapy 1–4 (A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G3, G4 (tylko blokada szkiców), H1)** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
 | Stan | Punkty |
 |---|---|
-| Wdrożone | A1–A4, B1–B3, C1, C2, D1–D3, E1, E2, E5, F1, F2, G1, G3, G4 (blokada szkiców), H1 |
-| Otwarte | B4, C3, C4, D4, E3, E4, G2, G4 (nowe kroki) |
+| Wdrożone | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G3, G4 (blokada szkiców), H1 |
+| Otwarte | G2, G4 (nowe kroki) |
 
 Gałąź robocza: `fix/app-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
 `CLAUDE.local.md`: nowa logika w nowych plikach, w plikach upstreamu tylko
@@ -117,6 +117,8 @@ ręcznie, różnią się od SRT”. Przycisk tylko jako opcja.
 
 ### B4 (P3). Nazwy kroków
 
+**Wdrożone:** gotowość skryptu narracji kończy krok „Tekst”, nie „Język i głos” (`xelto/guide-steps.ts`, hak w `dubGuideState`), a podpowiedź kroku „Tekst” wymienia „Połącz w zdania”. Nazwy kroków bez zmian.
+
 Przełącznik „Połącz w zdania” jest w kroku opisanym jako „Język i głos”.
 Przenieść etykietę albo dodać podpowiedź kroku w `dub-project-guide.tsx`.
 
@@ -150,11 +152,15 @@ Agencie podpowiedź, które umiejętności włączyć (link do ustawień).
 
 ### C3 (P3). Przełączniki LLM schowane w menu
 
+**Wdrożone:** `xelto/translation-options.tsx` w `dub-translation-panel.tsx`: te same przełączniki co w menu (te same pola sesji) i szacunek z `estimateLlmCalls`: wywołania pewne (1 na linię przy LLM, +1 glosariusz, +2 na linię z refleksją, +2 na linię przy cinematic/autofit z tłumaczem innym niż LLM) oraz górna granica z dopasowaniem (do 3 na linię) i skracaniem (do 2), razy liczba języków docelowych. Menu bez zmian.
+
 Auto glosariusz, Przebieg refleksji i Krótsze linie są w menu tłumacza.
 Pokazać je w panelu tłumaczenia obok jakości, z szacunkiem liczby wywołań
 (np. „~325 wywołań, z refleksją ~975”).
 
 ### C4 (P3). Opis jakości fast / cinematic / autofit
+
+**Wdrożone:** `xelto/quality-hints.tsx`: linia pod kafelkami opisuje wybrany tryb i dodatkowe wywołania (osobny wariant dla tłumacza LLM, który pomija przebieg poprawek), a pod przełącznikiem `auto_fit_overflow` informacja, że w Lip sync i Stretch video nic nie zmienia (poza projektami tylko z SRT, gdzie włącza stałe okna). W narracji panel czasu jest ukryty, więc podpowiedź tam nie trafia.
 
 Krótkie opisy w UI: co robi każdy tryb, ile dodatkowych wywołań LLM,
 że `auto_fit_overflow` działa tylko w strategiach concise/smart_fit
@@ -202,6 +208,8 @@ instalację silnika, bez wymogu loopback (`backend/xelto/`, hak w
 
 ### D4 (P3). Postęp pobierania stoi na 0%
 
+**Wdrożone:** przyczyna: panel instalacji silnika w ogóle nie czytał postępu, a backend trzymał tylko ostatnie zdarzenie tqdm (pod hf-xet stoi do końca pliku, bez sumy). `backend/xelto/weights_progress.py` co sekundę liczy bajty z dysku (gotowe pliki + `*.incomplete` w `.cache/huggingface/download`) względem listy plików rewizji, którą krok instalacji już pobiera, i zapisuje `xelto_weights` w jobie; `xelto/engine-install-progress.tsx` pokazuje pasek, bajty i pliki. Testy: `tests/xelto_fork/test_weights_progress.py`.
+
 Pobieranie modelu CosyVoice szło (~30 MB/s), a UI pokazywał 0%. Sprawdzić
 źródło postępu w katalogu modeli (`engine-install.tsx`).
 
@@ -237,6 +245,8 @@ był w modelu.
 
 ### E3 (P3). Gdzie wybrać głos
 
+**Wdrożone:** `xelto/clone-voice-sources.tsx` w Klonuj (Projektuj, silniki z gotowymi głosami z liczbą głosów i aktywnym silnikiem albo linkiem do Modeli, zapis z dubbingu, nagranie); lista głosów przyjmuje też głosy z Projektuj (`xeltoCloneUsable`). Nowe: `POST /dub/speaker-profile/{job_id}` (`backend/xelto/speaker_profile.py`, rejestrowane przez `xelto.install` w każdym trybie, w multiuser USER z kontrolą właściciela joba) zapisuje referencję mówcy przez `create_profile` upstreamu; przycisk w Obsadzie (`xelto/save-speaker-voice.tsx`). Testy: `tests/xelto_fork/test_speaker_profile.py`.
+
 **Objaw:** w Klonuj widać tylko zapisane głosy i „Upload audio / Record”.
 Lista gotowych głosów silnika (np. Wilga) pojawia się dopiero przy aktywnym
 silniku z presetami, a dla silników tylko-klonujących nie ma podpowiedzi,
@@ -270,6 +280,8 @@ do stworzenia głosu z cech. Rozszerza E3.
 z `voiceId` zapisanego profilu.
 
 ### E4 (P3). Normalizacja tekstu
+
+**Wdrożone:** normalizacja upstreamu już istniała (liczby słownie przez `num2words`, także `pl`), ale nie ruszała typografii i przy „Auto” nie rozwijała liczb (brak języka). `backend/xelto/text_typography.py` w `normalize_for_tts`: `’ ‘ “ ” „ … — –` i twarde spacje na proste odpowiedniki (myślnik między słowami to przecinek, między cyframi `-`, na początku linii znika), a przy „Auto” ostrożne rozpoznanie języka po słowach funkcyjnych i literach (bez nowej zależności; niejasny tekst zostaje z cyframi). `OMNIVOICE_TEXT_NORMALIZATION=0` wyłącza oba. Testy: `tests/xelto_fork/test_text_typography.py`.
 
 Typograficzne apostrofy `’`, myślniki `—` i liczby („24”) psują wymowę
 (CosyVoice bez frontendu czyta liczby dosłownie). Opcjonalna normalizacja

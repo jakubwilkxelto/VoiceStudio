@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { DubInfoTip, DubTip } from './dub-info-tip';
 import { DubInspectorSection } from './dub-inspector';
 import { DubMore } from './dub-more';
+import { XeltoAutoFitHint } from '@/xelto/quality-hints'; // XELTO: fork C4
 import { dubProjectKey, setDubFitOptions, setDubProduction, type DubSession } from './dub-session';
 
 type Icon = ComponentType<{ className?: string }>;
@@ -171,6 +172,7 @@ export function DubTimingPanel({ session, locked }: { session: DubSession; locke
               onCheckedChange={(checked) => setDubProduction({ autoFitOverflow: checked })}
             />
           </div>
+          <XeltoAutoFitHint session={session} /> {/* XELTO: fork C4 */}
           <DubInspectorSection
             title={t('dub.voice_match')}
             end={<DubInfoTip text={t('dub.voice_match_title')} />}

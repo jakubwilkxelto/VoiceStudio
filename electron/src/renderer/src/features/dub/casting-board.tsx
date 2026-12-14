@@ -25,6 +25,7 @@ import { DubInspectorSection } from './dub-inspector';
 import type { DubSegment } from './dub-session';
 import { DubSpeakerName } from './dub-speaker-name';
 import { dubSpeakerNames, speakerLabel } from './dub-speaker-names';
+import { XeltoSaveSpeakerVoice } from '@/xelto/save-speaker-voice'; // XELTO: fork E3
 
 const DEFAULT_VOICE = '__default__';
 
@@ -258,6 +259,7 @@ export function CastingBoard({
                     {summary}
                   </p>
                 </div>
+                {jobId && <XeltoSaveSpeakerVoice jobId={jobId} speaker={speaker} name={label} disabled={disabled} />} {/* XELTO: fork E3 */}
               </div>
               {/* A share of the talking only means something beside another speaker's. */}
               {speakers.length > 1 && (

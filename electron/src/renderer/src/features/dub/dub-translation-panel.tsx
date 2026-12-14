@@ -33,6 +33,7 @@ import { DubFieldRow } from './dub-section';
 import { DubInspectorSection } from './dub-inspector';
 import { DubInfoTip } from './dub-info-tip';
 import { DubMore } from './dub-more';
+import { XeltoTranslationOptions } from '@/xelto/translation-options'; // XELTO: fork C3
 import {
   dubProjectKey,
   setDubMultiTargets,
@@ -151,6 +152,7 @@ export function DubTranslationPanel({
       </div>
       {/* The language is the choice; how it is translated folds under Advanced. */}
       <div className="space-y-3">
+        <XeltoTranslationOptions session={session} provider={provider} locked={locked} /> {/* XELTO: fork C3 */}
         {(dialects.length > 0 || agent || script) && (
           <DubMore
             project={dubProjectKey(session)}

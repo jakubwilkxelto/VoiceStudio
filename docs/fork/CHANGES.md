@@ -5,6 +5,22 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Dubbing: pod kafelkami jakości tłumaczenia opis trybu (Fast / Autofit /
+  Cinematic) i liczba dodatkowych wywołań LLM; przełącznik „Automatycznie
+  dopasuj długie frazy” mówi, że w trybach Lip sync i Stretch video nic nie
+  zmienia.
+- Dubbing: Auto glosariusz, Przebieg refleksji i Krótsze linie także w panelu
+  tłumaczenia, z szacunkiem liczby wywołań LLM („Około 976 wywołań LLM, do …”).
+- Dubbing: przewodnik projektu liczy „Połącz w zdania” do kroku „Tekst”, gdzie
+  jest ten przełącznik, a podpowiedź kroku go wymienia.
+- Mowa: typograficzne apostrofy, cudzysłowy, myślniki i wielokropek są
+  zamieniane przed syntezą; przy języku „Auto” liczby są czytane słownie, gdy
+  tekst jest wyraźnie w jednym języku (np. „24” → „dwadzieścia cztery”).
+- Modele: instalacja silnika (np. CosyVoice) pokazuje pasek postępu pobierania
+  wag z bajtami i plikami zamiast stałego 0%.
+- Klonuj: sekcja „Skąd wziąć głos” (Projektuj, silniki z gotowymi głosami,
+  zapis głosu z dubbingu, nagranie) i głosy z Projektuj na liście; w Obsadzie
+  dubbingu przycisk zapisuje głos mówcy jako głos do Klonuj.
 - Tryb multiuser: wejście na stronę w trakcie startu serwera pokazuje „VoiceStudio
   uruchamia się” (strona sama się odświeża) zamiast surowego
   `{"detail": "session expired"}`; wygasła sesja czyści ciasteczko.

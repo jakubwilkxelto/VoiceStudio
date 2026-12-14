@@ -30,7 +30,20 @@
     "engine_no_clone": "{{engine}} non può clonare le voci, quindi il doppiaggio non manterrà le voci dei parlanti. Scegli un motore con clonazione.",
     "engine_models": "Modelli",
     "engine_ask_admin": "Chiedi a un amministratore di cambiarlo.",
-    "narration_times_edited": "I tempi sono stati modificati a mano e differiscono dall'SRT."
+    "narration_times_edited": "I tempi sono stati modificati a mano e differiscono dall'SRT.",
+    "quality_fast_hint": "Una traduzione per riga, senza adattarla al suo intervallo di tempo.",
+    "quality_autofit_hint": "Un LLM rifinisce ogni riga (+2 chiamate), poi riscrive le righe finché non rientrano esattamente nel loro intervallo (fino a 3 chiamate per riga).",
+    "quality_autofit_llm_hint": "Le righe che non rientrano nel loro intervallo vengono riscritte finché non rientrano esattamente (fino a 3 chiamate LLM per riga).",
+    "quality_cinematic_hint": "Un LLM rifinisce ogni riga perché suoni naturale (+2 chiamate), poi la adatta in modo flessibile al suo intervallo.",
+    "quality_cinematic_llm_hint": "Il traduttore LLM formula già in modo naturale, quindi vengono riscritte solo le righe molto lontane dal loro intervallo (fino a 3 chiamate per riga).",
+    "auto_fit_inert": "Nessun effetto con questa modalità di temporizzazione. Funziona con {{concise}} e {{smart}}.",
+    "llm_calls": "Circa {{base}} chiamate LLM.",
+    "llm_calls_range": "Circa {{base}} chiamate LLM, fino a {{max}} se le righe vanno adattate.",
+    "llm_calls_upto": "Fino a {{max}} chiamate LLM se le righe vanno adattate.",
+    "guide_text_hint": "Traduci o importa il testo nella lingua di destinazione e controllalo. Per la narrazione, attiva qui anche «{{merge}}».",
+    "save_speaker_voice": "Salva la voce: {{speaker}}",
+    "speaker_voice_saved": "Voce «{{name}}» salvata.",
+    "speaker_voice_failed": "Impossibile salvare la voce di questo parlante."
   },
   "plan": {
     "beyond_media": "termina dopo la fine della registrazione ({{end}})",
@@ -64,5 +77,24 @@
   },
   "workflow_run": {
     "invalid_draft": "Questo passaggio è una bozza e non può ancora essere eseguito. Rimuovilo per eseguire il workflow."
+  },
+  "engine": {
+    "weights_label": "Download dei pesi del modello",
+    "weights_bytes": "{{done}} scaricati",
+    "weights_of": "{{done}} di {{total}}",
+    "weights_files": "{{done}} file su {{total}}"
+  },
+  "clone": {
+    "sources_title": "Da dove prendere una voce",
+    "source_design": "Progetta una voce",
+    "source_design_hint": "partendo da tratti come genere, età e tono, poi salvala.",
+    "source_presets": "Voci pronte:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} è attivo: scegli una delle sue voci sotto la casella di testo.",
+    "source_presets_switch": "Passa a uno di questi motori per usarle.",
+    "source_models": "Modelli",
+    "source_dub": "Salva una voce da un doppiaggio",
+    "source_dub_hint": "con il pulsante segnalibro accanto a un parlante nel Cast.",
+    "source_upload_hint": "Oppure aggiungi una registrazione qui sotto: carica un file o registra qualche secondo di parlato."
   }
 }

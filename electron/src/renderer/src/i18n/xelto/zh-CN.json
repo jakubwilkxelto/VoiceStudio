@@ -30,7 +30,20 @@
     "engine_no_clone": "{{engine}} 无法克隆声音，配音将无法保留说话人的声音。请选择支持克隆的引擎。",
     "engine_models": "模型",
     "engine_ask_admin": "请联系管理员更改。",
-    "narration_times_edited": "时间已手动修改，与 SRT 不同。"
+    "narration_times_edited": "时间已手动修改，与 SRT 不同。",
+    "quality_fast_hint": "每行翻译一次，不按时间段调整。",
+    "quality_autofit_hint": "LLM 先润色每一行（+2 次调用），再改写各行直到严格放入时间段（每行最多 3 次调用）。",
+    "quality_autofit_llm_hint": "放不进时间段的行会被改写，直到严格放入（每行最多 3 次 LLM 调用）。",
+    "quality_cinematic_hint": "LLM 润色每一行，使表达自然（+2 次调用），再宽松地适配时间段。",
+    "quality_cinematic_llm_hint": "LLM 翻译本身已很自然，因此只改写与时间段相差较大的行（每行最多 3 次调用）。",
+    "auto_fit_inert": "在此时间模式下无效。适用于{{concise}}和{{smart}}。",
+    "llm_calls": "约 {{base}} 次 LLM 调用。",
+    "llm_calls_range": "约 {{base}} 次 LLM 调用，需要适配行时最多 {{max}} 次。",
+    "llm_calls_upto": "需要适配行时最多 {{max}} 次 LLM 调用。",
+    "guide_text_hint": "翻译或导入目标语言文本并检查。如需旁白，也请在此开启“{{merge}}”。",
+    "save_speaker_voice": "保存声音：{{speaker}}",
+    "speaker_voice_saved": "已保存声音“{{name}}”。",
+    "speaker_voice_failed": "无法保存此说话人的声音。"
   },
   "plan": {
     "beyond_media": "在录音结束后才结束（{{end}}）",
@@ -64,5 +77,24 @@
   },
   "workflow_run": {
     "invalid_draft": "此步骤为草稿，暂时无法运行。删除它即可运行工作流。"
+  },
+  "engine": {
+    "weights_label": "模型权重下载",
+    "weights_bytes": "已下载 {{done}}",
+    "weights_of": "{{done}} / {{total}}",
+    "weights_files": "{{done}} / {{total}} 个文件"
+  },
+  "clone": {
+    "sources_title": "从哪里获取声音",
+    "source_design": "设计声音",
+    "source_design_hint": "根据性别、年龄和音高等特征生成，然后保存。",
+    "source_presets": "现成的声音：",
+    "preset_engine": "{{engine}}（{{count}}）",
+    "source_presets_active": "{{engine}} 已启用：在文本框下方选择它的声音。",
+    "source_presets_switch": "切换到其中一个引擎即可使用。",
+    "source_models": "模型",
+    "source_dub": "从配音中保存声音",
+    "source_dub_hint": "点击演员表中说话人旁的书签按钮。",
+    "source_upload_hint": "或在下方添加录音：上传文件或录制几秒钟语音。"
   }
 }

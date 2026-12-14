@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/features/clone/confirm-dialog';
 import { SettingsActionError } from './settings-action-error';
 
 import { InstallControl, type WeightDownload } from './model-list/install-control';
+import { XeltoEngineInstallProgress, type XeltoWeightsProgress } from '@/xelto/engine-install-progress'; // XELTO: fork D4
 
 export function EngineInstall({
   id,
@@ -52,6 +53,7 @@ export function EngineInstall({
           steps: { name?: string; state: string }[];
           error?: string | null;
           remediation?: string | null;
+          xelto_weights?: XeltoWeightsProgress | null; // XELTO: fork D4
         };
       }>(`/engines/sidecar/${encodeURIComponent(id)}/install/status`),
     refetchInterval: (query) =>
@@ -143,6 +145,7 @@ export function EngineInstall({
           </Button>
         )}
       </div>
+      <XeltoEngineInstallProgress running={running} progress={status.data?.job?.xelto_weights} /> {/* XELTO: fork D4 */}
       <ConfirmDialog
         open={confirmingRemove}
         onOpenChange={setConfirmingRemove}

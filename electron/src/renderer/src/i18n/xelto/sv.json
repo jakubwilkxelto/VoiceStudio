@@ -30,7 +30,20 @@
     "engine_no_clone": "{{engine}} kan inte klona röster, så dubbningen behåller inte talarnas röster. Välj en motor med kloning.",
     "engine_models": "Modeller",
     "engine_ask_admin": "Be en administratör att ändra det.",
-    "narration_times_edited": "Tiderna har ändrats för hand och skiljer sig från SRT-filen."
+    "narration_times_edited": "Tiderna har ändrats för hand och skiljer sig från SRT-filen.",
+    "quality_fast_hint": "En översättning per rad, utan anpassning till tidsluckan.",
+    "quality_autofit_hint": "En LLM förfinar varje rad (+2 anrop) och skriver sedan om rader tills de passar exakt i sin tidslucka (upp till 3 anrop per rad).",
+    "quality_autofit_llm_hint": "Rader som inte ryms i sin tidslucka skrivs om tills de passar exakt (upp till 3 LLM-anrop per rad).",
+    "quality_cinematic_hint": "En LLM förfinar varje rad för naturliga formuleringar (+2 anrop) och anpassar den sedan löst till sin tidslucka.",
+    "quality_cinematic_llm_hint": "LLM-översättaren formulerar redan naturligt, så bara rader som ligger långt från sin tidslucka skrivs om (upp till 3 anrop per rad).",
+    "auto_fit_inert": "Ingen effekt i det här tidsläget. Fungerar med {{concise}} och {{smart}}.",
+    "llm_calls": "Cirka {{base}} LLM-anrop.",
+    "llm_calls_range": "Cirka {{base}} LLM-anrop, upp till {{max}} om rader behöver anpassas.",
+    "llm_calls_upto": "Upp till {{max}} LLM-anrop om rader behöver anpassas.",
+    "guide_text_hint": "Översätt eller importera texten på målspråket och granska den. För berättarröst slår du också på ”{{merge}}” här.",
+    "save_speaker_voice": "Spara rösten: {{speaker}}",
+    "speaker_voice_saved": "Rösten ”{{name}}” sparades.",
+    "speaker_voice_failed": "Det gick inte att spara talarens röst."
   },
   "plan": {
     "beyond_media": "slutar efter inspelningens slut ({{end}})",
@@ -64,5 +77,24 @@
   },
   "workflow_run": {
     "invalid_draft": "Det här steget är ett utkast och kan inte köras än. Ta bort det för att köra arbetsflödet."
+  },
+  "engine": {
+    "weights_label": "Nedladdning av modellvikter",
+    "weights_bytes": "{{done}} nedladdat",
+    "weights_of": "{{done}} av {{total}}",
+    "weights_files": "{{done}} av {{total}} filer"
+  },
+  "clone": {
+    "sources_title": "Var du hittar en röst",
+    "source_design": "Designa en röst",
+    "source_design_hint": "utifrån egenskaper som kön, ålder och tonhöjd och spara den.",
+    "source_presets": "Färdiga röster:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} är aktiv: välj en av dess röster under textrutan.",
+    "source_presets_switch": "Byt till någon av dessa motorer för att använda dem.",
+    "source_models": "Modeller",
+    "source_dub": "Spara en röst från en dubbning",
+    "source_dub_hint": "med bokmärkesknappen bredvid en talare i Rollistan.",
+    "source_upload_hint": "Eller lägg till en inspelning nedan: ladda upp en fil eller spela in några sekunders tal."
   }
 }

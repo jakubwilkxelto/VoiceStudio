@@ -30,7 +30,20 @@
     "engine_no_clone": "{{engine}} no puede clonar voces, así que el doblaje no conservará las voces de los hablantes. Elige un motor con clonación.",
     "engine_models": "Modelos",
     "engine_ask_admin": "Pide a un administrador que lo cambie.",
-    "narration_times_edited": "Los tiempos se cambiaron a mano y difieren del SRT."
+    "narration_times_edited": "Los tiempos se cambiaron a mano y difieren del SRT.",
+    "quality_fast_hint": "Una traducción por línea, sin ajustarla a su intervalo de tiempo.",
+    "quality_autofit_hint": "Un LLM refina cada línea (+2 llamadas) y después reescribe las líneas hasta que encajan estrictamente en su intervalo (hasta 3 llamadas por línea).",
+    "quality_autofit_llm_hint": "Las líneas que no caben en su intervalo se reescriben hasta que encajan estrictamente (hasta 3 llamadas al LLM por línea).",
+    "quality_cinematic_hint": "Un LLM refina cada línea para que suene natural (+2 llamadas) y después la ajusta de forma flexible a su intervalo.",
+    "quality_cinematic_llm_hint": "El traductor LLM ya redacta de forma natural, así que solo se reescriben las líneas muy alejadas de su intervalo (hasta 3 llamadas por línea).",
+    "auto_fit_inert": "No tiene efecto con este modo de tiempo. Funciona con {{concise}} y {{smart}}.",
+    "llm_calls": "Unas {{base}} llamadas al LLM.",
+    "llm_calls_range": "Unas {{base}} llamadas al LLM, hasta {{max}} si hay que ajustar líneas.",
+    "llm_calls_upto": "Hasta {{max}} llamadas al LLM si hay que ajustar líneas.",
+    "guide_text_hint": "Traduce o importa el texto en el idioma de destino y revísalo. Para la narración, activa aquí también «{{merge}}».",
+    "save_speaker_voice": "Guardar la voz: {{speaker}}",
+    "speaker_voice_saved": "Se guardó la voz «{{name}}».",
+    "speaker_voice_failed": "No se pudo guardar la voz de este hablante."
   },
   "plan": {
     "beyond_media": "termina después del final de la grabación ({{end}})",
@@ -64,5 +77,24 @@
   },
   "workflow_run": {
     "invalid_draft": "Este paso es un borrador y aún no se puede ejecutar. Quítalo para ejecutar el flujo."
+  },
+  "engine": {
+    "weights_label": "Descarga de los pesos del modelo",
+    "weights_bytes": "{{done}} descargados",
+    "weights_of": "{{done}} de {{total}}",
+    "weights_files": "{{done}} de {{total}} archivos"
+  },
+  "clone": {
+    "sources_title": "De dónde sacar una voz",
+    "source_design": "Diseña una voz",
+    "source_design_hint": "a partir de rasgos como género, edad y tono, y guárdala.",
+    "source_presets": "Voces listas:",
+    "preset_engine": "{{engine}} ({{count}})",
+    "source_presets_active": "{{engine}} está activo: elige una de sus voces bajo el cuadro de texto.",
+    "source_presets_switch": "Cambia a uno de estos motores para usarlas.",
+    "source_models": "Modelos",
+    "source_dub": "Guarda una voz de un doblaje",
+    "source_dub_hint": "con el botón de marcador junto a un hablante en el Reparto.",
+    "source_upload_hint": "O añade una grabación abajo: sube un archivo o graba unos segundos de voz."
   }
 }
