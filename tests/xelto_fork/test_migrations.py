@@ -9,8 +9,9 @@ from xelto import migrate
 
 XELTO_TABLES = {"xelto_users", "xelto_sessions", "xelto_row_owner", "xelto_file_owner", "xelto_meta",
                 "xelto_workflow_library", "xelto_workflow_run", "xelto_workflow_hook",
-                "xelto_workflow_secret", "xelto_workflow_mcp_server"}
-HEAD = "x0006"
+                "xelto_workflow_secret", "xelto_workflow_mcp_server",
+                "xelto_workflow_asset", "xelto_workflow_export"}
+HEAD = "x0008"
 
 
 def _tables(path) -> set[str]:
