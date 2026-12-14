@@ -58,6 +58,7 @@ class UserDataEndpoints:
             from pathlib import Path
 
             from xelto import store
+            from xelto.workflows.assets import AssetStore, ExportStore
             from xelto.workflows.endpoints import RunEndpoints
             from xelto.workflows.mcp_store import McpServerStore
             from xelto.workflows.secrets import SecretStore
@@ -69,6 +70,10 @@ class UserDataEndpoints:
                 lambda: Path(store.db_path()).parent / "workflow_runs",
                 SecretStore(store.db_path, gate.deployment_secret), gate.deployment_secret,
                 McpServerStore(store.db_path),
+                AssetStore(store.db_path, lambda: Path(store.db_path()).parent
+                           / "workflow_assets"),
+                ExportStore(store.db_path, lambda: Path(store.db_path()).parent
+                            / "workflow_exports"),
             ))
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send,
@@ -87,8 +92,9 @@ class UserDataEndpoints:
         if self.run_endpoints is not None and name.startswith("hooks/"):
             return await self.run_endpoints.hook(request, name)
         if self.run_endpoints is not None and (
-                name.startswith(("workflows/", "runs/", "secrets/", "mcp-servers/"))
-                or name in ("secrets", "outbound", "mcp-servers")):
+                name.startswith(("workflows/", "runs/", "secrets/", "mcp-servers/",
+                                 "workflow-assets/", "exports/"))
+                or name in ("secrets", "outbound", "mcp-servers", "workflow-assets", "runs")):
             return await self.run_endpoints.owner(request, result, name)
         if name != "workflows":
             return JSONResponse({"detail": "Not Found"}, status_code=404)
