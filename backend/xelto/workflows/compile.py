@@ -16,14 +16,26 @@ from dataclasses import dataclass, field
 from typing import Any
 
 CONDITION_BRANCHES = ("yes", "no")
+# Server-only media steps (fork G4) and the value types each accepts. ``book`` is
+# an audiobook file: only an export or the end takes it.
+MEDIA_KINDS = {
+    "dub": ("audio", "speech"),
+    "audiobook": ("text",),
+    "mix": ("audio", "speech"),
+    "export": ("text", "audio", "speech", "book"),
+}
 INPUT_KINDS = ("start", "audio")
 MAX_SCRIPTS = 50
 MAX_SCRIPT_CHARS = 20_000
+# A clip read from a document, or any clip of a workflow with an audiobook step
+# (fork G4.2): a whole book, not a line to speak. Server only.
+MAX_BOOK_CHARS = 2_000_000
 
 
 class WorkflowValidationError(ValueError):
     """``code`` is one of the editor's (graph, unsupported, scripts, voice, media, language,
-    condition) or a server-only step's own: ``http``, ``mcp``, ``agent``."""
+    condition) or a server-only step's own: ``http``, ``mcp``, ``agent``, ``dub``,
+    ``audiobook``, ``mix``, ``export``, or ``document`` (a run's document input)."""
 
     def __init__(self, code: str):
         super().__init__(code)
@@ -43,6 +55,9 @@ class ExecutionPlan:
     @property
     def takes_audio(self) -> bool:
         return self.steps[0].get("kind") == "audio"
+
+    def has(self, kind: str) -> bool:
+        return any(step.get("kind") == kind for step in self.steps)
 
 
 def _text(step: dict, key: str = "text") -> str:
@@ -139,9 +154,9 @@ def compile_workflow(document: Any) -> ExecutionPlan:
             pass
         elif kind == "speak" and value_type == "text":
             forward = "speech"
-        elif kind == "convert" and value_type != "text":
+        elif kind == "convert" and value_type in ("audio", "speech"):
             forward = "speech"
-        elif kind == "transcribe" and value_type != "text":
+        elif kind == "transcribe" and value_type in ("audio", "speech"):
             forward = "text"
         elif kind == "translate" and value_type == "text":
             if (not step.get("sourceLanguage") or not step.get("language")
@@ -164,6 +179,13 @@ def compile_workflow(document: Any) -> ExecutionPlan:
 
             if not valid_agent_config(step):
                 raise WorkflowValidationError("agent")
+        elif kind in MEDIA_KINDS and value_type in MEDIA_KINDS[kind]:
+            # Fork G4: dubbing, audiobook, mix and export run only on the server.
+            from xelto.workflows.media import forward_type, valid_media_step
+
+            if not valid_media_step(step):
+                raise WorkflowValidationError(kind)
+            forward = forward_type(kind, value_type)
         elif kind != "normalize" or value_type != "speech":
             raise WorkflowValidationError("unsupported")
         if kind in ("speak", "convert") and not _text(step, "voiceId").strip():
@@ -188,7 +210,10 @@ def split_scripts(text: str) -> list[dict]:
 
 
 def text_scripts(plan: ExecutionPlan, override: str | None) -> list[dict]:
-    """The clips a text workflow runs: the run's input, else the saved start step's."""
+    """The clips a text workflow runs: the run's input, else the saved start step's.
+
+    A workflow with an audiobook step takes a book per clip (``MAX_BOOK_CHARS``)."""
+    limit = MAX_BOOK_CHARS if plan.has("audiobook") else MAX_SCRIPT_CHARS
     start = plan.input
     if override is not None:
         scripts = split_scripts(override)
@@ -198,6 +223,6 @@ def text_scripts(plan: ExecutionPlan, override: str | None) -> list[dict]:
     else:
         scripts = split_scripts(_text(start))
     if (not scripts or len(scripts) > MAX_SCRIPTS
-            or any(not s["text"].strip() or len(s["text"]) > MAX_SCRIPT_CHARS for s in scripts)):
+            or any(not s["text"].strip() or len(s["text"]) > limit for s in scripts)):
         raise WorkflowValidationError("scripts")
     return scripts

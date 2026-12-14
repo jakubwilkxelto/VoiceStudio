@@ -29,7 +29,9 @@ from xelto.workflows.compile import MAX_SCRIPTS
 from xelto.workflows.executor import RunCancelled, StepFailed, execute
 from xelto.workflows.operations import ServerOperations
 from xelto.workflows.outbound import MAX_AUDIO, Outbound, OutboundRefused
+from xelto.workflows.assets import AssetStore, ExportStore
 from xelto.workflows.mcp_store import McpServerStore
+from xelto.workflows.media import DOCUMENT_SUFFIXES, MediaContext, audio_extension
 from xelto.workflows.secrets import SecretStore
 from xelto.workflows.store import Run, RunStore
 
@@ -54,6 +56,15 @@ class RunInput:
     audio: tuple[tuple[str, bytes], ...] = ()
     audio_urls: tuple[str, ...] = ()
     callback_url: str | None = None
+    # Files whose text becomes the clips (fork G4.2): txt, md, epub, pdf.
+    documents: tuple[tuple[str, bytes], ...] = ()
+
+
+@dataclass(frozen=True)
+class DocumentInput:
+    """A clip read from a document when the run starts (``/audiobook/import``)."""
+    name: str
+    data: bytes
 
 
 def _stem(name: str) -> str:
@@ -81,12 +92,15 @@ class WorkflowRunner:
     def __init__(self, dispatch_as: Callable[[Identity], object], base_url: str,
                  runs: RunStore, library: WorkflowStore, root: Callable[[], Path],
                  secrets: SecretStore, deployment_secret: str,
-                 mcp_servers: McpServerStore | None = None):
+                 mcp_servers: McpServerStore | None = None,
+                 assets: AssetStore | None = None, exports: ExportStore | None = None):
         self._dispatch_as = dispatch_as
         self._base_url = base_url
         self.runs = runs
         self.secrets = secrets
         self.mcp_servers = mcp_servers
+        self.assets = assets
+        self.exports = exports
         self._deployment_secret = deployment_secret
         self._library = library
         self._root = root
@@ -130,10 +144,12 @@ class WorkflowRunner:
         self._document(sub, doc_id)
 
     def prepare(self, owner: Identity, doc_id: str, given: RunInput,
-                hook: str | None) -> tuple[Run, object, list]:
+                hook: str | None, trigger: str | None = None) -> tuple[Run, object, list]:
         """Validate and record a run (worker thread); refuses before anything is queued."""
         self.sweep()
-        plan = compile_workflow(self._document(owner.sub, doc_id))
+        document = self._document(owner.sub, doc_id)
+        plan = compile_workflow(document)
+        self._check_assets(owner.sub, plan)
         # Every destination is checked before the run exists (OutboundRefused).
         policy = Outbound().policy
         if given.callback_url is not None:
@@ -141,6 +157,8 @@ class WorkflowRunner:
         for url in given.audio_urls:
             policy.check(url)
         if plan.takes_audio:
+            if given.documents:
+                raise WorkflowValidationError("document")
             count = len(given.audio) + len(given.audio_urls)
             if not count or count > MAX_SCRIPTS:
                 raise WorkflowValidationError("media")
@@ -148,6 +166,15 @@ class WorkflowRunner:
             inputs: list = [data for _, data in given.audio]
             items += [{"name": _url_stem(url), "state": "ready"} for url in given.audio_urls]
             inputs += [self._fetcher(url) for url in given.audio_urls]
+        elif given.documents:
+            if given.audio or given.audio_urls or given.text is not None:
+                raise WorkflowValidationError("document")
+            if len(given.documents) > MAX_SCRIPTS or not all(
+                    name.lower().endswith(DOCUMENT_SUFFIXES) and data
+                    for name, data in given.documents):
+                raise WorkflowValidationError("document")
+            items = [{"name": _stem(name), "state": "ready"} for name, _ in given.documents]
+            inputs = [DocumentInput(name, data) for name, data in given.documents]
         else:
             if given.audio or given.audio_urls:
                 raise WorkflowValidationError("scripts")
@@ -156,10 +183,21 @@ class WorkflowRunner:
             inputs = [s["text"] for s in scripts]
         if self.runs.live_count(owner.sub) >= MAX_LIVE_RUNS:
             raise TooManyRuns
-        run = self.runs.create(owner.sub, doc_id, items, hook, given.callback_url)
+        name = str(document.get("name") or "")[:200]
+        run = self.runs.create(owner.sub, doc_id, items, hook, given.callback_url,
+                               trigger=trigger, workflow_name=name)
         for old in self.runs.prune(owner.sub, doc_id, KEEP_RUNS):
             shutil.rmtree(self.output_dir(old), ignore_errors=True)
-        return run, plan, inputs
+        return run, (plan, name), inputs
+
+    def _check_assets(self, sub: str, plan) -> None:
+        """A Mix step's bed must exist when the run is queued, not fail it later."""
+        for step in plan.steps:
+            if step.get("kind") != "mix":
+                continue
+            asset = (step.get("mix") or {}).get("assetId", "")
+            if self.assets is None or self.assets.path(sub, asset) is None:
+                raise WorkflowValidationError("mix")
 
     @staticmethod
     def _fetcher(url: str):
@@ -168,9 +206,17 @@ class WorkflowRunner:
 
         return fetch
 
+    @staticmethod
+    def _document_reader(ops: ServerOperations, document: DocumentInput):
+        async def read() -> str:
+            return await ops.import_document(document.name, document.data)
+
+        return read
+
     async def submit(self, owner: Identity, doc_id: str, given: RunInput,
-                     hook: str | None = None) -> Run:
-        run, plan, inputs = await asyncio.to_thread(self.prepare, owner, doc_id, given, hook)
+                     hook: str | None = None, trigger: str | None = None) -> Run:
+        run, plan, inputs = await asyncio.to_thread(self.prepare, owner, doc_id, given, hook,
+                                                    trigger)
         await self._queue.start()
 
         async def work(job: Job) -> None:
@@ -178,6 +224,13 @@ class WorkflowRunner:
 
         await self._queue.submit(f"workflow:{doc_id}", work, job_id=run.id)
         return run
+
+    def delete(self, sub: str, run_id: str) -> bool:
+        """Forget a finished run and its files (worker thread); a live run stays."""
+        if not self.runs.delete(sub, run_id):
+            return False
+        shutil.rmtree(self.output_dir(run_id), ignore_errors=True)
+        return True
 
     async def cancel(self, run: Run) -> bool:
         if run.status not in ("queued", "running"):
@@ -194,21 +247,26 @@ class WorkflowRunner:
             self._schedule_callback(run.id)
         return True
 
-    async def _run(self, job: Job, owner: Identity, run: Run, plan, inputs: list) -> None:
+    async def _run(self, job: Job, owner: Identity, run: Run, prepared, inputs: list) -> None:
+        plan, workflow_name = prepared
         items = [dict(item) for item in run.items]
         directory = self.output_dir(run.id)
         secrets = await asyncio.to_thread(self.secrets.values, owner.sub)
         servers = (await asyncio.to_thread(self.mcp_servers.all, owner.sub)
                    if self.mcp_servers is not None else {})
+        media = MediaContext(owner=owner.sub, workflow=workflow_name, assets=self.assets,
+                             exports=self.exports)
         ops = ServerOperations(self._dispatch_as(owner), self._base_url, Outbound(), secrets,
-                               servers)
+                               servers, media)
+        inputs = [self._document_reader(ops, value) if isinstance(value, DocumentInput)
+                  else value for value in inputs]
 
         async def checkpoint(status: str = "running", error: str | None = None) -> None:
             await asyncio.to_thread(self.runs.update, run.id, status=status, items=items,
                                     error=error)
 
         async def save_audio(index: int, data: bytes) -> str:
-            name = f"{index + 1:02d}.wav"
+            name = f"{index + 1:02d}.{audio_extension(data)}"
 
             def write() -> None:
                 directory.mkdir(parents=True, exist_ok=True)
