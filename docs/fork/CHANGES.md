@@ -1,7 +1,8 @@
 # Zmiany w forku XELTO
 
 Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
-`debpalash/VoiceStudio`. Najnowsze na górze.
+`debpalash/VoiceStudio`. Najnowsze na górze. Co zostało do zrobienia:
+[`ROADMAP.md`](ROADMAP.md).
 
 ## Niewydane
 
