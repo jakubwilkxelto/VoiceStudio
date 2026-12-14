@@ -5,6 +5,11 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Workflow (multiuser): krok „Narzędzie HTTP” wywołuje inny serwer (np. API
+  albo n8n) i przekazuje jego odpowiedź dalej; klucze trzyma się jako
+  zaszyfrowane sekrety. Webhook przyjmuje `callback_url` (podpisany wynik po
+  zakończeniu) i `audio_url`. Połączenia są wyłączone, dopóki admin nie wpisze
+  dozwolonych hostów (`OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS`).
 - Workflow (multiuser): „Serwer i webhook” uruchamia zapisany workflow na
   serwerze, także po zamknięciu strony, i pokazuje ostatnie runy z wynikami.
   Webhook to tajny adres, który uruchamia workflow z innej aplikacji

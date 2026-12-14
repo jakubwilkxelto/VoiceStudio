@@ -1,13 +1,13 @@
 # Plan: poprawki UI i backendu (dubbing, głos, multiuser, Workflow)
 
-Status: **propozycja; wdrożone etapy 1–4 (A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G3, G4 (tylko blokada szkiców), H1) i MVP G2** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
+Status: **propozycja; wdrożone etapy 1–4 (A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G3, G4 (tylko blokada szkiców), H1), MVP G2 i G2.2** (oznaczone „Wdrożone” przy punkcie). Zebrane podczas testu dubbingu PL→EN
 33-minutowego nagrania konferencyjnego (323 segmenty) w stacku Docker multiuser
 (grudzień 2026).
 
 | Stan | Punkty |
 |---|---|
-| Wdrożone | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G2 (MVP: serwer, `/run`, webhook), G3, G4 (blokada szkiców), H1 |
-| Otwarte | G2.2 (kroki HTTP/MCP/Agent, `callback_url`, URL audio), G4 (nowe kroki) |
+| Wdrożone | A1–A4, B1–B4, C1–C4, D1–D4, E1–E5, F1, F2, G1, G2 (MVP: serwer, `/run`, webhook; G2.2: krok HTTP, `callback_url`, audio z URL), G3, G4 (blokada szkiców), H1 |
+| Otwarte | G2.3 (kroki MCP i Agent), G4 (nowe kroki) |
 
 Gałąź robocza: `fix/app-ui` od `dev`, merge do `dev` (`--no-ff`). Zgodnie z
 `CLAUDE.local.md`: nowa logika w nowych plikach, w plikach upstreamu tylko
@@ -380,7 +380,7 @@ DevTools, przeciąganie przy 15 krokach bez klatek > 50 ms.
 
 ### G2 (P2). Brak wyzwalania webhookiem i wywołań zewnętrznych narzędzi
 
-**Wdrożone (MVP, punkty 1–2):** `backend/xelto/workflows/` (port walidacji i wykonania, własna kolejka, kroki przez `dispatch_as` bramy na trasach edytora), migracja `x0004`, endpointy `/api/xelto/workflows/{id}/run|runs|hook`, `/api/xelto/runs/{run}`, webhook `/api/xelto/hooks/{token}` (wynik przez odpytywanie), panel „Serwer i webhook” (`xelto/workflow-server-run.tsx`). Szczegóły i limity w `docs/fork/multiuser.md`. Testy: `tests/xelto_fork/test_workflow_runs.py`, `test_workflow_compile.py` (wspólne fikstury z vitest). Otwarte jako G2.2: punkty 3–5 (HTTP, MCP, Agent) oraz `callback_url` i URL audio na wejściu. Wszystkie te wywołania są wychodzące, więc razem z ochroną SSRF.
+**Wdrożone (MVP, punkty 1–2):** `backend/xelto/workflows/` (port walidacji i wykonania, własna kolejka, kroki przez `dispatch_as` bramy na trasach edytora), migracja `x0004`, endpointy `/api/xelto/workflows/{id}/run|runs|hook`, `/api/xelto/runs/{run}`, webhook `/api/xelto/hooks/{token}` (wynik przez odpytywanie), panel „Serwer i webhook” (`xelto/workflow-server-run.tsx`). Szczegóły i limity w `docs/fork/multiuser.md`. Testy: `tests/xelto_fork/test_workflow_runs.py`, `test_workflow_compile.py` (wspólne fikstury z vitest). **Wdrożone (G2.2, punkt 3 + callback i audio z URL):** bramka wywołań wychodzących `backend/xelto/workflows/outbound.py` (lista hostów admina w `OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS` / `…_PRIVATE_HOSTS`, domyślnie nic; przypięcie adresów przez `PublicDownloadTransport`, bez przekierowań, limity), krok „Narzędzie HTTP” (`xelto/workflow-http-step.tsx`, haki w modelu, palecie, kafelku i inspektorze), zaszyfrowane sekrety użytkownika (`secrets.py`, migracja `x0005`), `callback_url` z podpisem HMAC, `audio_url`. Testy: `tests/xelto_fork/test_workflow_outbound.py`. Otwarte jako G2.3: punkty 4–5 (MCP, Agent) na tej samej bramce.
 
 **Oczekiwanie:** workflow jak agent w ElevenLabs: uruchamiany z zewnątrz
 (webhook, API), w trakcie wywołujący zewnętrzne narzędzia (HTTP, MCP)
@@ -514,8 +514,9 @@ odświeżenie → nadal rozwinięty; zwinięcie → odświeżenie → zwinięty.
 2. A3, A4, B2, C1, C2, E5, F2, H1 (najwięcej dezorientacji w UI).
 3. D2, D3, B3, E1, E2, F1, G3, G4.
 4. C3, C4, B4, D4, E3, E4.
-5. G2 MVP (serwerowe workflowy, `/run`, webhook): wdrożone. Dalej G2.2
-   (narzędzia HTTP/MCP/Agent, `callback_url`), potem G4 (nowe kroki).
+5. G2 MVP (serwerowe workflowy, `/run`, webhook) i G2.2 (krok HTTP,
+   `callback_url`, audio z URL): wdrożone. Dalej G2.3 (MCP, Agent), potem G4
+   (nowe kroki).
 
 ## Weryfikacja
 

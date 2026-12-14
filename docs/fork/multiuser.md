@@ -100,6 +100,8 @@ Uwagi:
 | `OMNIVOICE_MULTIUSER_DB` | opcjonalnie: ścieżka bazy forka (domyślnie `xelto.db` obok `omnivoice.db`) |
 | `OMNIVOICE_MULTIUSER_AUDIT=1` | loguje stos każdego połączenia z bazą otwartego bez tożsamości |
 | `OMNIVOICE_MULTIUSER_FILES` | `strict` (domyślnie): plik bez ustalonego właściciela daje 404; `lenient`: serwowany każdemu zalogowanemu i logowany (tylko do diagnozy, ostrzeżenie przy starcie) |
+| `OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS` | hosty publiczne, z którymi workflowy mogą się łączyć (krok HTTP, callback, audio z URL), po przecinku; `*.example.com` = subdomeny. Puste (domyślnie): żadne wywołanie nie wychodzi |
+| `OMNIVOICE_WORKFLOW_OUTBOUND_PRIVATE_HOSTS` | usługi w sieci wewnętrznej (np. `n8n`), każda jako jawny wyjątek od blokady adresów prywatnych |
 
 Serwer **nie wystartuje**, gdy brakuje którejś z wymaganych zmiennych, gdy
 ustawiono `OMNIVOICE_TRUSTED_NETWORKS` lub `OMNIVOICE_TRUST_HOST_LOOPBACK`,
@@ -226,8 +228,47 @@ uruchomionym wcześniej:
     (`DELETE …/hook`) albo usunąć workflow.
   - Wyniki: pliki w `workflow_runs/<run>/` obok `xelto.db`; trzymane jest 50
     ostatnich runów na workflow, starsze są usuwane razem z plikami.
-  - Brak wywołań wychodzących: `callback_url`, URL audio oraz kroki HTTP, MCP
-    i Agent to kolejny etap (G2.2, z ochroną SSRF).
+  - Kroki MCP i Agent to kolejny etap (G2.3).
+- **Wywołania wychodzące workflowów** (fork G2.2, `workflows/outbound.py`,
+  `secrets.py`, migracja `x0005`): krok „Narzędzie HTTP”, `callback_url`
+  i audio z URL idą przez jedną bramkę.
+  - Domyślnie nic nie wychodzi: host musi być na
+    `OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS` (publiczne) albo
+    `OMNIVOICE_WORKFLOW_OUTBOUND_PRIVATE_HOSTS` (wyjątki w sieci wewnętrznej).
+    Tylko http(s), bez danych logowania w URL-u, bez przekierowań (3xx to
+    błąd), 30 s, odpowiedź do 1 MiB (audio do 50 MiB).
+  - Hosty publiczne idą przez `PublicDownloadTransport` upstreamu: każde
+    żądanie jest przypięte do sprawdzonego publicznego adresu z zachowaniem
+    TLS, więc nazwa z listy, która rozwiązuje się (albo zostanie przepięta)
+    na adres prywatny, jest odrzucana. Hosty z listy prywatnej łączą się
+    zwykłym klientem: admin ręczy za tę nazwę, także za jej DNS. Uwaga:
+    `OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS=1` (upstream) wyłącza blokadę adresów
+    prywatnych także tutaj.
+  - Krok HTTP (`step.http`: metoda, URL, nagłówki, body, `extract`) dostaje
+    tekst i oddaje tekst: odpowiedź albo wartość spod ścieżki JSON
+    (`data.items[0].text`). Zmienne: `{{input}}` (w URL-u kodowane
+    procentowo), `{{input_json}}` (literał JSON), `{{item.name}}`,
+    `{{secret.NAME}}`. Edytor w przeglądarce kroku nie wykonuje
+    (`unsupported`); jest tylko w palecie trybu multiuser.
+  - Sekrety: `GET /api/xelto/secrets` (tylko nazwy), `PUT`/`DELETE
+    /api/xelto/secrets/{NAME}`; wartości zaszyfrowane Fernetem z kluczem
+    z `OMNIVOICE_MULTIUSER_SECRET` (zmiana tego sekretu unieważnia zapisane
+    wartości), odszyfrowywane tylko na czas runu. Maks. 50 na użytkownika,
+    4 KiB każda.
+  - Błędy mają tylko kod (`workflowRun.outbound_*`); URL może nieść sekret,
+    więc nie trafia do runu ani do logu.
+  - `callback_url` (pole JSON albo formularza przy `/run` i webhooku):
+    sprawdzany przy przyjęciu (422), po zakończeniu runu dostaje `POST`
+    z widokiem runu; audio wyniku jest pod `{status_url}/items/{n}/audio`.
+    Przy webhooku nagłówek `X-Xelto-Signature: sha256=<HMAC-SHA256 treści>`
+    z kluczem `signing_secret` zwracanym raz przy tworzeniu adresu (klucz
+    wyliczany z sekretu wdrożenia i tokenu, nigdzie nie zapisany). Do 3
+    ponowień (1, 5, 25 s); wynik w polu `callback` runu (`sent`/`failed`).
+  - Audio z URL: `audio_url` albo `audio_urls` (maks. 50) dla workflowu
+    z krokiem Audio; host sprawdzany przy przyjęciu, plik pobierany na
+    początku danego elementu.
+  - `GET /api/xelto/outbound` mówi, czy połączenia są włączone (admin widzi
+    też listy hostów).
 - **Bearer JWT** (`authn.py`): dla skryptów i API zgodnego z OpenAI. Token
   z Keycloaka (np. konto serwisowe `voicestudio-cli`, grant `client_credentials`),
   `aud` = `voicestudio`, role z `resource_access.voicestudio.roles`.
@@ -522,8 +563,12 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
   otwarty workflow i `flush()` panelowi uruchomień.
 - `workflow-server-run.tsx`: przycisk „Serwer i webhook” w pasku tytułu
   workflowu otwiera dialog: uruchomienie zapisanego workflowu na serwerze
-  (najpierw zapis), lista runów z wynikami i anulowaniem, webhook (adres
-  i przykład `curl` pokazane raz, nowy adres, wyłączenie).
+  (najpierw zapis), lista runów z wynikami i anulowaniem, webhook (adres,
+  klucz podpisu i przykład `curl` pokazane raz, nowy adres, wyłączenie),
+  sekrety do kroków HTTP.
+- `workflow-http-step.tsx`: krok „Narzędzie HTTP” (pola w inspektorze,
+  walidacja jak na serwerze, podsumowanie na kafelku, kafel w palecie tylko
+  w multiuser, ostrzeżenie, gdy admin nie włączył połączeń).
 - `debounced-storage.ts`: zapis biblioteki workflowów do `localStorage`
   z opóźnieniem 300 ms zamiast przy każdej zmianie (upstream zapisywał
   w każdej klatce przeciągania kroku, co powodowało lagi).
