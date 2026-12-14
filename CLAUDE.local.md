@@ -155,3 +155,4 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 | `electron/src/renderer/src/features/dub/casting-board.tsx` | import + `<XeltoSaveSpeakerVoice>` przy mówcy (gdy jest `jobId`) | zapis głosu mówcy z dubbingu (`xelto/save-speaker-voice.tsx`, fork E3) |
 | `electron/src/renderer/src/features/clone/voice-setup.tsx` | 2 importy + `xeltoCloneUsable` w filtrze listy + `<XeltoCloneVoiceSources />` pod „Dodaj głos” | skąd wziąć głos, głosy z Projektuj na liście (`xelto/clone-voice-sources.tsx`, fork E3) |
 | `electron/src/renderer/src/features/clone/voice-setup.test.tsx` | fikstura „No clip” (klon bez nagrania) zamiast profilu design | fork E3: głosy z Projektuj są na liście |
+| `electron/src/renderer/src/features/workflows/workflow-title-bar.tsx` | import + `<XeltoServerRunButton />` między „Uruchom” a „Duplikuj” | uruchomienie na serwerze i webhook, tylko multiuser (`xelto/workflow-server-run.tsx`, fork G2) |
