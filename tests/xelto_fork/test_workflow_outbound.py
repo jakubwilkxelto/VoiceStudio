@@ -187,9 +187,11 @@ def test_secrets_are_write_only_and_per_user(app, idp, alice, db_path):
 
 def test_outbound_state(app, idp, alice, monkeypatch):
     monkeypatch.delenv(outbound.PUBLIC_ENV, raising=False)
-    assert alice.get("/api/xelto/outbound").json() == {"enabled": False}
+    state = alice.get("/api/xelto/outbound").json()
+    assert state["enabled"] is False and "hosts" not in state
+    assert set(state["agent"]) == {"ready", "reason"}
     monkeypatch.setenv(outbound.PUBLIC_ENV, "api.test")
-    assert alice.get("/api/xelto/outbound").json() == {"enabled": True}
+    assert alice.get("/api/xelto/outbound").json()["enabled"] is True
     with new_client(app) as admin:
         sign_in(admin, idp, idp.admin)
         assert admin.get("/api/xelto/outbound").json()["hosts"] == ["api.test"]

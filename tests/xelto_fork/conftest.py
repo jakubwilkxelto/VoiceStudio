@@ -154,7 +154,7 @@ def keep_init_db(monkeypatch):
     # and the event bus; undo all of it after each test so upstream tests in
     # the same session see plain upstream behaviour.
     from api.routers import batch, project_bundles
-    from services import dub_pipeline
+    from services import dub_pipeline, llm_skills
 
     from xelto import db_scope, events, hooks, propagation, resources
 
@@ -165,6 +165,8 @@ def keep_init_db(monkeypatch):
     monkeypatch.setattr(batch, "_jobs", batch._jobs)
     monkeypatch.setattr(batch, "_run_batch_pipeline", batch._run_batch_pipeline)
     monkeypatch.setattr(project_bundles, "_directory", project_bundles._directory)
+    monkeypatch.setattr(llm_skills, "_SKILLS", llm_skills._SKILLS)
+    monkeypatch.setattr(llm_skills, "_BY_ID", llm_skills._BY_ID)
     yield
     propagation.uninstall()
     events.uninstall()
