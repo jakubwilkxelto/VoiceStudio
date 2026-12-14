@@ -27,6 +27,7 @@ import { isImeComposing } from '@/lib/ime';
 import { patchCloneSettings } from '@/lib/store/clone-settings';
 import { preferredTranscript } from '@shared/utils/transcriptionFormat';
 import { RenderDisclosure } from './render-details';
+import { XeltoExportLabel } from '@/xelto/workflow-media-steps'; // XELTO: fork G4
 import type { Dispatch } from 'react';
 import type { SetStateAction } from 'react';
 import type { RefObject } from 'react';
@@ -228,8 +229,10 @@ export function ProjectLibraryRows({
                 )}
                 {row.export && (
                   <Button size="sm" variant="outline" onClick={() => void reveal(row.export!)}>
-                    <FolderOpenIcon />
-                    {t('clone.reveal')}
+                    <XeltoExportLabel record={row.export}>{/* XELTO: "Download" for a workflow export, fork G4 */}
+                      <FolderOpenIcon />
+                      {t('clone.reveal')}
+                    </XeltoExportLabel>
                   </Button>
                 )}
                 {row.render && (
