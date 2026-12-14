@@ -89,7 +89,18 @@
     "outbound_http_status": "Máy chủ trả lời bằng lỗi.",
     "outbound_unreachable": "Không kết nối được tới máy chủ.",
     "outbound_extract": "Phản hồi không có giá trị tại đường dẫn đã cho.",
-    "outbound_secret_missing": "Một khóa bí mật mà bước này dùng chưa được đặt. Hãy thêm trong mục Bí mật."
+    "outbound_secret_missing": "Một khóa bí mật mà bước này dùng chưa được đặt. Hãy thêm trong mục Bí mật.",
+    "invalid_agent": "Tác tử cần một chỉ dẫn, và các công cụ HTTP của nó cần tên riêng biệt và yêu cầu hợp lệ.",
+    "invalid_mcp": "Chọn một máy chủ MCP và một công cụ của nó.",
+    "mcp_unreachable": "Không kết nối được tới máy chủ MCP.",
+    "mcp_timeout": "Máy chủ MCP không trả lời kịp.",
+    "mcp_tool_error": "Công cụ MCP báo lỗi.",
+    "mcp_arguments": "Tham số của công cụ không phải đối tượng JSON hợp lệ.",
+    "mcp_server_missing": "Máy chủ MCP này không còn tồn tại. Chọn máy chủ khác trong Máy chủ và webhook.",
+    "agent_llm_unavailable": "LLM của tác tử chưa sẵn sàng. Bật kỹ năng \"Tác tử quy trình\" trong Cài đặt → LLM.",
+    "agent_too_many_steps": "Tác tử chưa xong trong giới hạn bước.",
+    "agent_timeout": "Tác tử chưa xong kịp thời gian.",
+    "agent_llm_failed": "Yêu cầu LLM thất bại."
   },
   "engine": {
     "weights_label": "Tải trọng số mô hình",
@@ -149,10 +160,21 @@
     "no_secrets": "Chưa có bí mật nào.",
     "secret_saved": "Đã lưu bí mật.",
     "signing_secret": "Khóa ký: dùng để kiểm tra tiêu đề X-Xelto-Signature (HMAC-SHA256 của nội dung) trong callback. Chỉ hiển thị một lần.",
-    "callback_hint": "Thêm callback_url vào yêu cầu để kết quả được gửi tới đó khi chạy xong."
+    "callback_hint": "Thêm callback_url vào yêu cầu để kết quả được gửi tới đó khi chạy xong.",
+    "mcp_heading": "Máy chủ MCP",
+    "mcp_description": "Các máy chủ mà bước MCP và tác tử có thể gọi công cụ. Giá trị tiêu đề có thể dùng bí mật của bạn. Quản trị viên phải cho phép máy chủ đó.",
+    "mcp_id": "ID",
+    "mcp_name": "Tên",
+    "mcp_url": "Địa chỉ",
+    "mcp_save": "Lưu máy chủ",
+    "mcp_check": "Kiểm tra",
+    "mcp_remove": "Xóa",
+    "mcp_tools_count": "{{count}} công cụ khả dụng",
+    "no_mcp": "Chưa có máy chủ MCP."
   },
   "workflow_steps": {
-    "step_http": "Công cụ HTTP"
+    "step_http": "Công cụ HTTP",
+    "step_mcp": "Công cụ MCP"
   },
   "workflow_http": {
     "server_only": "Chỉ chạy trên máy chủ",
@@ -169,5 +191,27 @@
     "extract": "Giá trị từ phản hồi",
     "extract_hint": "Đường dẫn tùy chọn trong phản hồi JSON, ví dụ data.items[0].text. Để trống: toàn bộ phản hồi.",
     "variables": "Bạn có thể dùng:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Tác tử quy trình",
+    "llmskills_workflow_agent_desc": "Bước Tác tử trong quy trình trên máy chủ: làm theo chỉ dẫn và có thể gọi công cụ MCP và HTTP."
+  },
+  "workflow_tools": {
+    "mcp_server": "Máy chủ MCP",
+    "mcp_choose_server": "Chọn máy chủ",
+    "mcp_no_servers": "Chưa có máy chủ MCP. Thêm trong Máy chủ và webhook.",
+    "mcp_tool": "Công cụ",
+    "mcp_choose_tool": "Chọn công cụ",
+    "mcp_arguments": "Tham số (JSON)",
+    "mcp_schema": "Lược đồ đầu vào của công cụ",
+    "agent_skill_off": "LLM của tác tử chưa sẵn sàng: bật kỹ năng \"Tác tử quy trình\".",
+    "agent_open_settings": "Mở cài đặt LLM",
+    "agent_max_steps": "Giới hạn bước",
+    "agent_mcp_servers": "Máy chủ MCP tác tử được dùng",
+    "agent_http_tools": "Công cụ HTTP tác tử được gọi",
+    "agent_tool_name": "Tên công cụ",
+    "agent_tool_description": "Công cụ làm gì (tác tử sẽ đọc)",
+    "agent_add_http_tool": "Thêm công cụ HTTP",
+    "agent_remove_tool": "Xóa công cụ"
   }
 }

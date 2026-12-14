@@ -24,6 +24,7 @@ export const XELTO_LOCALES: Record<string, Record<string, unknown>> = Object.fro
 export const UPSTREAM_GROUPS: Record<string, string> = {
   workflow_run: 'workflowRun',
   workflow_steps: 'workflows', // fork G2.2: workflows.step_http
+  settings_skills: 'settings', // fork G2.3: settings.llmskills_workflow_agent_*
 };
 
 function register() {

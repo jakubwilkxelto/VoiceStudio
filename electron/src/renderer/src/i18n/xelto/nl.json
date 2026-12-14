@@ -89,7 +89,18 @@
     "outbound_http_status": "De server antwoordde met een fout.",
     "outbound_unreachable": "De server was niet bereikbaar.",
     "outbound_extract": "Het antwoord heeft geen waarde op het opgegeven pad.",
-    "outbound_secret_missing": "Een geheim dat deze stap gebruikt, is niet ingesteld. Voeg het toe onder Geheimen."
+    "outbound_secret_missing": "Een geheim dat deze stap gebruikt, is niet ingesteld. Voeg het toe onder Geheimen.",
+    "invalid_agent": "De agent heeft een instructie nodig, en zijn HTTP-tools unieke namen en geldige verzoeken.",
+    "invalid_mcp": "Kies een MCP-server en een van zijn tools.",
+    "mcp_unreachable": "De MCP-server was niet bereikbaar.",
+    "mcp_timeout": "De MCP-server antwoordde niet op tijd.",
+    "mcp_tool_error": "De MCP-tool meldde een fout.",
+    "mcp_arguments": "De argumenten van de tool zijn geen geldig JSON-object.",
+    "mcp_server_missing": "Deze MCP-server bestaat niet meer. Kies een andere onder Server en webhook.",
+    "agent_llm_unavailable": "De LLM van de agent is niet klaar. Zet de vaardigheid ‘Workflow-agent’ aan in Instellingen → LLM.",
+    "agent_too_many_steps": "De agent was niet klaar binnen zijn stappenlimiet.",
+    "agent_timeout": "De agent was niet op tijd klaar.",
+    "agent_llm_failed": "Het LLM-verzoek is mislukt."
   },
   "engine": {
     "weights_label": "Download van modelgewichten",
@@ -149,10 +160,21 @@
     "no_secrets": "Nog geen geheimen.",
     "secret_saved": "Geheim opgeslagen.",
     "signing_secret": "Ondertekeningssleutel: controleer hiermee de header X-Xelto-Signature (HMAC-SHA256 van de inhoud) van callbacks. Wordt maar één keer getoond.",
-    "callback_hint": "Voeg callback_url toe aan het verzoek om het resultaat na afloop daarheen te laten sturen."
+    "callback_hint": "Voeg callback_url toe aan het verzoek om het resultaat na afloop daarheen te laten sturen.",
+    "mcp_heading": "MCP-servers",
+    "mcp_description": "Servers waarvan MCP-stappen en de agent de tools kunnen aanroepen. Headerwaarden kunnen je geheimen gebruiken. De beheerder moet de host toestaan.",
+    "mcp_id": "ID",
+    "mcp_name": "Naam",
+    "mcp_url": "Adres",
+    "mcp_save": "Server opslaan",
+    "mcp_check": "Controleren",
+    "mcp_remove": "Verwijderen",
+    "mcp_tools_count": "{{count}} tools beschikbaar",
+    "no_mcp": "Nog geen MCP-servers."
   },
   "workflow_steps": {
-    "step_http": "HTTP-tool"
+    "step_http": "HTTP-tool",
+    "step_mcp": "MCP-tool"
   },
   "workflow_http": {
     "server_only": "Alleen op de server",
@@ -169,5 +191,27 @@
     "extract": "Waarde uit het antwoord",
     "extract_hint": "Optioneel pad in het JSON-antwoord, bijv. data.items[0].text. Leeg: het hele antwoord.",
     "variables": "Je kunt gebruiken:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Workflow-agent",
+    "llmskills_workflow_agent_desc": "De Agent-stap in serverworkflows: volgt zijn instructie en kan MCP- en HTTP-tools aanroepen."
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP-server",
+    "mcp_choose_server": "Kies een server",
+    "mcp_no_servers": "Nog geen MCP-servers. Voeg ze toe onder Server en webhook.",
+    "mcp_tool": "Tool",
+    "mcp_choose_tool": "Kies een tool",
+    "mcp_arguments": "Argumenten (JSON)",
+    "mcp_schema": "Invoerschema van de tool",
+    "agent_skill_off": "De LLM van de agent is niet klaar: zet de vaardigheid ‘Workflow-agent’ aan.",
+    "agent_open_settings": "LLM-instellingen openen",
+    "agent_max_steps": "Stappenlimiet",
+    "agent_mcp_servers": "MCP-servers die de agent mag gebruiken",
+    "agent_http_tools": "HTTP-tools die de agent mag aanroepen",
+    "agent_tool_name": "Toolnaam",
+    "agent_tool_description": "Wat de tool doet (de agent leest dit)",
+    "agent_add_http_tool": "HTTP-tool toevoegen",
+    "agent_remove_tool": "Tool verwijderen"
   }
 }

@@ -89,7 +89,18 @@
     "outbound_http_status": "The server answered with an error.",
     "outbound_unreachable": "The server could not be reached.",
     "outbound_extract": "The answer has no value at the given path.",
-    "outbound_secret_missing": "A secret used by this step is not set. Add it under Secrets."
+    "outbound_secret_missing": "A secret used by this step is not set. Add it under Secrets.",
+    "invalid_agent": "The Agent needs an instruction, and its HTTP tools need unique names and valid requests.",
+    "invalid_mcp": "Choose an MCP server and one of its tools.",
+    "mcp_unreachable": "The MCP server could not be reached.",
+    "mcp_timeout": "The MCP server did not answer in time.",
+    "mcp_tool_error": "The MCP tool reported an error.",
+    "mcp_arguments": "The tool arguments are not a valid JSON object.",
+    "mcp_server_missing": "This MCP server no longer exists. Choose another under Server & webhook.",
+    "agent_llm_unavailable": "The Agent's LLM is not ready. Turn on the \"Workflow agent\" skill in Settings → LLM.",
+    "agent_too_many_steps": "The Agent did not finish within its step limit.",
+    "agent_timeout": "The Agent did not finish in time.",
+    "agent_llm_failed": "The LLM request failed."
   },
   "engine": {
     "weights_label": "Model weights download",
@@ -149,10 +160,21 @@
     "no_secrets": "No secrets yet.",
     "secret_saved": "Secret saved.",
     "signing_secret": "Signing key: check the X-Xelto-Signature header (HMAC-SHA256 of the body) of callbacks with it. Shown only once.",
-    "callback_hint": "Add callback_url to the request to have the result sent there when the run ends."
+    "callback_hint": "Add callback_url to the request to have the result sent there when the run ends.",
+    "mcp_heading": "MCP servers",
+    "mcp_description": "Servers whose tools MCP steps and the Agent can call. Header values may use your secrets. The administrator must allow the host.",
+    "mcp_id": "ID",
+    "mcp_name": "Name",
+    "mcp_url": "Address",
+    "mcp_save": "Save server",
+    "mcp_check": "Check",
+    "mcp_remove": "Remove",
+    "mcp_tools_count": "{{count}} tools available",
+    "no_mcp": "No MCP servers yet."
   },
   "workflow_steps": {
-    "step_http": "HTTP tool"
+    "step_http": "HTTP tool",
+    "step_mcp": "MCP tool"
   },
   "workflow_http": {
     "server_only": "Runs only on the server",
@@ -169,5 +191,27 @@
     "extract": "Value from the answer",
     "extract_hint": "Optional path in the JSON answer, e.g. data.items[0].text. Empty: the whole answer.",
     "variables": "You can use:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Workflow agent",
+    "llmskills_workflow_agent_desc": "The Agent step in server workflows: follows its instruction and may call MCP and HTTP tools."
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP server",
+    "mcp_choose_server": "Choose a server",
+    "mcp_no_servers": "No MCP servers yet. Add one under Server & webhook.",
+    "mcp_tool": "Tool",
+    "mcp_choose_tool": "Choose a tool",
+    "mcp_arguments": "Arguments (JSON)",
+    "mcp_schema": "Tool input schema",
+    "agent_skill_off": "The Agent's LLM is not ready: turn on the \"Workflow agent\" skill.",
+    "agent_open_settings": "Open LLM settings",
+    "agent_max_steps": "Step limit",
+    "agent_mcp_servers": "MCP servers the Agent may use",
+    "agent_http_tools": "HTTP tools the Agent may call",
+    "agent_tool_name": "Tool name",
+    "agent_tool_description": "What the tool does (the Agent reads this)",
+    "agent_add_http_tool": "Add HTTP tool",
+    "agent_remove_tool": "Remove tool"
   }
 }

@@ -89,7 +89,18 @@
     "outbound_http_status": "Servern svarade med ett fel.",
     "outbound_unreachable": "Det gick inte att nå servern.",
     "outbound_extract": "Svaret har inget värde på den angivna sökvägen.",
-    "outbound_secret_missing": "En hemlighet som steget använder är inte angiven. Lägg till den under Hemligheter."
+    "outbound_secret_missing": "En hemlighet som steget använder är inte angiven. Lägg till den under Hemligheter.",
+    "invalid_agent": "Agenten behöver en instruktion, och dess HTTP-verktyg unika namn och giltiga anrop.",
+    "invalid_mcp": "Välj en MCP-server och ett av dess verktyg.",
+    "mcp_unreachable": "Det gick inte att nå MCP-servern.",
+    "mcp_timeout": "MCP-servern svarade inte i tid.",
+    "mcp_tool_error": "MCP-verktyget rapporterade ett fel.",
+    "mcp_arguments": "Verktygets argument är inte ett giltigt JSON-objekt.",
+    "mcp_server_missing": "MCP-servern finns inte längre. Välj en annan under Server och webhook.",
+    "agent_llm_unavailable": "Agentens LLM är inte redo. Slå på förmågan ”Arbetsflödesagent” under Inställningar → LLM.",
+    "agent_too_many_steps": "Agenten blev inte klar inom sin stegbegränsning.",
+    "agent_timeout": "Agenten blev inte klar i tid.",
+    "agent_llm_failed": "LLM-anropet misslyckades."
   },
   "engine": {
     "weights_label": "Nedladdning av modellvikter",
@@ -149,10 +160,21 @@
     "no_secrets": "Inga hemligheter än.",
     "secret_saved": "Hemligheten sparades.",
     "signing_secret": "Signeringsnyckel: kontrollera rubriken X-Xelto-Signature (HMAC-SHA256 av innehållet) i återanrop med den. Visas bara en gång.",
-    "callback_hint": "Lägg till callback_url i anropet så skickas resultatet dit när körningen är klar."
+    "callback_hint": "Lägg till callback_url i anropet så skickas resultatet dit när körningen är klar.",
+    "mcp_heading": "MCP-servrar",
+    "mcp_description": "Servrar vars verktyg MCP-steg och agenten kan anropa. Rubrikvärden kan använda dina hemligheter. Administratören måste tillåta värden.",
+    "mcp_id": "ID",
+    "mcp_name": "Namn",
+    "mcp_url": "Adress",
+    "mcp_save": "Spara server",
+    "mcp_check": "Kontrollera",
+    "mcp_remove": "Ta bort",
+    "mcp_tools_count": "{{count}} verktyg tillgängliga",
+    "no_mcp": "Inga MCP-servrar än."
   },
   "workflow_steps": {
-    "step_http": "HTTP-verktyg"
+    "step_http": "HTTP-verktyg",
+    "step_mcp": "MCP-verktyg"
   },
   "workflow_http": {
     "server_only": "Körs bara på servern",
@@ -169,5 +191,27 @@
     "extract": "Värde från svaret",
     "extract_hint": "Valfri sökväg i JSON-svaret, t.ex. data.items[0].text. Tomt: hela svaret.",
     "variables": "Du kan använda:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Arbetsflödesagent",
+    "llmskills_workflow_agent_desc": "Agent-steget i serverarbetsflöden: följer sin instruktion och kan anropa MCP- och HTTP-verktyg."
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP-server",
+    "mcp_choose_server": "Välj en server",
+    "mcp_no_servers": "Inga MCP-servrar än. Lägg till dem under Server och webhook.",
+    "mcp_tool": "Verktyg",
+    "mcp_choose_tool": "Välj ett verktyg",
+    "mcp_arguments": "Argument (JSON)",
+    "mcp_schema": "Verktygets indataschema",
+    "agent_skill_off": "Agentens LLM är inte redo: slå på förmågan ”Arbetsflödesagent”.",
+    "agent_open_settings": "Öppna LLM-inställningar",
+    "agent_max_steps": "Stegbegränsning",
+    "agent_mcp_servers": "MCP-servrar som agenten får använda",
+    "agent_http_tools": "HTTP-verktyg som agenten får anropa",
+    "agent_tool_name": "Verktygsnamn",
+    "agent_tool_description": "Vad verktyget gör (agenten läser detta)",
+    "agent_add_http_tool": "Lägg till HTTP-verktyg",
+    "agent_remove_tool": "Ta bort verktyg"
   }
 }

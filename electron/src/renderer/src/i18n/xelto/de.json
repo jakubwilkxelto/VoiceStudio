@@ -89,7 +89,18 @@
     "outbound_http_status": "Der Server hat mit einem Fehler geantwortet.",
     "outbound_unreachable": "Der Server war nicht erreichbar.",
     "outbound_extract": "Die Antwort enthält unter dem angegebenen Pfad keinen Wert.",
-    "outbound_secret_missing": "Ein Geheimnis, das dieser Schritt nutzt, ist nicht gesetzt. Füge es unter Geheimnisse hinzu."
+    "outbound_secret_missing": "Ein Geheimnis, das dieser Schritt nutzt, ist nicht gesetzt. Füge es unter Geheimnisse hinzu.",
+    "invalid_agent": "Der Agent braucht eine Anweisung, und seine HTTP-Werkzeuge brauchen eindeutige Namen und gültige Anfragen.",
+    "invalid_mcp": "Wähle einen MCP-Server und eines seiner Werkzeuge.",
+    "mcp_unreachable": "Der MCP-Server war nicht erreichbar.",
+    "mcp_timeout": "Der MCP-Server hat nicht rechtzeitig geantwortet.",
+    "mcp_tool_error": "Das MCP-Werkzeug hat einen Fehler gemeldet.",
+    "mcp_arguments": "Die Werkzeug-Argumente sind kein gültiges JSON-Objekt.",
+    "mcp_server_missing": "Dieser MCP-Server existiert nicht mehr. Wähle unter Server & Webhook einen anderen.",
+    "agent_llm_unavailable": "Das LLM des Agenten ist nicht bereit. Aktiviere die Fähigkeit „Workflow-Agent“ unter Einstellungen → LLM.",
+    "agent_too_many_steps": "Der Agent ist innerhalb seines Schrittlimits nicht fertig geworden.",
+    "agent_timeout": "Der Agent ist nicht rechtzeitig fertig geworden.",
+    "agent_llm_failed": "Die LLM-Anfrage ist fehlgeschlagen."
   },
   "engine": {
     "weights_label": "Download der Modellgewichte",
@@ -149,10 +160,21 @@
     "no_secrets": "Noch keine Geheimnisse.",
     "secret_saved": "Geheimnis gespeichert.",
     "signing_secret": "Signaturschlüssel: prüfe damit den Header X-Xelto-Signature (HMAC-SHA256 des Inhalts) der Callbacks. Wird nur einmal angezeigt.",
-    "callback_hint": "Füge der Anfrage callback_url hinzu, damit das Ergebnis nach dem Ende dorthin gesendet wird."
+    "callback_hint": "Füge der Anfrage callback_url hinzu, damit das Ergebnis nach dem Ende dorthin gesendet wird.",
+    "mcp_heading": "MCP-Server",
+    "mcp_description": "Server, deren Werkzeuge MCP-Schritte und der Agent aufrufen können. Header-Werte können deine Geheimnisse nutzen. Der Administrator muss den Host erlauben.",
+    "mcp_id": "ID",
+    "mcp_name": "Name",
+    "mcp_url": "Adresse",
+    "mcp_save": "Server speichern",
+    "mcp_check": "Prüfen",
+    "mcp_remove": "Entfernen",
+    "mcp_tools_count": "{{count}} Werkzeuge verfügbar",
+    "no_mcp": "Noch keine MCP-Server."
   },
   "workflow_steps": {
-    "step_http": "HTTP-Werkzeug"
+    "step_http": "HTTP-Werkzeug",
+    "step_mcp": "MCP-Werkzeug"
   },
   "workflow_http": {
     "server_only": "Läuft nur auf dem Server",
@@ -169,5 +191,27 @@
     "extract": "Wert aus der Antwort",
     "extract_hint": "Optionaler Pfad in der JSON-Antwort, z. B. data.items[0].text. Leer: die ganze Antwort.",
     "variables": "Verfügbar:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Workflow-Agent",
+    "llmskills_workflow_agent_desc": "Der Agent-Schritt in Server-Workflows: folgt seiner Anweisung und kann MCP- und HTTP-Werkzeuge aufrufen."
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP-Server",
+    "mcp_choose_server": "Server wählen",
+    "mcp_no_servers": "Noch keine MCP-Server. Füge sie unter Server & Webhook hinzu.",
+    "mcp_tool": "Werkzeug",
+    "mcp_choose_tool": "Werkzeug wählen",
+    "mcp_arguments": "Argumente (JSON)",
+    "mcp_schema": "Eingabeschema des Werkzeugs",
+    "agent_skill_off": "Das LLM des Agenten ist nicht bereit: aktiviere die Fähigkeit „Workflow-Agent“.",
+    "agent_open_settings": "LLM-Einstellungen öffnen",
+    "agent_max_steps": "Schrittlimit",
+    "agent_mcp_servers": "MCP-Server, die der Agent nutzen darf",
+    "agent_http_tools": "HTTP-Werkzeuge, die der Agent aufrufen darf",
+    "agent_tool_name": "Werkzeugname",
+    "agent_tool_description": "Was das Werkzeug tut (der Agent liest das)",
+    "agent_add_http_tool": "HTTP-Werkzeug hinzufügen",
+    "agent_remove_tool": "Werkzeug entfernen"
   }
 }

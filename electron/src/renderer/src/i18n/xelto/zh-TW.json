@@ -89,7 +89,18 @@
     "outbound_http_status": "伺服器回傳了錯誤。",
     "outbound_unreachable": "無法連線到伺服器。",
     "outbound_extract": "回應中指定路徑下沒有值。",
-    "outbound_secret_missing": "此步驟使用的密鑰尚未設定。請在「密鑰」中新增。"
+    "outbound_secret_missing": "此步驟使用的密鑰尚未設定。請在「密鑰」中新增。",
+    "invalid_agent": "智慧代理需要一條指令，其 HTTP 工具需要唯一的名稱和有效的請求。",
+    "invalid_mcp": "請選擇一個 MCP 伺服器及其中一個工具。",
+    "mcp_unreachable": "無法連線到 MCP 伺服器。",
+    "mcp_timeout": "MCP 伺服器未及時回應。",
+    "mcp_tool_error": "MCP 工具回報了錯誤。",
+    "mcp_arguments": "工具引數不是有效的 JSON 物件。",
+    "mcp_server_missing": "此 MCP 伺服器已不存在。請在「伺服器與 Webhook」中選擇其他伺服器。",
+    "agent_llm_unavailable": "智慧代理的 LLM 尚未就緒。請在 設定 → LLM 中開啟「工作流程代理」技能。",
+    "agent_too_many_steps": "智慧代理未能在步驟上限內完成。",
+    "agent_timeout": "智慧代理未能及時完成。",
+    "agent_llm_failed": "LLM 請求失敗。"
   },
   "engine": {
     "weights_label": "模型權重下載",
@@ -149,10 +160,21 @@
     "no_secrets": "尚無密鑰。",
     "secret_saved": "密鑰已儲存。",
     "signing_secret": "簽章金鑰：用它驗證回呼中的 X-Xelto-Signature 標頭（內容的 HMAC-SHA256）。只會顯示一次。",
-    "callback_hint": "在請求中加入 callback_url，執行結束後結果會傳送到該網址。"
+    "callback_hint": "在請求中加入 callback_url，執行結束後結果會傳送到該網址。",
+    "mcp_heading": "MCP 伺服器",
+    "mcp_description": "MCP 步驟和代理可呼叫其工具的伺服器。標頭的值可以使用你的密鑰。主機需要管理員允許。",
+    "mcp_id": "ID",
+    "mcp_name": "名稱",
+    "mcp_url": "網址",
+    "mcp_save": "儲存伺服器",
+    "mcp_check": "檢查",
+    "mcp_remove": "移除",
+    "mcp_tools_count": "可用工具：{{count}} 個",
+    "no_mcp": "尚無 MCP 伺服器。"
   },
   "workflow_steps": {
-    "step_http": "HTTP 工具"
+    "step_http": "HTTP 工具",
+    "step_mcp": "MCP 工具"
   },
   "workflow_http": {
     "server_only": "僅在伺服器上執行",
@@ -169,5 +191,27 @@
     "extract": "從回應取值",
     "extract_hint": "JSON 回應中的選填路徑，例如 data.items[0].text。留空：整個回應。",
     "variables": "可以使用："
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "工作流程代理",
+    "llmskills_workflow_agent_desc": "伺服器工作流程中的代理步驟：依照指令執行，並可呼叫 MCP 和 HTTP 工具。"
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP 伺服器",
+    "mcp_choose_server": "選擇伺服器",
+    "mcp_no_servers": "尚無 MCP 伺服器。請在「伺服器與 Webhook」中新增。",
+    "mcp_tool": "工具",
+    "mcp_choose_tool": "選擇工具",
+    "mcp_arguments": "引數 (JSON)",
+    "mcp_schema": "工具輸入結構",
+    "agent_skill_off": "智慧代理的 LLM 尚未就緒：請開啟「工作流程代理」技能。",
+    "agent_open_settings": "開啟 LLM 設定",
+    "agent_max_steps": "步驟上限",
+    "agent_mcp_servers": "代理可使用的 MCP 伺服器",
+    "agent_http_tools": "代理可呼叫的 HTTP 工具",
+    "agent_tool_name": "工具名稱",
+    "agent_tool_description": "工具的作用（代理會讀取）",
+    "agent_add_http_tool": "新增 HTTP 工具",
+    "agent_remove_tool": "移除工具"
   }
 }

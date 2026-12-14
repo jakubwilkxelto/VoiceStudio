@@ -89,7 +89,18 @@
     "outbound_http_status": "서버가 오류로 응답했습니다.",
     "outbound_unreachable": "서버에 연결할 수 없습니다.",
     "outbound_extract": "지정한 경로에 응답 값이 없습니다.",
-    "outbound_secret_missing": "이 단계가 사용하는 비밀 값이 설정되지 않았습니다. 비밀 값에서 추가하세요."
+    "outbound_secret_missing": "이 단계가 사용하는 비밀 값이 설정되지 않았습니다. 비밀 값에서 추가하세요.",
+    "invalid_agent": "에이전트에는 지시문이 필요하고, HTTP 도구에는 고유한 이름과 올바른 요청이 필요합니다.",
+    "invalid_mcp": "MCP 서버와 그 도구 하나를 선택하세요.",
+    "mcp_unreachable": "MCP 서버에 연결할 수 없습니다.",
+    "mcp_timeout": "MCP 서버가 제때 응답하지 않았습니다.",
+    "mcp_tool_error": "MCP 도구가 오류를 보고했습니다.",
+    "mcp_arguments": "도구 인수가 올바른 JSON 객체가 아닙니다.",
+    "mcp_server_missing": "이 MCP 서버는 더 이상 없습니다. 서버 및 웹훅에서 다른 서버를 선택하세요.",
+    "agent_llm_unavailable": "에이전트의 LLM이 준비되지 않았습니다. 설정 → LLM에서 \"워크플로 에이전트\" 기능을 켜세요.",
+    "agent_too_many_steps": "에이전트가 단계 한도 안에 끝나지 않았습니다.",
+    "agent_timeout": "에이전트가 제때 끝나지 않았습니다.",
+    "agent_llm_failed": "LLM 요청이 실패했습니다."
   },
   "engine": {
     "weights_label": "모델 가중치 다운로드",
@@ -149,10 +160,21 @@
     "no_secrets": "아직 비밀 값이 없습니다.",
     "secret_saved": "비밀 값을 저장했습니다.",
     "signing_secret": "서명 키: 콜백의 X-Xelto-Signature 헤더(본문의 HMAC-SHA256)를 이 키로 확인하세요. 한 번만 표시됩니다.",
-    "callback_hint": "요청에 callback_url을 추가하면 실행이 끝났을 때 결과가 그곳으로 전송됩니다."
+    "callback_hint": "요청에 callback_url을 추가하면 실행이 끝났을 때 결과가 그곳으로 전송됩니다.",
+    "mcp_heading": "MCP 서버",
+    "mcp_description": "MCP 단계와 에이전트가 도구를 호출할 수 있는 서버입니다. 헤더 값에 비밀 값을 사용할 수 있습니다. 호스트는 관리자가 허용해야 합니다.",
+    "mcp_id": "ID",
+    "mcp_name": "이름",
+    "mcp_url": "주소",
+    "mcp_save": "서버 저장",
+    "mcp_check": "확인",
+    "mcp_remove": "삭제",
+    "mcp_tools_count": "사용 가능한 도구 {{count}}개",
+    "no_mcp": "아직 MCP 서버가 없습니다."
   },
   "workflow_steps": {
-    "step_http": "HTTP 도구"
+    "step_http": "HTTP 도구",
+    "step_mcp": "MCP 도구"
   },
   "workflow_http": {
     "server_only": "서버에서만 실행",
@@ -169,5 +191,27 @@
     "extract": "응답에서 가져올 값",
     "extract_hint": "JSON 응답 안의 경로(선택), 예: data.items[0].text. 비우면 응답 전체.",
     "variables": "사용 가능:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "워크플로 에이전트",
+    "llmskills_workflow_agent_desc": "서버 워크플로의 에이전트 단계: 지시를 따르고 MCP 및 HTTP 도구를 호출할 수 있습니다."
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP 서버",
+    "mcp_choose_server": "서버 선택",
+    "mcp_no_servers": "아직 MCP 서버가 없습니다. 서버 및 웹훅에서 추가하세요.",
+    "mcp_tool": "도구",
+    "mcp_choose_tool": "도구 선택",
+    "mcp_arguments": "인수 (JSON)",
+    "mcp_schema": "도구 입력 스키마",
+    "agent_skill_off": "에이전트의 LLM이 준비되지 않았습니다: \"워크플로 에이전트\" 기능을 켜세요.",
+    "agent_open_settings": "LLM 설정 열기",
+    "agent_max_steps": "단계 한도",
+    "agent_mcp_servers": "에이전트가 사용할 수 있는 MCP 서버",
+    "agent_http_tools": "에이전트가 호출할 수 있는 HTTP 도구",
+    "agent_tool_name": "도구 이름",
+    "agent_tool_description": "도구가 하는 일 (에이전트가 읽음)",
+    "agent_add_http_tool": "HTTP 도구 추가",
+    "agent_remove_tool": "도구 삭제"
   }
 }

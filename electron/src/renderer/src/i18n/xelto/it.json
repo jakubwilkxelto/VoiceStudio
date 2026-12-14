@@ -89,7 +89,18 @@
     "outbound_http_status": "Il server ha risposto con un errore.",
     "outbound_unreachable": "Impossibile raggiungere il server.",
     "outbound_extract": "La risposta non contiene un valore nel percorso indicato.",
-    "outbound_secret_missing": "Un segreto usato da questo passaggio non è impostato. Aggiungilo in Segreti."
+    "outbound_secret_missing": "Un segreto usato da questo passaggio non è impostato. Aggiungilo in Segreti.",
+    "invalid_agent": "L'agente richiede un'istruzione, e i suoi strumenti HTTP nomi univoci e richieste valide.",
+    "invalid_mcp": "Scegli un server MCP e uno dei suoi strumenti.",
+    "mcp_unreachable": "Impossibile raggiungere il server MCP.",
+    "mcp_timeout": "Il server MCP non ha risposto in tempo.",
+    "mcp_tool_error": "Lo strumento MCP ha segnalato un errore.",
+    "mcp_arguments": "Gli argomenti dello strumento non sono un oggetto JSON valido.",
+    "mcp_server_missing": "Questo server MCP non esiste più. Scegline un altro in Server e webhook.",
+    "agent_llm_unavailable": "L'LLM dell'agente non è pronto. Attiva la capacità «Agente workflow» in Impostazioni → LLM.",
+    "agent_too_many_steps": "L'agente non ha finito entro il limite di passaggi.",
+    "agent_timeout": "L'agente non ha finito in tempo.",
+    "agent_llm_failed": "La richiesta all'LLM non è riuscita."
   },
   "engine": {
     "weights_label": "Download dei pesi del modello",
@@ -149,10 +160,21 @@
     "no_secrets": "Ancora nessun segreto.",
     "secret_saved": "Segreto salvato.",
     "signing_secret": "Chiave di firma: usala per verificare l'intestazione X-Xelto-Signature (HMAC-SHA256 del corpo) dei callback. Mostrata una sola volta.",
-    "callback_hint": "Aggiungi callback_url alla richiesta per ricevere lì il risultato al termine."
+    "callback_hint": "Aggiungi callback_url alla richiesta per ricevere lì il risultato al termine.",
+    "mcp_heading": "Server MCP",
+    "mcp_description": "Server i cui strumenti possono essere chiamati dai passaggi MCP e dall'agente. I valori delle intestazioni possono usare i tuoi segreti. L'amministratore deve consentire l'host.",
+    "mcp_id": "ID",
+    "mcp_name": "Nome",
+    "mcp_url": "Indirizzo",
+    "mcp_save": "Salva server",
+    "mcp_check": "Verifica",
+    "mcp_remove": "Rimuovi",
+    "mcp_tools_count": "{{count}} strumenti disponibili",
+    "no_mcp": "Ancora nessun server MCP."
   },
   "workflow_steps": {
-    "step_http": "Strumento HTTP"
+    "step_http": "Strumento HTTP",
+    "step_mcp": "Strumento MCP"
   },
   "workflow_http": {
     "server_only": "Solo sul server",
@@ -169,5 +191,27 @@
     "extract": "Valore dalla risposta",
     "extract_hint": "Percorso facoltativo nella risposta JSON, ad es. data.items[0].text. Vuoto: tutta la risposta.",
     "variables": "Puoi usare:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Agente workflow",
+    "llmskills_workflow_agent_desc": "Il passaggio Agente nei workflow sul server: segue l'istruzione e può chiamare strumenti MCP e HTTP."
+  },
+  "workflow_tools": {
+    "mcp_server": "Server MCP",
+    "mcp_choose_server": "Scegli un server",
+    "mcp_no_servers": "Ancora nessun server MCP. Aggiungili in Server e webhook.",
+    "mcp_tool": "Strumento",
+    "mcp_choose_tool": "Scegli uno strumento",
+    "mcp_arguments": "Argomenti (JSON)",
+    "mcp_schema": "Schema di input dello strumento",
+    "agent_skill_off": "L'LLM dell'agente non è pronto: attiva la capacità «Agente workflow».",
+    "agent_open_settings": "Apri impostazioni LLM",
+    "agent_max_steps": "Limite di passaggi",
+    "agent_mcp_servers": "Server MCP che l'agente può usare",
+    "agent_http_tools": "Strumenti HTTP che l'agente può chiamare",
+    "agent_tool_name": "Nome strumento",
+    "agent_tool_description": "Cosa fa lo strumento (l'agente lo legge)",
+    "agent_add_http_tool": "Aggiungi strumento HTTP",
+    "agent_remove_tool": "Rimuovi strumento"
   }
 }

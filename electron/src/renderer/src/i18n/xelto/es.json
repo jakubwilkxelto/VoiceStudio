@@ -89,7 +89,18 @@
     "outbound_http_status": "El servidor respondió con un error.",
     "outbound_unreachable": "No se pudo conectar con el servidor.",
     "outbound_extract": "La respuesta no tiene un valor en la ruta indicada.",
-    "outbound_secret_missing": "Falta un secreto que usa este paso. Añádelo en Secretos."
+    "outbound_secret_missing": "Falta un secreto que usa este paso. Añádelo en Secretos.",
+    "invalid_agent": "El agente necesita una instrucción, y sus herramientas HTTP nombres únicos y solicitudes válidas.",
+    "invalid_mcp": "Elige un servidor MCP y una de sus herramientas.",
+    "mcp_unreachable": "No se pudo conectar con el servidor MCP.",
+    "mcp_timeout": "El servidor MCP no respondió a tiempo.",
+    "mcp_tool_error": "La herramienta MCP informó de un error.",
+    "mcp_arguments": "Los argumentos de la herramienta no son un objeto JSON válido.",
+    "mcp_server_missing": "Este servidor MCP ya no existe. Elige otro en Servidor y webhook.",
+    "agent_llm_unavailable": "El LLM del agente no está listo. Activa la habilidad «Agente de flujo» en Ajustes → LLM.",
+    "agent_too_many_steps": "El agente no terminó dentro de su límite de pasos.",
+    "agent_timeout": "El agente no terminó a tiempo.",
+    "agent_llm_failed": "La solicitud al LLM falló."
   },
   "engine": {
     "weights_label": "Descarga de los pesos del modelo",
@@ -149,10 +160,21 @@
     "no_secrets": "Aún no hay secretos.",
     "secret_saved": "Secreto guardado.",
     "signing_secret": "Clave de firma: comprueba con ella el encabezado X-Xelto-Signature (HMAC-SHA256 del cuerpo) de las devoluciones. Solo se muestra una vez.",
-    "callback_hint": "Añade callback_url a la solicitud para que el resultado se envíe allí al terminar."
+    "callback_hint": "Añade callback_url a la solicitud para que el resultado se envíe allí al terminar.",
+    "mcp_heading": "Servidores MCP",
+    "mcp_description": "Servidores cuyas herramientas pueden llamar los pasos MCP y el agente. Los valores de encabezado pueden usar tus secretos. El administrador debe permitir el host.",
+    "mcp_id": "ID",
+    "mcp_name": "Nombre",
+    "mcp_url": "Dirección",
+    "mcp_save": "Guardar servidor",
+    "mcp_check": "Comprobar",
+    "mcp_remove": "Quitar",
+    "mcp_tools_count": "{{count}} herramientas disponibles",
+    "no_mcp": "Aún no hay servidores MCP."
   },
   "workflow_steps": {
-    "step_http": "Herramienta HTTP"
+    "step_http": "Herramienta HTTP",
+    "step_mcp": "Herramienta MCP"
   },
   "workflow_http": {
     "server_only": "Solo en el servidor",
@@ -169,5 +191,27 @@
     "extract": "Valor de la respuesta",
     "extract_hint": "Ruta opcional en la respuesta JSON, p. ej. data.items[0].text. Vacío: la respuesta completa.",
     "variables": "Puedes usar:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Agente de flujo",
+    "llmskills_workflow_agent_desc": "El paso Agente en flujos del servidor: sigue su instrucción y puede llamar a herramientas MCP y HTTP."
+  },
+  "workflow_tools": {
+    "mcp_server": "Servidor MCP",
+    "mcp_choose_server": "Elige un servidor",
+    "mcp_no_servers": "Aún no hay servidores MCP. Añádelos en Servidor y webhook.",
+    "mcp_tool": "Herramienta",
+    "mcp_choose_tool": "Elige una herramienta",
+    "mcp_arguments": "Argumentos (JSON)",
+    "mcp_schema": "Esquema de entrada de la herramienta",
+    "agent_skill_off": "El LLM del agente no está listo: activa la habilidad «Agente de flujo».",
+    "agent_open_settings": "Abrir ajustes de LLM",
+    "agent_max_steps": "Límite de pasos",
+    "agent_mcp_servers": "Servidores MCP que puede usar el agente",
+    "agent_http_tools": "Herramientas HTTP que puede llamar el agente",
+    "agent_tool_name": "Nombre de la herramienta",
+    "agent_tool_description": "Qué hace la herramienta (el agente lo lee)",
+    "agent_add_http_tool": "Añadir herramienta HTTP",
+    "agent_remove_tool": "Quitar herramienta"
   }
 }

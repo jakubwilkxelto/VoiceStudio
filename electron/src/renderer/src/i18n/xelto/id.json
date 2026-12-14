@@ -89,7 +89,18 @@
     "outbound_http_status": "Server menjawab dengan galat.",
     "outbound_unreachable": "Server tidak dapat dihubungi.",
     "outbound_extract": "Jawaban tidak memiliki nilai pada jalur yang diberikan.",
-    "outbound_secret_missing": "Rahasia yang dipakai langkah ini belum diatur. Tambahkan di bagian Rahasia."
+    "outbound_secret_missing": "Rahasia yang dipakai langkah ini belum diatur. Tambahkan di bagian Rahasia.",
+    "invalid_agent": "Agen memerlukan instruksi, dan alat HTTP-nya memerlukan nama unik serta permintaan yang valid.",
+    "invalid_mcp": "Pilih server MCP dan salah satu alatnya.",
+    "mcp_unreachable": "Server MCP tidak dapat dihubungi.",
+    "mcp_timeout": "Server MCP tidak menjawab tepat waktu.",
+    "mcp_tool_error": "Alat MCP melaporkan galat.",
+    "mcp_arguments": "Argumen alat bukan objek JSON yang valid.",
+    "mcp_server_missing": "Server MCP ini sudah tidak ada. Pilih yang lain di Server & webhook.",
+    "agent_llm_unavailable": "LLM agen belum siap. Aktifkan keterampilan \"Agen alur kerja\" di Pengaturan → LLM.",
+    "agent_too_many_steps": "Agen tidak selesai dalam batas langkahnya.",
+    "agent_timeout": "Agen tidak selesai tepat waktu.",
+    "agent_llm_failed": "Permintaan LLM gagal."
   },
   "engine": {
     "weights_label": "Unduhan bobot model",
@@ -149,10 +160,21 @@
     "no_secrets": "Belum ada rahasia.",
     "secret_saved": "Rahasia disimpan.",
     "signing_secret": "Kunci tanda tangan: periksa header X-Xelto-Signature (HMAC-SHA256 dari isi) pada callback dengannya. Hanya ditampilkan sekali.",
-    "callback_hint": "Tambahkan callback_url ke permintaan agar hasilnya dikirim ke sana saat selesai."
+    "callback_hint": "Tambahkan callback_url ke permintaan agar hasilnya dikirim ke sana saat selesai.",
+    "mcp_heading": "Server MCP",
+    "mcp_description": "Server yang alatnya dapat dipanggil oleh langkah MCP dan agen. Nilai header dapat memakai rahasia Anda. Administrator harus mengizinkan host-nya.",
+    "mcp_id": "ID",
+    "mcp_name": "Nama",
+    "mcp_url": "Alamat",
+    "mcp_save": "Simpan server",
+    "mcp_check": "Periksa",
+    "mcp_remove": "Hapus",
+    "mcp_tools_count": "{{count}} alat tersedia",
+    "no_mcp": "Belum ada server MCP."
   },
   "workflow_steps": {
-    "step_http": "Alat HTTP"
+    "step_http": "Alat HTTP",
+    "step_mcp": "Alat MCP"
   },
   "workflow_http": {
     "server_only": "Hanya di server",
@@ -169,5 +191,27 @@
     "extract": "Nilai dari jawaban",
     "extract_hint": "Jalur opsional di jawaban JSON, mis. data.items[0].text. Kosong: seluruh jawaban.",
     "variables": "Anda dapat menggunakan:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Agen alur kerja",
+    "llmskills_workflow_agent_desc": "Langkah Agen pada alur kerja server: mengikuti instruksinya dan dapat memanggil alat MCP dan HTTP."
+  },
+  "workflow_tools": {
+    "mcp_server": "Server MCP",
+    "mcp_choose_server": "Pilih server",
+    "mcp_no_servers": "Belum ada server MCP. Tambahkan di Server & webhook.",
+    "mcp_tool": "Alat",
+    "mcp_choose_tool": "Pilih alat",
+    "mcp_arguments": "Argumen (JSON)",
+    "mcp_schema": "Skema masukan alat",
+    "agent_skill_off": "LLM agen belum siap: aktifkan keterampilan \"Agen alur kerja\".",
+    "agent_open_settings": "Buka pengaturan LLM",
+    "agent_max_steps": "Batas langkah",
+    "agent_mcp_servers": "Server MCP yang boleh dipakai agen",
+    "agent_http_tools": "Alat HTTP yang boleh dipanggil agen",
+    "agent_tool_name": "Nama alat",
+    "agent_tool_description": "Apa yang dilakukan alat (agen membacanya)",
+    "agent_add_http_tool": "Tambah alat HTTP",
+    "agent_remove_tool": "Hapus alat"
   }
 }

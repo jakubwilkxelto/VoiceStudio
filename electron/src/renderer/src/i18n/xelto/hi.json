@@ -89,7 +89,18 @@
     "outbound_http_status": "सर्वर ने त्रुटि के साथ जवाब दिया।",
     "outbound_unreachable": "सर्वर तक नहीं पहुँचा जा सका।",
     "outbound_extract": "दिए गए पथ पर जवाब में कोई मान नहीं है।",
-    "outbound_secret_missing": "इस चरण द्वारा उपयोग किया गया एक सीक्रेट सेट नहीं है। इसे सीक्रेट में जोड़ें।"
+    "outbound_secret_missing": "इस चरण द्वारा उपयोग किया गया एक सीक्रेट सेट नहीं है। इसे सीक्रेट में जोड़ें।",
+    "invalid_agent": "एजेंट को एक निर्देश चाहिए, और उसके HTTP टूल को अद्वितीय नाम और मान्य अनुरोध।",
+    "invalid_mcp": "एक MCP सर्वर और उसका एक टूल चुनें।",
+    "mcp_unreachable": "MCP सर्वर तक नहीं पहुँचा जा सका।",
+    "mcp_timeout": "MCP सर्वर ने समय पर जवाब नहीं दिया।",
+    "mcp_tool_error": "MCP टूल ने त्रुटि बताई।",
+    "mcp_arguments": "टूल के आर्गुमेंट मान्य JSON ऑब्जेक्ट नहीं हैं।",
+    "mcp_server_missing": "यह MCP सर्वर अब मौजूद नहीं है। सर्वर और वेबहुक में दूसरा चुनें।",
+    "agent_llm_unavailable": "एजेंट का LLM तैयार नहीं है। सेटिंग्स → LLM में \"वर्कफ़्लो एजेंट\" कौशल चालू करें।",
+    "agent_too_many_steps": "एजेंट चरण सीमा के भीतर पूरा नहीं हुआ।",
+    "agent_timeout": "एजेंट समय पर पूरा नहीं हुआ।",
+    "agent_llm_failed": "LLM अनुरोध विफल रहा।"
   },
   "engine": {
     "weights_label": "मॉडल वेट्स डाउनलोड",
@@ -149,10 +160,21 @@
     "no_secrets": "अभी तक कोई सीक्रेट नहीं।",
     "secret_saved": "सीक्रेट सहेजा गया।",
     "signing_secret": "साइनिंग कुंजी: इससे कॉलबैक के X-Xelto-Signature हेडर (बॉडी का HMAC-SHA256) की जाँच करें। केवल एक बार दिखाई जाती है।",
-    "callback_hint": "रन पूरा होने पर परिणाम भेजने के लिए अनुरोध में callback_url जोड़ें।"
+    "callback_hint": "रन पूरा होने पर परिणाम भेजने के लिए अनुरोध में callback_url जोड़ें।",
+    "mcp_heading": "MCP सर्वर",
+    "mcp_description": "ऐसे सर्वर जिनके टूल MCP चरण और एजेंट कॉल कर सकते हैं। हेडर मान आपके सीक्रेट उपयोग कर सकते हैं। होस्ट की अनुमति व्यवस्थापक को देनी होगी।",
+    "mcp_id": "ID",
+    "mcp_name": "नाम",
+    "mcp_url": "पता",
+    "mcp_save": "सर्वर सहेजें",
+    "mcp_check": "जाँचें",
+    "mcp_remove": "हटाएँ",
+    "mcp_tools_count": "{{count}} टूल उपलब्ध",
+    "no_mcp": "अभी तक कोई MCP सर्वर नहीं।"
   },
   "workflow_steps": {
-    "step_http": "HTTP टूल"
+    "step_http": "HTTP टूल",
+    "step_mcp": "MCP टूल"
   },
   "workflow_http": {
     "server_only": "केवल सर्वर पर चलता है",
@@ -169,5 +191,27 @@
     "extract": "जवाब से मान",
     "extract_hint": "JSON जवाब में वैकल्पिक पथ, जैसे data.items[0].text. खाली: पूरा जवाब।",
     "variables": "आप उपयोग कर सकते हैं:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "वर्कफ़्लो एजेंट",
+    "llmskills_workflow_agent_desc": "सर्वर वर्कफ़्लो में एजेंट चरण: अपने निर्देश का पालन करता है और MCP व HTTP टूल को कॉल कर सकता है।"
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP सर्वर",
+    "mcp_choose_server": "सर्वर चुनें",
+    "mcp_no_servers": "अभी तक कोई MCP सर्वर नहीं। उन्हें सर्वर और वेबहुक में जोड़ें।",
+    "mcp_tool": "टूल",
+    "mcp_choose_tool": "टूल चुनें",
+    "mcp_arguments": "आर्गुमेंट (JSON)",
+    "mcp_schema": "टूल का इनपुट स्कीमा",
+    "agent_skill_off": "एजेंट का LLM तैयार नहीं है: \"वर्कफ़्लो एजेंट\" कौशल चालू करें।",
+    "agent_open_settings": "LLM सेटिंग्स खोलें",
+    "agent_max_steps": "चरण सीमा",
+    "agent_mcp_servers": "एजेंट द्वारा उपयोग योग्य MCP सर्वर",
+    "agent_http_tools": "एजेंट द्वारा कॉल योग्य HTTP टूल",
+    "agent_tool_name": "टूल का नाम",
+    "agent_tool_description": "टूल क्या करता है (एजेंट इसे पढ़ता है)",
+    "agent_add_http_tool": "HTTP टूल जोड़ें",
+    "agent_remove_tool": "टूल हटाएँ"
   }
 }

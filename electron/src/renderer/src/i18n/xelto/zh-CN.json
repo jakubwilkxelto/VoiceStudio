@@ -89,7 +89,18 @@
     "outbound_http_status": "服务器返回了错误。",
     "outbound_unreachable": "无法连接到服务器。",
     "outbound_extract": "响应中指定路径下没有值。",
-    "outbound_secret_missing": "此步骤使用的密钥尚未设置。请在“密钥”中添加。"
+    "outbound_secret_missing": "此步骤使用的密钥尚未设置。请在“密钥”中添加。",
+    "invalid_agent": "智能体需要一条指令，其 HTTP 工具需要唯一的名称和有效的请求。",
+    "invalid_mcp": "请选择一个 MCP 服务器及其中一个工具。",
+    "mcp_unreachable": "无法连接到 MCP 服务器。",
+    "mcp_timeout": "MCP 服务器未及时响应。",
+    "mcp_tool_error": "MCP 工具报告了错误。",
+    "mcp_arguments": "工具参数不是有效的 JSON 对象。",
+    "mcp_server_missing": "此 MCP 服务器已不存在。请在“服务器与 Webhook”中选择其他服务器。",
+    "agent_llm_unavailable": "智能体的 LLM 尚未就绪。请在 设置 → LLM 中开启“工作流智能体”技能。",
+    "agent_too_many_steps": "智能体未能在步骤上限内完成。",
+    "agent_timeout": "智能体未能及时完成。",
+    "agent_llm_failed": "LLM 请求失败。"
   },
   "engine": {
     "weights_label": "模型权重下载",
@@ -149,10 +160,21 @@
     "no_secrets": "还没有密钥。",
     "secret_saved": "密钥已保存。",
     "signing_secret": "签名密钥：用它校验回调中的 X-Xelto-Signature 请求头（请求体的 HMAC-SHA256）。只显示一次。",
-    "callback_hint": "在请求中添加 callback_url，运行结束后结果会发送到该地址。"
+    "callback_hint": "在请求中添加 callback_url，运行结束后结果会发送到该地址。",
+    "mcp_heading": "MCP 服务器",
+    "mcp_description": "MCP 步骤和智能体可调用其工具的服务器。请求头的值可以使用你的密钥。主机需要管理员允许。",
+    "mcp_id": "ID",
+    "mcp_name": "名称",
+    "mcp_url": "地址",
+    "mcp_save": "保存服务器",
+    "mcp_check": "检查",
+    "mcp_remove": "移除",
+    "mcp_tools_count": "可用工具：{{count}} 个",
+    "no_mcp": "还没有 MCP 服务器。"
   },
   "workflow_steps": {
-    "step_http": "HTTP 工具"
+    "step_http": "HTTP 工具",
+    "step_mcp": "MCP 工具"
   },
   "workflow_http": {
     "server_only": "仅在服务器上运行",
@@ -169,5 +191,27 @@
     "extract": "从响应中取值",
     "extract_hint": "JSON 响应中的可选路径，例如 data.items[0].text。留空：整个响应。",
     "variables": "可以使用："
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "工作流智能体",
+    "llmskills_workflow_agent_desc": "服务器工作流中的智能体步骤：按照指令执行，并可调用 MCP 和 HTTP 工具。"
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP 服务器",
+    "mcp_choose_server": "选择服务器",
+    "mcp_no_servers": "还没有 MCP 服务器。请在“服务器与 Webhook”中添加。",
+    "mcp_tool": "工具",
+    "mcp_choose_tool": "选择工具",
+    "mcp_arguments": "参数 (JSON)",
+    "mcp_schema": "工具输入结构",
+    "agent_skill_off": "智能体的 LLM 尚未就绪：请开启“工作流智能体”技能。",
+    "agent_open_settings": "打开 LLM 设置",
+    "agent_max_steps": "步骤上限",
+    "agent_mcp_servers": "智能体可使用的 MCP 服务器",
+    "agent_http_tools": "智能体可调用的 HTTP 工具",
+    "agent_tool_name": "工具名称",
+    "agent_tool_description": "工具的作用（智能体会读取）",
+    "agent_add_http_tool": "添加 HTTP 工具",
+    "agent_remove_tool": "移除工具"
   }
 }

@@ -89,7 +89,18 @@
     "outbound_http_status": "Sunucu bir hatayla yanıt verdi.",
     "outbound_unreachable": "Sunucuya ulaşılamadı.",
     "outbound_extract": "Yanıtta belirtilen yolda bir değer yok.",
-    "outbound_secret_missing": "Bu adımın kullandığı bir gizli değer ayarlanmamış. Gizli değerler bölümünden ekleyin."
+    "outbound_secret_missing": "Bu adımın kullandığı bir gizli değer ayarlanmamış. Gizli değerler bölümünden ekleyin.",
+    "invalid_agent": "Ajanın bir talimata, HTTP araçlarının da benzersiz adlara ve geçerli isteklere ihtiyacı var.",
+    "invalid_mcp": "Bir MCP sunucusu ve araçlarından birini seçin.",
+    "mcp_unreachable": "MCP sunucusuna ulaşılamadı.",
+    "mcp_timeout": "MCP sunucusu zamanında yanıt vermedi.",
+    "mcp_tool_error": "MCP aracı bir hata bildirdi.",
+    "mcp_arguments": "Araç bağımsız değişkenleri geçerli bir JSON nesnesi değil.",
+    "mcp_server_missing": "Bu MCP sunucusu artık yok. Sunucu ve webhook bölümünden başka birini seçin.",
+    "agent_llm_unavailable": "Ajanın LLM'i hazır değil. Ayarlar → LLM'de \"İş akışı ajanı\" becerisini açın.",
+    "agent_too_many_steps": "Ajan adım sınırı içinde bitiremedi.",
+    "agent_timeout": "Ajan zamanında bitiremedi.",
+    "agent_llm_failed": "LLM isteği başarısız oldu."
   },
   "engine": {
     "weights_label": "Model ağırlıkları indiriliyor",
@@ -149,10 +160,21 @@
     "no_secrets": "Henüz gizli değer yok.",
     "secret_saved": "Gizli değer kaydedildi.",
     "signing_secret": "İmza anahtarı: geri çağrılardaki X-Xelto-Signature başlığını (gövdenin HMAC-SHA256 değeri) bununla doğrulayın. Yalnızca bir kez gösterilir.",
-    "callback_hint": "Çalıştırma bitince sonucun gönderilmesi için isteğe callback_url ekleyin."
+    "callback_hint": "Çalıştırma bitince sonucun gönderilmesi için isteğe callback_url ekleyin.",
+    "mcp_heading": "MCP sunucuları",
+    "mcp_description": "Araçlarını MCP adımlarının ve ajanın çağırabildiği sunucular. Başlık değerleri gizli değerlerinizi kullanabilir. Ana bilgisayara yöneticinin izin vermesi gerekir.",
+    "mcp_id": "Kimlik",
+    "mcp_name": "Ad",
+    "mcp_url": "Adres",
+    "mcp_save": "Sunucuyu kaydet",
+    "mcp_check": "Denetle",
+    "mcp_remove": "Kaldır",
+    "mcp_tools_count": "{{count}} araç kullanılabilir",
+    "no_mcp": "Henüz MCP sunucusu yok."
   },
   "workflow_steps": {
-    "step_http": "HTTP aracı"
+    "step_http": "HTTP aracı",
+    "step_mcp": "MCP aracı"
   },
   "workflow_http": {
     "server_only": "Yalnızca sunucuda çalışır",
@@ -169,5 +191,27 @@
     "extract": "Yanıttan değer",
     "extract_hint": "JSON yanıtında isteğe bağlı yol, ör. data.items[0].text. Boş: yanıtın tamamı.",
     "variables": "Kullanabilecekleriniz:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "İş akışı ajanı",
+    "llmskills_workflow_agent_desc": "Sunucu iş akışlarındaki Ajan adımı: talimatını izler ve MCP ile HTTP araçlarını çağırabilir."
+  },
+  "workflow_tools": {
+    "mcp_server": "MCP sunucusu",
+    "mcp_choose_server": "Sunucu seçin",
+    "mcp_no_servers": "Henüz MCP sunucusu yok. Sunucu ve webhook bölümünden ekleyin.",
+    "mcp_tool": "Araç",
+    "mcp_choose_tool": "Araç seçin",
+    "mcp_arguments": "Bağımsız değişkenler (JSON)",
+    "mcp_schema": "Aracın girdi şeması",
+    "agent_skill_off": "Ajanın LLM'i hazır değil: \"İş akışı ajanı\" becerisini açın.",
+    "agent_open_settings": "LLM ayarlarını aç",
+    "agent_max_steps": "Adım sınırı",
+    "agent_mcp_servers": "Ajanın kullanabileceği MCP sunucuları",
+    "agent_http_tools": "Ajanın çağırabileceği HTTP araçları",
+    "agent_tool_name": "Araç adı",
+    "agent_tool_description": "Aracın ne yaptığı (ajan bunu okur)",
+    "agent_add_http_tool": "HTTP aracı ekle",
+    "agent_remove_tool": "Aracı kaldır"
   }
 }

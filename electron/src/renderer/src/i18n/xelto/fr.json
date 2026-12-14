@@ -89,7 +89,18 @@
     "outbound_http_status": "Le serveur a répondu par une erreur.",
     "outbound_unreachable": "Impossible de joindre le serveur.",
     "outbound_extract": "La réponse ne contient aucune valeur au chemin indiqué.",
-    "outbound_secret_missing": "Un secret utilisé par cette étape n’est pas défini. Ajoutez-le dans Secrets."
+    "outbound_secret_missing": "Un secret utilisé par cette étape n’est pas défini. Ajoutez-le dans Secrets.",
+    "invalid_agent": "L’agent a besoin d’une instruction, et ses outils HTTP de noms uniques et de requêtes valides.",
+    "invalid_mcp": "Choisissez un serveur MCP et l’un de ses outils.",
+    "mcp_unreachable": "Impossible de joindre le serveur MCP.",
+    "mcp_timeout": "Le serveur MCP n’a pas répondu à temps.",
+    "mcp_tool_error": "L’outil MCP a signalé une erreur.",
+    "mcp_arguments": "Les arguments de l’outil ne sont pas un objet JSON valide.",
+    "mcp_server_missing": "Ce serveur MCP n’existe plus. Choisissez-en un autre dans Serveur et webhook.",
+    "agent_llm_unavailable": "Le LLM de l’agent n’est pas prêt. Activez la compétence « Agent de workflow » dans Paramètres → LLM.",
+    "agent_too_many_steps": "L’agent n’a pas terminé dans sa limite d’étapes.",
+    "agent_timeout": "L’agent n’a pas terminé à temps.",
+    "agent_llm_failed": "La requête au LLM a échoué."
   },
   "engine": {
     "weights_label": "Téléchargement des poids du modèle",
@@ -149,10 +160,21 @@
     "no_secrets": "Aucun secret pour l’instant.",
     "secret_saved": "Secret enregistré.",
     "signing_secret": "Clé de signature : vérifiez avec elle l’en-tête X-Xelto-Signature (HMAC-SHA256 du corps) des rappels. Affichée une seule fois.",
-    "callback_hint": "Ajoutez callback_url à la requête pour que le résultat y soit envoyé à la fin."
+    "callback_hint": "Ajoutez callback_url à la requête pour que le résultat y soit envoyé à la fin.",
+    "mcp_heading": "Serveurs MCP",
+    "mcp_description": "Serveurs dont les outils peuvent être appelés par les étapes MCP et l’agent. Les valeurs d’en-tête peuvent utiliser vos secrets. L’administrateur doit autoriser l’hôte.",
+    "mcp_id": "ID",
+    "mcp_name": "Nom",
+    "mcp_url": "Adresse",
+    "mcp_save": "Enregistrer le serveur",
+    "mcp_check": "Vérifier",
+    "mcp_remove": "Retirer",
+    "mcp_tools_count": "{{count}} outils disponibles",
+    "no_mcp": "Aucun serveur MCP."
   },
   "workflow_steps": {
-    "step_http": "Outil HTTP"
+    "step_http": "Outil HTTP",
+    "step_mcp": "Outil MCP"
   },
   "workflow_http": {
     "server_only": "Uniquement sur le serveur",
@@ -169,5 +191,27 @@
     "extract": "Valeur de la réponse",
     "extract_hint": "Chemin facultatif dans la réponse JSON, par ex. data.items[0].text. Vide : toute la réponse.",
     "variables": "Vous pouvez utiliser :"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "Agent de workflow",
+    "llmskills_workflow_agent_desc": "L’étape Agent des workflows serveur : suit son instruction et peut appeler des outils MCP et HTTP."
+  },
+  "workflow_tools": {
+    "mcp_server": "Serveur MCP",
+    "mcp_choose_server": "Choisir un serveur",
+    "mcp_no_servers": "Aucun serveur MCP. Ajoutez-en dans Serveur et webhook.",
+    "mcp_tool": "Outil",
+    "mcp_choose_tool": "Choisir un outil",
+    "mcp_arguments": "Arguments (JSON)",
+    "mcp_schema": "Schéma d’entrée de l’outil",
+    "agent_skill_off": "Le LLM de l’agent n’est pas prêt : activez la compétence « Agent de workflow ».",
+    "agent_open_settings": "Ouvrir les paramètres LLM",
+    "agent_max_steps": "Limite d’étapes",
+    "agent_mcp_servers": "Serveurs MCP utilisables par l’agent",
+    "agent_http_tools": "Outils HTTP que l’agent peut appeler",
+    "agent_tool_name": "Nom de l’outil",
+    "agent_tool_description": "Ce que fait l’outil (l’agent le lit)",
+    "agent_add_http_tool": "Ajouter un outil HTTP",
+    "agent_remove_tool": "Retirer l’outil"
   }
 }

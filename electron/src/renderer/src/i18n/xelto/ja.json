@@ -89,7 +89,18 @@
     "outbound_http_status": "サーバーがエラーを返しました。",
     "outbound_unreachable": "サーバーに接続できませんでした。",
     "outbound_extract": "指定したパスに応答の値がありません。",
-    "outbound_secret_missing": "このステップが使うシークレットが設定されていません。シークレットで追加してください。"
+    "outbound_secret_missing": "このステップが使うシークレットが設定されていません。シークレットで追加してください。",
+    "invalid_agent": "エージェントには指示が必要で、HTTPツールには重複しない名前と正しいリクエストが必要です。",
+    "invalid_mcp": "MCPサーバーとそのツールを1つ選んでください。",
+    "mcp_unreachable": "MCPサーバーに接続できませんでした。",
+    "mcp_timeout": "MCPサーバーが時間内に応答しませんでした。",
+    "mcp_tool_error": "MCPツールがエラーを返しました。",
+    "mcp_arguments": "ツールの引数が有効なJSONオブジェクトではありません。",
+    "mcp_server_missing": "このMCPサーバーはもう存在しません。「サーバーとWebhook」で別のサーバーを選んでください。",
+    "agent_llm_unavailable": "エージェントのLLMが準備できていません。設定 → LLM で「ワークフローエージェント」スキルをオンにしてください。",
+    "agent_too_many_steps": "エージェントがステップ上限内に終わりませんでした。",
+    "agent_timeout": "エージェントが時間内に終わりませんでした。",
+    "agent_llm_failed": "LLMへのリクエストが失敗しました。"
   },
   "engine": {
     "weights_label": "モデルの重みのダウンロード",
@@ -149,10 +160,21 @@
     "no_secrets": "シークレットはまだありません。",
     "secret_saved": "シークレットを保存しました。",
     "signing_secret": "署名キー: コールバックの X-Xelto-Signature ヘッダー（本文の HMAC-SHA256）をこれで検証してください。表示は一度だけです。",
-    "callback_hint": "リクエストに callback_url を追加すると、実行終了時に結果がそこへ送信されます。"
+    "callback_hint": "リクエストに callback_url を追加すると、実行終了時に結果がそこへ送信されます。",
+    "mcp_heading": "MCPサーバー",
+    "mcp_description": "MCPステップとエージェントがツールを呼び出せるサーバーです。ヘッダー値にはシークレットを使えます。ホストは管理者の許可が必要です。",
+    "mcp_id": "ID",
+    "mcp_name": "名前",
+    "mcp_url": "アドレス",
+    "mcp_save": "サーバーを保存",
+    "mcp_check": "確認",
+    "mcp_remove": "削除",
+    "mcp_tools_count": "利用できるツール: {{count}}",
+    "no_mcp": "MCPサーバーはまだありません。"
   },
   "workflow_steps": {
-    "step_http": "HTTPツール"
+    "step_http": "HTTPツール",
+    "step_mcp": "MCPツール"
   },
   "workflow_http": {
     "server_only": "サーバーでのみ実行",
@@ -169,5 +191,27 @@
     "extract": "応答から取り出す値",
     "extract_hint": "JSON応答内のパス（任意）。例: data.items[0].text。空欄なら応答全体。",
     "variables": "使用できるもの:"
+  },
+  "settings_skills": {
+    "llmskills_workflow_agent_name": "ワークフローエージェント",
+    "llmskills_workflow_agent_desc": "サーバーワークフローのエージェントステップ。指示に従い、MCPやHTTPツールを呼び出せます。"
+  },
+  "workflow_tools": {
+    "mcp_server": "MCPサーバー",
+    "mcp_choose_server": "サーバーを選択",
+    "mcp_no_servers": "MCPサーバーはまだありません。「サーバーとWebhook」で追加してください。",
+    "mcp_tool": "ツール",
+    "mcp_choose_tool": "ツールを選択",
+    "mcp_arguments": "引数 (JSON)",
+    "mcp_schema": "ツールの入力スキーマ",
+    "agent_skill_off": "エージェントのLLMが準備できていません:「ワークフローエージェント」スキルをオンにしてください。",
+    "agent_open_settings": "LLM設定を開く",
+    "agent_max_steps": "ステップ上限",
+    "agent_mcp_servers": "エージェントが使えるMCPサーバー",
+    "agent_http_tools": "エージェントが呼び出せるHTTPツール",
+    "agent_tool_name": "ツール名",
+    "agent_tool_description": "ツールの役割（エージェントが読みます）",
+    "agent_add_http_tool": "HTTPツールを追加",
+    "agent_remove_tool": "ツールを削除"
   }
 }
