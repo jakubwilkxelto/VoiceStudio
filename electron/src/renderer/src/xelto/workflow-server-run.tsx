@@ -23,6 +23,7 @@ import { ApiError, absoluteApiBase, apiFetch, apiJson, apiPath } from '@/lib/api
 import { useXt } from './i18n';
 import { useXeltoWorkflowServer } from './workflow-sync';
 import { XeltoOutboundOff } from './workflow-http-step';
+import { XeltoMcpServers } from './workflow-tool-steps';
 
 export const POLL_MS = 2000;
 
@@ -345,6 +346,7 @@ function ServerRunDialog({
           </div>
         </section>
         <XeltoSecrets />
+        <XeltoMcpServers />
       </DialogContent>
     </Dialog>
   );

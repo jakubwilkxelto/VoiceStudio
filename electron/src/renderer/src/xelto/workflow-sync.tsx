@@ -21,6 +21,7 @@ import { WORKFLOW_STORAGE_KEY } from '@/features/workflows/workflow-model';
 import { ApiError, apiJson } from '@/lib/api/client';
 import { useXt } from './i18n';
 import { useXeltoUser } from './session';
+import { setXeltoServerSteps } from './workflow-tool-steps';
 
 export const WORKFLOWS_PATH = '/api/xelto/workflows';
 export const SYNC_DELAY_MS = 800;
@@ -109,6 +110,12 @@ export function XeltoWorkflowsGate({ children }: { children: ReactNode }) {
   // A language switch must not reload the library under an open editor.
   const xtRef = useRef(xt);
   xtRef.current = xt;
+
+  // Fork G2.3: steps that run only on the server (the Agent) are valid here.
+  useEffect(() => {
+    setXeltoServerSteps(sub !== null);
+    return () => setXeltoServerSteps(false);
+  }, [sub]);
 
   useEffect(() => {
     if (sub === null) return;

@@ -82,34 +82,47 @@ export function xeltoHttpSummary(step: { http?: XeltoHttpConfig }): string {
   return `${config.method} ${host}`;
 }
 
-/** Palette filter: the HTTP tool exists only where server runs do (multi-user mode). */
+/** Palette filter: the tool steps exist only where server runs do (multi-user mode). */
 export function useXeltoStepAvailable(): (kind: string) => boolean {
   const user = useXeltoUser();
-  return (kind) => kind !== 'http' || user !== null;
+  return (kind) => !['http', 'mcp'].includes(kind) || user !== null;
 }
 
 export function XeltoPaletteHint({ kind }: { kind: string }) {
   const xt = useXt();
-  if (kind !== 'http') return null;
+  const user = useXeltoUser();
+  // Server-only kinds; the agent too once server runs exist (fork G2.3).
+  if (!['http', 'mcp'].includes(kind) && !(kind === 'agent' && user)) return null;
   return <span className="opacity-70">{xt('workflow_http.server_only')}</span>;
 }
 
-/** Is any outbound call allowed on this server? null while unknown. */
-export function useXeltoOutboundEnabled(): boolean | null {
+export interface XeltoOutboundState {
+  enabled: boolean;
+  /** The "workflow_agent" LLM skill (fork G2.3). */
+  agent?: { ready: boolean; reason: string | null };
+}
+
+/** The server's outbound policy and agent skill state; null while unknown. */
+export function useXeltoOutbound(): XeltoOutboundState | null {
   const user = useXeltoUser();
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [state, setState] = useState<XeltoOutboundState | null>(null);
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    apiJson<{ enabled: boolean }>('/api/xelto/outbound').then(
-      (state) => !cancelled && setEnabled(state.enabled),
-      () => !cancelled && setEnabled(null),
+    apiJson<XeltoOutboundState>('/api/xelto/outbound').then(
+      (next) => !cancelled && setState(next),
+      () => !cancelled && setState(null),
     );
     return () => {
       cancelled = true;
     };
   }, [user]);
-  return enabled;
+  return state;
+}
+
+/** Is any outbound call allowed on this server? null while unknown. */
+export function useXeltoOutboundEnabled(): boolean | null {
+  return useXeltoOutbound()?.enabled ?? null;
 }
 
 export function XeltoOutboundOff() {
@@ -126,9 +139,12 @@ export function XeltoOutboundOff() {
 export function XeltoHttpStepFields({
   step,
   onChange,
+  embedded = false,
 }: {
   step: { kind: string; http?: XeltoHttpConfig };
   onChange(change: { http: XeltoHttpConfig }): void;
+  /** Inside another step's settings (an agent's HTTP tool): no server-only notes. */
+  embedded?: boolean;
 }) {
   const xt = useXt();
   if (step.kind !== 'http') return null;
@@ -140,8 +156,12 @@ export function XeltoHttpStepFields({
     });
   return (
     <div className="grid gap-2">
-      <p className="text-xs text-muted-foreground">{xt('workflow_http.server_only_note')}</p>
-      <XeltoOutboundOff />
+      {!embedded && (
+        <>
+          <p className="text-xs text-muted-foreground">{xt('workflow_http.server_only_note')}</p>
+          <XeltoOutboundOff />
+        </>
+      )}
       <label className="grid gap-1 text-sm">
         {xt('workflow_http.method')}
         <select
