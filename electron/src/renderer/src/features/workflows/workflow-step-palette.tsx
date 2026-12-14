@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import type { StepKind } from './workflow-model';
 import { STEP_ICONS } from './workflow-step-node';
 import { XeltoPaletteHint, useXeltoStepAvailable } from '@/xelto/workflow-http-step'; // XELTO: fork G2.2
+import { xeltoIsDraft } from '@/xelto/workflow-tool-steps'; // XELTO: fork G2.3
 
 /** Drag payload type for dropping a palette step onto the canvas. */
 export const STEP_DRAG_TYPE = 'application/x-voicestudio-workflow-step';
@@ -11,7 +12,7 @@ export const STEP_DRAG_TYPE = 'application/x-voicestudio-workflow-step';
 const GROUPS: StepKind[][] = [
   ['start', 'audio'],
   ['speak', 'transcribe', 'translate', 'convert', 'normalize'],
-  ['condition', 'agent', 'call', 'http'], // XELTO: 'http', fork G2.2
+  ['condition', 'agent', 'call', 'http', 'mcp'], // XELTO: 'http', fork G2.2; 'mcp', G2.3
   ['end'],
 ];
 
@@ -84,7 +85,7 @@ export function WorkflowStepPalette({
                 <TooltipContent side="right">
                   <span className="grid gap-0.5">
                     <span>{label}</span>
-                    {['agent', 'call'].includes(kind) && (
+                    {xeltoIsDraft(kind) /* XELTO: agent runs on the server, fork G2.3 */ && (
                       <span className="opacity-70">{t('workflows.local_draft')}</span>
                     )}
                     <XeltoPaletteHint kind={kind} />
