@@ -1,5 +1,9 @@
 """The server's workflow validation matches the editor's (fork G2).
 
+A case with ``browser_error`` holds a server-only step (fork G2.2): the
+editor refuses it with that code, the server judges it by ``error`` /
+``steps`` like any other case.
+
 ``fixtures/workflow_compile.json`` is shared with
 ``electron/src/renderer/src/xelto/workflow-server-parity.test.ts``.
 """
