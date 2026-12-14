@@ -5,6 +5,10 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Workflow (multiuser): krok „Narzędzie MCP” wywołuje narzędzie z własnego
+  serwera MCP (lista serwerów w „Serwer i webhook”), a krok Agent działa na
+  serwerze: model z umiejętności „Agent workflowu” wykonuje instrukcję i sam
+  wywołuje wybrane narzędzia MCP i HTTP (limit kroków i czasu).
 - Workflow (multiuser): krok „Narzędzie HTTP” wywołuje inny serwer (np. API
   albo n8n) i przekazuje jego odpowiedź dalej; klucze trzyma się jako
   zaszyfrowane sekrety. Webhook przyjmuje `callback_url` (podpisany wynik po

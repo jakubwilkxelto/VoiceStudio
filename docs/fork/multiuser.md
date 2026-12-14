@@ -228,7 +228,7 @@ uruchomionym wcześniej:
     (`DELETE …/hook`) albo usunąć workflow.
   - Wyniki: pliki w `workflow_runs/<run>/` obok `xelto.db`; trzymane jest 50
     ostatnich runów na workflow, starsze są usuwane razem z plikami.
-  - Kroki MCP i Agent to kolejny etap (G2.3).
+  - Kroki MCP i Agent: patrz niżej (G2.3).
 - **Wywołania wychodzące workflowów** (fork G2.2, `workflows/outbound.py`,
   `secrets.py`, migracja `x0005`): krok „Narzędzie HTTP”, `callback_url`
   i audio z URL idą przez jedną bramkę.
@@ -268,7 +268,33 @@ uruchomionym wcześniej:
     z krokiem Audio; host sprawdzany przy przyjęciu, plik pobierany na
     początku danego elementu.
   - `GET /api/xelto/outbound` mówi, czy połączenia są włączone (admin widzi
-    też listy hostów).
+    też listy hostów) i czy umiejętność Agenta jest gotowa (`agent`).
+- **Krok „Narzędzie MCP” i Agent** (fork G2.3, `workflows/mcp_client.py`,
+  `mcp_store.py`, `agent.py`, migracja `x0006`):
+  - Serwery MCP ma każdy użytkownik u siebie: `GET /api/xelto/mcp-servers`,
+    `PUT`/`DELETE …/mcp-servers/{id}` (`{name, url, headers}`; URL musi
+    przejść bramkę, inaczej 422), `GET …/mcp-servers/{id}/tools` (lista
+    narzędzi na żywo). Wartości nagłówków mogą używać `{{secret.NAME}}`,
+    wypełnianych dopiero przy połączeniu. Tylko transport streamable HTTP;
+    serwerów stdio nie ma (to uruchamianie procesów na serwerze). Klient MCP
+    (pakiet `mcp`) dostaje klienta HTTP z bramki: ta sama lista hostów,
+    przypięcie adresów i brak przekierowań co w kroku HTTP. 30 s na
+    wywołanie, wynik do 64 KiB.
+  - Krok MCP (`step.mcp = {server, tool, arguments}`): `arguments` to
+    szablon JSON (np. `{"text": {{input_json}}}`) wypełniany zmiennymi jak
+    w kroku HTTP; tekst narzędzia przechodzi do następnego kroku.
+  - Agent (istniejący rodzaj `agent`, w trybie multiuser już nie szkic):
+    instrukcja z pola kroku, model z umiejętności LLM „Agent workflowu”
+    (`workflow_agent`, rejestrowanej przez `xelto.install` tylko w trybie
+    multiuser; włączanie i dostawca w Ustawienia → LLM Umiejętności).
+    Narzędzia: wszystkie narzędzia wybranych serwerów MCP i żądania HTTP
+    zdefiniowane w kroku (model podaje `input`); bez narzędzi to zwykłe
+    „przetwórz tekst instrukcją”. Limity: `max_steps` tur (1–10, domyślnie
+    6), 180 s na krok, wynik narzędzia do 16 KiB. Błąd narzędzia wraca do
+    modelu jako kod, żeby mógł zareagować. W runie zostaje tylko liczba tur
+    (`agent_steps`), nigdy treść rozmowy ani argumenty.
+  - Edytor w przeglądarce obu kroków nie wykonuje (`unsupported`); na
+    desktopie Agent zostaje szkicem jak w upstreamie.
 - **Bearer JWT** (`authn.py`): dla skryptów i API zgodnego z OpenAI. Token
   z Keycloaka (np. konto serwisowe `voicestudio-cli`, grant `client_credentials`),
   `aud` = `voicestudio`, role z `resource_access.voicestudio.roles`.
@@ -569,6 +595,11 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
 - `workflow-http-step.tsx`: krok „Narzędzie HTTP” (pola w inspektorze,
   walidacja jak na serwerze, podsumowanie na kafelku, kafel w palecie tylko
   w multiuser, ostrzeżenie, gdy admin nie włączył połączeń).
+- `workflow-tool-steps.tsx`: krok „Narzędzie MCP” (serwer, narzędzie
+  z listy, szablon argumentów), pola Agenta (serwery MCP, narzędzia HTTP,
+  limit kroków, ostrzeżenie o niegotowej umiejętności) i sekcja „Serwery MCP”
+  w panelu „Serwer i webhook”. Flagę trybu serwera ustawia
+  `XeltoWorkflowsGate`; bez niej Agent jest szkicem.
 - `debounced-storage.ts`: zapis biblioteki workflowów do `localStorage`
   z opóźnieniem 300 ms zamiast przy każdej zmianie (upstream zapisywał
   w każdej klatce przeciągania kroku, co powodowało lagi).
