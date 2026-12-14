@@ -1,3 +1,16 @@
+import {
+  xeltoHttpIssue,
+  xeltoParseStep,
+  type XeltoHttpConfig,
+} from '@/xelto/workflow-http-step'; // XELTO: HTTP tool step, fork G2.2
+import {
+  xeltoAgentIssue,
+  xeltoMcpIssue,
+  xeltoParseToolStep,
+  type XeltoAgentConfig,
+  type XeltoMcpConfig,
+} from '@/xelto/workflow-tool-steps'; // XELTO: MCP and Agent steps, fork G2.3
+
 export const WORKFLOW_STORAGE_KEY = 'voicestudio.workflows.v1';
 
 export type StepKind =
@@ -11,7 +24,9 @@ export type StepKind =
   | 'transcribe'
   | 'translate'
   | 'convert'
-  | 'end';
+  | 'end'
+  | 'http' // XELTO: server-only HTTP tool step, fork G2.2
+  | 'mcp'; // XELTO: server-only MCP tool step, fork G2.3
 export const STEP_KINDS: StepKind[] = [
   'start',
   'agent',
@@ -24,6 +39,8 @@ export const STEP_KINDS: StepKind[] = [
   'translate',
   'convert',
   'end',
+  'http', // XELTO: fork G2.2
+  'mcp', // XELTO: fork G2.3
 ];
 
 export type ConditionMatch = 'contains' | 'equals' | 'starts' | 'ends';
@@ -49,6 +66,9 @@ export interface WorkflowStep {
   match?: ConditionMatch;
   media?: { id: string; name: string; type: string; size: number }[];
   scripts?: { name: string; text: string }[];
+  http?: XeltoHttpConfig; // XELTO: fork G2.2
+  mcp?: XeltoMcpConfig; // XELTO: fork G2.3
+  agent?: XeltoAgentConfig; // XELTO: fork G2.3
 }
 
 export interface WorkflowConnection {
@@ -200,6 +220,8 @@ export function parseWorkflowLibrary(raw: string | null, untitled: string): Work
                     )
                 : [],
               phone: typeof step.phone === 'string' ? step.phone.slice(0, 80) : '',
+              ...xeltoParseStep(step), // XELTO: keeps the HTTP step's settings, fork G2.2
+              ...xeltoParseToolStep(step), // XELTO: MCP and Agent settings, fork G2.3
             },
           ];
         });
@@ -329,7 +351,7 @@ export function addWorkflowStepAfter(
   return connectWorkflowSteps(next, source.id, next.steps[next.steps.length - 1].id, handle);
 }
 
-export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condition' | 'draft'; // XELTO: 'draft', fork G4
+export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condition' | 'draft' | 'http' | 'mcp' | 'agent'; // XELTO: 'draft', fork G4; 'http', G2.2; 'mcp', 'agent', G2.3
 
 /**
  * The setting a step still needs before the workflow can run, mirroring the
@@ -349,9 +371,14 @@ export function stepSetupIssue(step: WorkflowStep): StepSetupIssue | null {
     case 'condition':
       return step.text.trim() ? null : 'condition';
     // XELTO: draft steps the runner cannot execute block Run up front (fork G4).
-    case 'agent':
+    case 'agent': // XELTO: runs on the server in multi-user mode, fork G2.3
+      return xeltoAgentIssue(step);
     case 'call':
       return 'draft';
+    case 'http': // XELTO: fork G2.2
+      return xeltoHttpIssue(step);
+    case 'mcp': // XELTO: fork G2.3
+      return xeltoMcpIssue(step);
     default:
       return null;
   }

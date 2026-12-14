@@ -21,6 +21,8 @@ import {
   type StepSetupIssue,
   type WorkflowStep,
 } from './workflow-model';
+import { XeltoHttpIcon, xeltoHttpSummary } from '@/xelto/workflow-http-step'; // XELTO: fork G2.2
+import { XeltoMcpIcon, xeltoMcpSummary } from '@/xelto/workflow-tool-steps'; // XELTO: fork G2.3
 
 export const STEP_ICONS: Record<StepKind, typeof PlayIcon> = {
   start: PlayIcon,
@@ -34,6 +36,8 @@ export const STEP_ICONS: Record<StepKind, typeof PlayIcon> = {
   translate: LanguagesIcon,
   convert: ArrowLeftRightIcon,
   end: FlagIcon,
+  http: XeltoHttpIcon, // XELTO: fork G2.2
+  mcp: XeltoMcpIcon, // XELTO: fork G2.3
 };
 
 export type CanvasNode = Node<{
@@ -64,6 +68,10 @@ export function stepSummary(step: WorkflowStep, t: TFunction, voiceName?: string
       return [step.phone, step.text].filter(Boolean).join(' · ') || t('workflows.add_details');
     case 'condition':
       return `${t(`workflows.match_${step.match || 'contains'}`)} · ${step.text}`;
+    case 'http': // XELTO: fork G2.2
+      return xeltoHttpSummary(step);
+    case 'mcp': // XELTO: fork G2.3
+      return xeltoMcpSummary(step);
     default:
       return step.text || t('workflows.add_details');
   }

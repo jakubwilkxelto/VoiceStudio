@@ -8,8 +8,9 @@ from core.db import _plan_alembic, init_db
 from xelto import migrate
 
 XELTO_TABLES = {"xelto_users", "xelto_sessions", "xelto_row_owner", "xelto_file_owner", "xelto_meta",
-                "xelto_workflow_library"}
-HEAD = "x0003"
+                "xelto_workflow_library", "xelto_workflow_run", "xelto_workflow_hook",
+                "xelto_workflow_secret", "xelto_workflow_mcp_server"}
+HEAD = "x0006"
 
 
 def _tables(path) -> set[str]:

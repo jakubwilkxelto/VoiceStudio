@@ -100,6 +100,8 @@ Uwagi:
 | `OMNIVOICE_MULTIUSER_DB` | opcjonalnie: ścieżka bazy forka (domyślnie `xelto.db` obok `omnivoice.db`) |
 | `OMNIVOICE_MULTIUSER_AUDIT=1` | loguje stos każdego połączenia z bazą otwartego bez tożsamości |
 | `OMNIVOICE_MULTIUSER_FILES` | `strict` (domyślnie): plik bez ustalonego właściciela daje 404; `lenient`: serwowany każdemu zalogowanemu i logowany (tylko do diagnozy, ostrzeżenie przy starcie) |
+| `OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS` | hosty publiczne, z którymi workflowy mogą się łączyć (krok HTTP, callback, audio z URL), po przecinku; `*.example.com` = subdomeny. Puste (domyślnie): żadne wywołanie nie wychodzi |
+| `OMNIVOICE_WORKFLOW_OUTBOUND_PRIVATE_HOSTS` | usługi w sieci wewnętrznej (np. `n8n`), każda jako jawny wyjątek od blokady adresów prywatnych |
 
 Serwer **nie wystartuje**, gdy brakuje którejś z wymaganych zmiennych, gdy
 ustawiono `OMNIVOICE_TRUSTED_NETWORKS` lub `OMNIVOICE_TRUST_HOST_LOOPBACK`,
@@ -191,6 +193,108 @@ uruchomionym wcześniej:
   Nagrania źródłowe i wyniki uruchomień zostają w IndexedDB przeglądarki:
   w innej przeglądarce workflow się otworzy, ale nagranie wejściowe trzeba
   wskazać ponownie.
+- **Workflowy na serwerze i webhook** (fork G2, `backend/xelto/workflows/`,
+  tabele `xelto_workflow_run` i `xelto_workflow_hook`, migracja `x0004`):
+  zapisany workflow można uruchomić na serwerze (`POST
+  /api/xelto/workflows/{id}/run`) albo z innej aplikacji przez webhook (`POST
+  /api/xelto/hooks/{token}`). Wejście: `{"text": "..."}` (zastępuje teksty
+  kroku Start, fragmenty oddzielone linią `---`) albo formularz multipart
+  z plikami `audio` (workflow z krokiem Audio). Odpowiedź 202 z `run_id`
+  (webhook: także `status_url`); stan i wyniki: `GET /api/xelto/runs/{run}`
+  albo `GET /api/xelto/hooks/{token}/runs/{run}`, audio wyniku pod
+  `…/items/{n}/audio`. Pozostałe: `GET …/workflows/{id}/runs` (ostatnie 20),
+  `POST /api/xelto/runs/{run}/cancel`, `GET`/`POST`/`DELETE
+  …/workflows/{id}/hook` (stan / nowy token, stary przestaje działać /
+  wyłączenie).
+  - Walidacja to port `compileWorkflow` z edytora (`compile.py`); parytet
+    pilnują wspólne przypadki `tests/xelto_fork/fixtures/workflow_compile.json`
+    (pytest i vitest). Nazwy języków kroku „Tłumacz” mapuje
+    `languages.json`, generowany z tabel edytora (test wykrywa rozjazd).
+  - Kroki wywołują te same trasy co edytor (`/generate`,
+    `/tools/normalize-speech`, `/transcribe`, `/convert`, `/dub/translate`)
+    w procesie, przez `dispatch_as(identity)` bramy: ta sama polityka tras,
+    kontrola własności i przypisanie plików co przy żądaniu użytkownika. Nic
+    nie woła serwisów upstreamu bezpośrednio.
+  - Własna kolejka (jedno zadanie naraz), nie `task_manager`, żeby długi
+    workflow nie blokował dubbingu. GPU dzielą i tak trasy (pula GPU); 503
+    „zajęte” jest ponawiane. Po restarcie niedokończone runy są oznaczane jako
+    `failed`.
+  - Webhook: w bazie tylko SHA-256 tokenu; run działa jako właściciel, zawsze
+    z rolą zwykłego użytkownika (także gdy token utworzył admin). Zły albo
+    odwołany token i cudzy run dają 404. Limity: 10 żądań na minutę na token,
+    5 oczekujących runów na użytkownika (429), body 1 MiB (JSON) / 50 MiB
+    (audio). Klucz master nie uruchamia workflowów (403). Uwaga: wyłączenie
+    konta w Keycloaku nie wyłącza jego webhooków. Trzeba je odwołać
+    (`DELETE …/hook`) albo usunąć workflow.
+  - Wyniki: pliki w `workflow_runs/<run>/` obok `xelto.db`; trzymane jest 50
+    ostatnich runów na workflow, starsze są usuwane razem z plikami.
+  - Kroki MCP i Agent: patrz niżej (G2.3).
+- **Wywołania wychodzące workflowów** (fork G2.2, `workflows/outbound.py`,
+  `secrets.py`, migracja `x0005`): krok „Narzędzie HTTP”, `callback_url`
+  i audio z URL idą przez jedną bramkę.
+  - Domyślnie nic nie wychodzi: host musi być na
+    `OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS` (publiczne) albo
+    `OMNIVOICE_WORKFLOW_OUTBOUND_PRIVATE_HOSTS` (wyjątki w sieci wewnętrznej).
+    Tylko http(s), bez danych logowania w URL-u, bez przekierowań (3xx to
+    błąd), 30 s, odpowiedź do 1 MiB (audio do 50 MiB).
+  - Hosty publiczne idą przez `PublicDownloadTransport` upstreamu: każde
+    żądanie jest przypięte do sprawdzonego publicznego adresu z zachowaniem
+    TLS, więc nazwa z listy, która rozwiązuje się (albo zostanie przepięta)
+    na adres prywatny, jest odrzucana. Hosty z listy prywatnej łączą się
+    zwykłym klientem: admin ręczy za tę nazwę, także za jej DNS. Uwaga:
+    `OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS=1` (upstream) wyłącza blokadę adresów
+    prywatnych także tutaj.
+  - Krok HTTP (`step.http`: metoda, URL, nagłówki, body, `extract`) dostaje
+    tekst i oddaje tekst: odpowiedź albo wartość spod ścieżki JSON
+    (`data.items[0].text`). Zmienne: `{{input}}` (w URL-u kodowane
+    procentowo), `{{input_json}}` (literał JSON), `{{item.name}}`,
+    `{{secret.NAME}}`. Edytor w przeglądarce kroku nie wykonuje
+    (`unsupported`); jest tylko w palecie trybu multiuser.
+  - Sekrety: `GET /api/xelto/secrets` (tylko nazwy), `PUT`/`DELETE
+    /api/xelto/secrets/{NAME}`; wartości zaszyfrowane Fernetem z kluczem
+    z `OMNIVOICE_MULTIUSER_SECRET` (zmiana tego sekretu unieważnia zapisane
+    wartości), odszyfrowywane tylko na czas runu. Maks. 50 na użytkownika,
+    4 KiB każda.
+  - Błędy mają tylko kod (`workflowRun.outbound_*`); URL może nieść sekret,
+    więc nie trafia do runu ani do logu.
+  - `callback_url` (pole JSON albo formularza przy `/run` i webhooku):
+    sprawdzany przy przyjęciu (422), po zakończeniu runu dostaje `POST`
+    z widokiem runu; audio wyniku jest pod `{status_url}/items/{n}/audio`.
+    Przy webhooku nagłówek `X-Xelto-Signature: sha256=<HMAC-SHA256 treści>`
+    z kluczem `signing_secret` zwracanym raz przy tworzeniu adresu (klucz
+    wyliczany z sekretu wdrożenia i tokenu, nigdzie nie zapisany). Do 3
+    ponowień (1, 5, 25 s); wynik w polu `callback` runu (`sent`/`failed`).
+  - Audio z URL: `audio_url` albo `audio_urls` (maks. 50) dla workflowu
+    z krokiem Audio; host sprawdzany przy przyjęciu, plik pobierany na
+    początku danego elementu.
+  - `GET /api/xelto/outbound` mówi, czy połączenia są włączone (admin widzi
+    też listy hostów) i czy umiejętność Agenta jest gotowa (`agent`).
+- **Krok „Narzędzie MCP” i Agent** (fork G2.3, `workflows/mcp_client.py`,
+  `mcp_store.py`, `agent.py`, migracja `x0006`):
+  - Serwery MCP ma każdy użytkownik u siebie: `GET /api/xelto/mcp-servers`,
+    `PUT`/`DELETE …/mcp-servers/{id}` (`{name, url, headers}`; URL musi
+    przejść bramkę, inaczej 422), `GET …/mcp-servers/{id}/tools` (lista
+    narzędzi na żywo). Wartości nagłówków mogą używać `{{secret.NAME}}`,
+    wypełnianych dopiero przy połączeniu. Tylko transport streamable HTTP;
+    serwerów stdio nie ma (to uruchamianie procesów na serwerze). Klient MCP
+    (pakiet `mcp`) dostaje klienta HTTP z bramki: ta sama lista hostów,
+    przypięcie adresów i brak przekierowań co w kroku HTTP. 30 s na
+    wywołanie, wynik do 64 KiB.
+  - Krok MCP (`step.mcp = {server, tool, arguments}`): `arguments` to
+    szablon JSON (np. `{"text": {{input_json}}}`) wypełniany zmiennymi jak
+    w kroku HTTP; tekst narzędzia przechodzi do następnego kroku.
+  - Agent (istniejący rodzaj `agent`, w trybie multiuser już nie szkic):
+    instrukcja z pola kroku, model z umiejętności LLM „Agent workflowu”
+    (`workflow_agent`, rejestrowanej przez `xelto.install` tylko w trybie
+    multiuser; włączanie i dostawca w Ustawienia → LLM Umiejętności).
+    Narzędzia: wszystkie narzędzia wybranych serwerów MCP i żądania HTTP
+    zdefiniowane w kroku (model podaje `input`); bez narzędzi to zwykłe
+    „przetwórz tekst instrukcją”. Limity: `max_steps` tur (1–10, domyślnie
+    6), 180 s na krok, wynik narzędzia do 16 KiB. Błąd narzędzia wraca do
+    modelu jako kod, żeby mógł zareagować. W runie zostaje tylko liczba tur
+    (`agent_steps`), nigdy treść rozmowy ani argumenty.
+  - Edytor w przeglądarce obu kroków nie wykonuje (`unsupported`); na
+    desktopie Agent zostaje szkicem jak w upstreamie.
 - **Bearer JWT** (`authn.py`): dla skryptów i API zgodnego z OpenAI. Token
   z Keycloaka (np. konto serwisowe `voicestudio-cli`, grant `client_credentials`),
   `aud` = `voicestudio`, role z `resource_access.voicestudio.roles`.
@@ -481,7 +585,21 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
   czyta ją bez zmian), a `useXeltoWorkflowSync` odsyła zmiany 800 ms po
   ostatniej edycji oraz od razu przy zamknięciu karty (`keepalive`, do
   64 KB). Pusta biblioteka na serwerze dostaje jednorazowo lokalną. Gdy
-  serwer nie odpowiada, edycja idzie lokalnie z komunikatem.
+  serwer nie odpowiada, edycja idzie lokalnie z komunikatem. Udostępnia też
+  otwarty workflow i `flush()` panelowi uruchomień.
+- `workflow-server-run.tsx`: przycisk „Serwer i webhook” w pasku tytułu
+  workflowu otwiera dialog: uruchomienie zapisanego workflowu na serwerze
+  (najpierw zapis), lista runów z wynikami i anulowaniem, webhook (adres,
+  klucz podpisu i przykład `curl` pokazane raz, nowy adres, wyłączenie),
+  sekrety do kroków HTTP.
+- `workflow-http-step.tsx`: krok „Narzędzie HTTP” (pola w inspektorze,
+  walidacja jak na serwerze, podsumowanie na kafelku, kafel w palecie tylko
+  w multiuser, ostrzeżenie, gdy admin nie włączył połączeń).
+- `workflow-tool-steps.tsx`: krok „Narzędzie MCP” (serwer, narzędzie
+  z listy, szablon argumentów), pola Agenta (serwery MCP, narzędzia HTTP,
+  limit kroków, ostrzeżenie o niegotowej umiejętności) i sekcja „Serwery MCP”
+  w panelu „Serwer i webhook”. Flagę trybu serwera ustawia
+  `XeltoWorkflowsGate`; bez niej Agent jest szkicem.
 - `debounced-storage.ts`: zapis biblioteki workflowów do `localStorage`
   z opóźnieniem 300 ms zamiast przy każdej zmianie (upstream zapisywał
   w każdej klatce przeciągania kroku, co powodowało lagi).

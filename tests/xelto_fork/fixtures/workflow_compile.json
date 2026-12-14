@@ -1,0 +1,2668 @@
+{
+ "cases": [
+  {
+   "name": "speech then cleanup",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "b",
+    "c",
+    "z"
+   ],
+   "scripts": 2
+  },
+  {
+   "name": "missing voice",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": " "
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "voice"
+  },
+  {
+   "name": "empty script",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "scripts"
+  },
+  {
+   "name": "blank clip between separators",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\n\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "scripts"
+  },
+  {
+   "name": "cycle",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     },
+     {
+      "id": "b-a",
+      "source": "b",
+      "target": "a"
+     }
+    ]
+   },
+   "error": "graph"
+  },
+  {
+   "name": "stranded edge",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     }
+    ]
+   },
+   "error": "graph"
+  },
+  {
+   "name": "two inputs",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "x",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "hi",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "graph"
+  },
+  {
+   "name": "duplicate id",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "graph"
+  },
+  {
+   "name": "edge to nowhere",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     },
+     {
+      "id": "c-nope",
+      "source": "c",
+      "target": "nope"
+     }
+    ]
+   },
+   "error": "graph"
+  },
+  {
+   "name": "saved scripts win over text",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": "",
+      "scripts": [
+       {
+        "name": "x",
+        "text": "Hi"
+       }
+      ]
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "b",
+    "c",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "too many clips",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "x\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx\n---\nx",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "scripts"
+  },
+  {
+   "name": "clip too long",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "scripts"
+  },
+  {
+   "name": "normalize text",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "c",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "unsupported"
+  },
+  {
+   "name": "agent draft",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "agent",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "unsupported"
+  },
+  {
+   "name": "call draft",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "One\n---\nTwo",
+      "phone": ""
+     },
+     {
+      "id": "b",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "call",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-b",
+      "source": "a",
+      "target": "b"
+     },
+     {
+      "id": "b-c",
+      "source": "b",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "unsupported"
+  },
+  {
+   "name": "too short",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "x",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-z",
+      "source": "a",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "unsupported"
+  },
+  {
+   "name": "translate then speak",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Cześć",
+      "phone": ""
+     },
+     {
+      "id": "t",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "sourceLanguage": "Polish",
+      "language": "English"
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-t",
+      "source": "a",
+      "target": "t"
+     },
+     {
+      "id": "t-s",
+      "source": "t",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "t",
+    "s",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "translate to Auto",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Cześć",
+      "phone": ""
+     },
+     {
+      "id": "t",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "sourceLanguage": "Polish",
+      "language": "Auto"
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-t",
+      "source": "a",
+      "target": "t"
+     },
+     {
+      "id": "t-s",
+      "source": "t",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "language"
+  },
+  {
+   "name": "translate without source",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Cześć",
+      "phone": ""
+     },
+     {
+      "id": "t",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "language": "English"
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-t",
+      "source": "a",
+      "target": "t"
+     },
+     {
+      "id": "t-s",
+      "source": "t",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "language"
+  },
+  {
+   "name": "audio transcribe speak",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "audio",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "media": [
+       {
+        "id": "m",
+        "name": "clip.wav",
+        "type": "audio/wav",
+        "size": 1
+       }
+      ]
+     },
+     {
+      "id": "t",
+      "kind": "transcribe",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "n",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-t",
+      "source": "a",
+      "target": "t"
+     },
+     {
+      "id": "t-s",
+      "source": "t",
+      "target": "s"
+     },
+     {
+      "id": "s-n",
+      "source": "s",
+      "target": "n"
+     },
+     {
+      "id": "n-z",
+      "source": "n",
+      "target": "z"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "t",
+    "s",
+    "n",
+    "z"
+   ],
+   "audio": true
+  },
+  {
+   "name": "audio convert",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "audio",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "media": [
+       {
+        "id": "m",
+        "name": "clip.wav",
+        "type": "audio/wav",
+        "size": 1
+       }
+      ]
+     },
+     {
+      "id": "c",
+      "kind": "convert",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-c",
+      "source": "a",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "c",
+    "z"
+   ],
+   "audio": true
+  },
+  {
+   "name": "speak audio",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "audio",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "media": [
+       {
+        "id": "m",
+        "name": "clip.wav",
+        "type": "audio/wav",
+        "size": 1
+       }
+      ]
+     },
+     {
+      "id": "c",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-c",
+      "source": "a",
+      "target": "c"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "unsupported"
+  },
+  {
+   "name": "condition branches",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Yes please",
+      "phone": ""
+     },
+     {
+      "id": "q",
+      "kind": "condition",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "yes",
+      "phone": "",
+      "match": "starts"
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "y",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-q",
+      "source": "a",
+      "target": "q"
+     },
+     {
+      "id": "q-s",
+      "source": "q",
+      "target": "s",
+      "sourceHandle": "yes"
+     },
+     {
+      "id": "q-y",
+      "source": "q",
+      "target": "y",
+      "sourceHandle": "no"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "q",
+    "s",
+    "z",
+    "y"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "condition without phrase",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Yes please",
+      "phone": ""
+     },
+     {
+      "id": "q",
+      "kind": "condition",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "  ",
+      "phone": "",
+      "match": "starts"
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "y",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-q",
+      "source": "a",
+      "target": "q"
+     },
+     {
+      "id": "q-s",
+      "source": "q",
+      "target": "s",
+      "sourceHandle": "yes"
+     },
+     {
+      "id": "q-y",
+      "source": "q",
+      "target": "y",
+      "sourceHandle": "no"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "condition"
+  },
+  {
+   "name": "condition with two yes",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Yes please",
+      "phone": ""
+     },
+     {
+      "id": "q",
+      "kind": "condition",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "yes",
+      "phone": "",
+      "match": "starts"
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "y",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-q",
+      "source": "a",
+      "target": "q"
+     },
+     {
+      "id": "q-s",
+      "source": "q",
+      "target": "s",
+      "sourceHandle": "yes"
+     },
+     {
+      "id": "q-y",
+      "source": "q",
+      "target": "y",
+      "sourceHandle": "yes"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "graph"
+  },
+  {
+   "name": "branches re-merge",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hello",
+      "phone": ""
+     },
+     {
+      "id": "q",
+      "kind": "condition",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "hello",
+      "phone": ""
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "s2",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "w"
+     },
+     {
+      "id": "n",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-q",
+      "source": "a",
+      "target": "q"
+     },
+     {
+      "id": "q-s",
+      "source": "q",
+      "target": "s",
+      "sourceHandle": "yes"
+     },
+     {
+      "id": "q-s2",
+      "source": "q",
+      "target": "s2",
+      "sourceHandle": "no"
+     },
+     {
+      "id": "s-n",
+      "source": "s",
+      "target": "n"
+     },
+     {
+      "id": "s2-n",
+      "source": "s2",
+      "target": "n"
+     },
+     {
+      "id": "n-z",
+      "source": "n",
+      "target": "z"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "q",
+    "s",
+    "n",
+    "z",
+    "s2"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "merge with text on one side and speech on the other",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hello",
+      "phone": ""
+     },
+     {
+      "id": "q",
+      "kind": "condition",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "hello",
+      "phone": ""
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "n",
+      "kind": "normalize",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-q",
+      "source": "a",
+      "target": "q"
+     },
+     {
+      "id": "q-s",
+      "source": "q",
+      "target": "s",
+      "sourceHandle": "yes"
+     },
+     {
+      "id": "q-n",
+      "source": "q",
+      "target": "n",
+      "sourceHandle": "no"
+     },
+     {
+      "id": "s-n",
+      "source": "s",
+      "target": "n"
+     },
+     {
+      "id": "n-z",
+      "source": "n",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "unsupported"
+  },
+  {
+   "name": "server-only HTTP step",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "h",
+      "kind": "http",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "http": {
+       "method": "POST",
+       "url": "https://api.test"
+      }
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-h",
+      "source": "a",
+      "target": "h"
+     },
+     {
+      "id": "h-s",
+      "source": "h",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "steps": [
+    "a",
+    "h",
+    "s",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "server-only HTTP step without a URL",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "h",
+      "kind": "http",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "http": {
+       "method": "GET",
+       "url": ""
+      }
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-h",
+      "source": "a",
+      "target": "h"
+     },
+     {
+      "id": "h-s",
+      "source": "h",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "http"
+  },
+  {
+   "name": "server-only agent",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "m",
+      "kind": "agent",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Summarise.",
+      "phone": ""
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-s",
+      "source": "m",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "steps": [
+    "a",
+    "m",
+    "s",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "agent without an instruction",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "m",
+      "kind": "agent",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-s",
+      "source": "m",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "agent"
+  },
+  {
+   "name": "server-only MCP step",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "m",
+      "kind": "mcp",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "mcp": {
+       "server": "kb",
+       "tool": "lookup",
+       "arguments": "{}"
+      }
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-s",
+      "source": "m",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "steps": [
+    "a",
+    "m",
+    "s",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "MCP step without a tool",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "m",
+      "kind": "mcp",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "mcp": {
+       "server": "kb"
+      }
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-m",
+      "source": "a",
+      "target": "m"
+     },
+     {
+      "id": "m-s",
+      "source": "m",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "mcp"
+  }
+ ],
+ "conditions": [
+  {
+   "match": "contains",
+   "phrase": "Yes",
+   "value": "oh YES please",
+   "result": true
+  },
+  {
+   "match": "equals",
+   "phrase": "yes",
+   "value": " Yes ",
+   "result": true
+  },
+  {
+   "match": "equals",
+   "phrase": "yes",
+   "value": "yes!",
+   "result": false
+  },
+  {
+   "match": "starts",
+   "phrase": "hello",
+   "value": "Hello there",
+   "result": true
+  },
+  {
+   "match": "ends",
+   "phrase": "bye",
+   "value": "good BYE",
+   "result": true
+  },
+  {
+   "match": "contains",
+   "phrase": "I",
+   "value": "ı",
+   "result": false
+  }
+ ]
+}
