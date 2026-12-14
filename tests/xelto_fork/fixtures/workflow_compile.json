@@ -2147,6 +2147,168 @@
     ]
    },
    "error": "unsupported"
+  },
+  {
+   "name": "server-only HTTP step",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "h",
+      "kind": "http",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "http": {
+       "method": "POST",
+       "url": "https://api.test"
+      }
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-h",
+      "source": "a",
+      "target": "h"
+     },
+     {
+      "id": "h-s",
+      "source": "h",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "steps": [
+    "a",
+    "h",
+    "s",
+    "z"
+   ],
+   "scripts": 1
+  },
+  {
+   "name": "server-only HTTP step without a URL",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "h",
+      "kind": "http",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "http": {
+       "method": "GET",
+       "url": ""
+      }
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-h",
+      "source": "a",
+      "target": "h"
+     },
+     {
+      "id": "h-s",
+      "source": "h",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "browser_error": "unsupported",
+   "error": "http"
   }
  ],
  "conditions": [
