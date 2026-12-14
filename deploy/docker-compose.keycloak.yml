@@ -50,6 +50,12 @@ services:
       - OIDC_CLIENT_SECRET=${VOICESTUDIO_OIDC_CLIENT_SECRET:?set VOICESTUDIO_OIDC_CLIENT_SECRET}
       # MCP acts for one user per request only from phase P5 on.
       - OMNIVOICE_MCP_DISABLE=1
+      # Workflows may call other servers (HTTP tool step, result callbacks,
+      # audio from a URL) only at hosts listed here; empty = nothing leaves.
+      # Comma-separated; "*.example.com" allows its subdomains.
+      # - OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS=api.example.com,hooks.example.com
+      # Services on the internal network, each an explicit exception:
+      # - OMNIVOICE_WORKFLOW_OUTBOUND_PRIVATE_HOSTS=n8n
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:3900/health"]
       interval: 30s
