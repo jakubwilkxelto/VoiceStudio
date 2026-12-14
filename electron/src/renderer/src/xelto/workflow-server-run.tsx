@@ -54,10 +54,11 @@ export function publicUrl(path: string): string {
   return `${api}${path}`;
 }
 
-export function curlExample(url: string, audio: boolean): string {
-  return audio
-    ? `curl -X POST -F "audio=@clip.wav" ${url}`
-    : `curl -X POST -H "Content-Type: application/json" -d '{"text": "Hello"}' ${url}`;
+export function curlExample(url: string, audio: boolean, book = false): string {
+  if (audio) return `curl -X POST -F "audio=@clip.wav" ${url}`;
+  // Fork G4.2: a workflow with an audiobook step takes whole documents.
+  if (book) return `curl -X POST -F "document=@book.epub" ${url}`;
+  return `curl -X POST -H "Content-Type: application/json" -d '{"text": "Hello"}' ${url}`;
 }
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -81,7 +82,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function RunError({ error }: { error: string }) {
+export function RunError({ error }: { error: string }) {
   const { t, i18n } = useTranslation();
   // Step codes are the editor's own (workflowRun.*); anything else is the server's text.
   return <span>{error.startsWith('workflowRun.') && i18n.exists(error) ? t(error) : error}</span>;
@@ -128,8 +129,11 @@ function ServerRunDialog({
   const id = String(document.id);
   const steps = Array.isArray(document.steps) ? (document.steps as { kind?: string }[]) : [];
   const takesAudio = steps.some((step) => step.kind === 'audio');
+  const makesBook = steps.some((step) => step.kind === 'audiobook');
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const [documents, setDocuments] = useState<File[]>([]);
+  const documentInput = useRef<HTMLInputElement>(null);
   const [runs, setRuns] = useState<ServerRun[]>([]);
   const [hook, setHook] = useState<HookState | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -174,11 +178,17 @@ function ServerRunDialog({
         const form = new FormData();
         for (const file of files) form.append('audio', file, file.name);
         body = form;
+      } else if (documents.length) {
+        const form = new FormData();
+        for (const file of documents) form.append('document', file, file.name);
+        body = form;
       } else body = JSON.stringify(text.trim() ? { text } : {});
       await apiJson(`${base(id)}/run`, { method: 'POST', body });
       setText('');
       setFiles([]);
+      setDocuments([]);
       if (fileInput.current) fileInput.current.value = '';
+      if (documentInput.current) documentInput.current.value = '';
       await refresh();
     } catch (error) {
       fail(error);
@@ -242,13 +252,26 @@ function ServerRunDialog({
               onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
             />
           ) : (
-            <Textarea
-              value={text}
-              rows={3}
-              aria-label={xt('workflow_server.text_label')}
-              placeholder={xt('workflow_server.text_placeholder')}
-              onChange={(event) => setText(event.target.value)}
-            />
+            <>
+              <Textarea
+                value={text}
+                rows={3}
+                disabled={documents.length > 0}
+                aria-label={xt('workflow_server.text_label')}
+                placeholder={xt('workflow_server.text_placeholder')}
+                onChange={(event) => setText(event.target.value)}
+              />
+              <label className="grid gap-1 text-sm">
+                {xt('workflow_media.documents_label')}
+                <input
+                  ref={documentInput}
+                  type="file"
+                  accept=".txt,.md,.epub,.pdf"
+                  multiple
+                  onChange={(event) => setDocuments(Array.from(event.target.files ?? []))}
+                />
+              </label>
+            </>
           )}
           <div>
             <Button
@@ -315,8 +338,8 @@ function ServerRunDialog({
                 <CopyButton text={token} label={xt('workflow_server.copy')} />
               </div>
               <div className="flex items-center gap-1">
-                <code className="break-all">{curlExample(token, takesAudio)}</code>
-                <CopyButton text={curlExample(token, takesAudio)} label={xt('workflow_server.copy')} />
+                <code className="break-all">{curlExample(token, takesAudio, makesBook)}</code>
+                <CopyButton text={curlExample(token, takesAudio, makesBook)} label={xt('workflow_server.copy')} />
               </div>
               <p className="text-muted-foreground">{xt('workflow_server.hook_poll')}</p>
               {signing && (
