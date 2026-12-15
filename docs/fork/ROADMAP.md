@@ -79,7 +79,7 @@ Z `PLAN-26-10-2026.md` → Faza 5, niezaczęte:
 
 ### 4. Sekcja „Głos” niezależna od silnika
 
-Plan: [`plans/voice-engines.md`](plans/voice-engines.md). V1 gotowe na gałęzi `feat/voice-tts-screen`.
+Plan: [`plans/voice-engines.md`](plans/voice-engines.md). Etap 1 (V1–V4) gotowy na gałęzi `feat/voice-tts-screen`; etap 2 (silniki) niezaczęty.
 - Etap 1 (UI), osobne PR-y w tej kolejności:
   - V1: „Mowa z tekstu” zamiast „Klonuj” i wybór silnika w kompozytorze;
   - V2: „Moje głosy” i „Nowy głos” w Galerii;

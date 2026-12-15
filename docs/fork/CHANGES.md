@@ -6,6 +6,26 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Projektuj (nowy ekran, `/voice-design`): opisujesz głos swobodnym tekstem
+  i opcjonalnymi cechami (płeć, wiek, wysokość, tempo, barwa, charakter,
+  akcent), wybierasz silnik, który projektuje głosy (OmniVoice, VoxCPM2…),
+  i dostajesz 3 warianty do odsłuchu. Pod opisem widać, czy silnik go
+  zrozumie: silnik z listą cech pokazuje rozpoznane i pominięte słowa, silnik
+  swobodny czyta opis tak, jak jest. Wybrany wariant zostaje próbką
+  zapisanego głosu, więc głos działa w każdym silniku z klonowaniem. Stary
+  ekran z cechami OmniVoice jest dalej pod „Tryb cech OmniVoice”
+  ([plan V4](plans/voice-engines.md)).
+- Głos wielojęzyczny: w edycji głosu sekcja „Języki tego głosu”. Do głosu
+  można dodać nagranie w innym języku (np. czeskim); generowanie w tym
+  języku używa go zamiast nagrania głównego, inne języki dalej mówią
+  z głównego. Działa w Mowie z tekstu, dubbingu (render i podgląd segmentu),
+  `/v1/audio/speech` i `/ws/tts`. Audiobook i Batch na razie używają
+  nagrania głównego ([plan V3](plans/voice-engines.md)).
+- Galeria: nowa, domyślna zakładka „Moje głosy” z edycją, zmianą nazwy
+  i usuwaniem głosów, z plakietką, w czym głos działa, i językami jego nagrań.
+  Przycisk „Nowy głos”: zaprojektuj z opisu, sklonuj z nagrania (otwiera
+  wybór głosu w Mowie z tekstu) albo importuj nagranie
+  ([plan V2](plans/voice-engines.md)).
 - Głos: „Klonuj” nazywa się teraz „Mowa z tekstu” (nawigacja, strona główna,
   paleta poleceń, tytuł ekranu). W kompozytorze jest wybór silnika dla
   ujęcia: „Z ustawień” albo inny zainstalowany silnik, z opisem możliwości
