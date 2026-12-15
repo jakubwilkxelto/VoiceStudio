@@ -1,3 +1,4 @@
+import './voice-design/voice-design.css'; // fork V4: nav colour for /voice-design
 // XELTO fork: one sentence on what Clone and Design are for (fork plan E5).
 // Users looked for "read this text aloud" and did not know it lives in Clone,
 // while Design only creates a new voice from traits. Fork plan V1 renames Clone
@@ -8,6 +9,7 @@ import { useXt } from './i18n';
 const HINTS: Record<string, string> = {
   '/clone': 'nav.clone_hint',
   '/design': 'nav.design_hint',
+  '/voice-design': 'nav.design_hint', // fork V4
 };
 
 const LABELS: Record<string, string> = {

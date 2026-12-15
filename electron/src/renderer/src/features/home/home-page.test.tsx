@@ -249,7 +249,7 @@ it('separates three primary creation actions and describes all nine destinations
   const primary = clone.parentElement!;
   expect(Array.from(primary.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual([
     '/clone',
-    '/design',
+    '/voice-design', // XELTO: fork V4 (Design card opens the engine-agnostic page)
     '/dub',
   ]);
   expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(6);

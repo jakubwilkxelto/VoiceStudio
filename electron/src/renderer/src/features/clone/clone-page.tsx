@@ -4,6 +4,7 @@ import { EditProfile } from './edit-profile';
 import { xeltoCloneUsable } from '@/xelto/use-in-clone'; // XELTO: fork E5
 import { useXeltoTtsScope } from '@/xelto/tts-engine-choice'; // XELTO: fork V1
 import { useXeltoNavLabel } from '@/xelto/nav-hints'; // XELTO: fork V1
+import { useXeltoAddVoiceRequest } from '@/xelto/add-voice-request'; // XELTO: fork V2
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
 import { useReferenceTranscript } from '@/hooks/use-reference-transcript';
@@ -77,6 +78,7 @@ export function ClonePage() {
   );
   const hasVoice = selectedId ? Boolean(selectedVoice) : Boolean(reference.file?.size);
   const [changingVoice, setChangingVoice] = useState(false);
+  useXeltoAddVoiceRequest(() => setChangingVoice(true)); // XELTO: fork V2 (Gallery → New voice → Clone)
   const [showDemoCoachmark, setShowDemoCoachmark] = useState(false);
   const [skippedFile, setSkippedFile] = useState<File | null>(null);
   const savingUpload =

@@ -109,7 +109,7 @@ export function HomePage() {
       description: cloneHint ?? t('clone.reference_hint'), // XELTO: fork E5
     },
     {
-      to: '/design',
+      to: '/voice-design', // XELTO: fork V4
       label: t('designWorkspace.title'),
       description: designHint ?? t('homeUi.design'), // XELTO: fork E5
     },

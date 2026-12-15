@@ -51,6 +51,7 @@ import {
   writeDraft,
 } from '@/features/design/design-draft';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
+import { XeltoVoiceReach } from '@/xelto/voice-reach'; // XELTO: fork V2
 import {
   PreviewButton,
   VIRTUALIZE_ABOVE,
@@ -313,6 +314,8 @@ export function SavedVoices({
                       {formatRelative(profile.created_at, i18n.language)}
                     </p>
                   )}
+                  {/* XELTO: fork V2 — what the voice works with */}
+                  {library && <XeltoVoiceReach profile={profile} />}
                 </div>
                 <div className="absolute right-2 z-20 flex items-center gap-0.5 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity duration-150 group-hover/profile:opacity-100 group-focus-within/profile:opacity-100">
                   {profile.ref_audio_path ||

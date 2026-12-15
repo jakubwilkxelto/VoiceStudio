@@ -38,6 +38,8 @@ import { setCloneSetting } from '@/lib/store/clone-settings';
 import { onStorageKey } from '@/lib/storage-events';
 import { useAfterPaint } from '@/hooks/use-after-paint';
 import { Skeleton } from '@/components/ui/skeleton';
+import { XeltoMyVoices, xeltoGalleryZones, xeltoInitialZone, type XeltoGalleryZone } from '@/xelto/my-voices'; // XELTO: fork V2
+import { XeltoNewVoiceMenu } from '@/xelto/new-voice-menu'; // XELTO: fork V2
 
 const FACET_LABELS: Record<string, string> = {
   gender: 'clone.cat_Gender',
@@ -53,7 +55,7 @@ export function GalleryPage() {
   const cardsReady = useAfterPaint();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [zone, setZone] = useState<'archetypes' | 'imports' | 'community'>('archetypes');
+  const [zone, setZone] = useState<XeltoGalleryZone>(xeltoInitialZone); // XELTO: fork V2 (My voices first)
   const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -201,7 +203,7 @@ export function GalleryPage() {
           aria-label={t('nav.gallery')}
           className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted/40 p-0.5 ring-1 ring-inset ring-border/50"
         >
-          {(['archetypes', 'community', 'imports'] as const).map((value) => (
+          {xeltoGalleryZones(['archetypes', 'community', 'imports'] as const).map((value) => ( // XELTO: fork V2
             <Button
               key={value}
               size="sm"
@@ -215,8 +217,13 @@ export function GalleryPage() {
             </Button>
           ))}
         </div>
+        {/* XELTO: fork V2 — New voice */}
+        <XeltoNewVoiceMenu onImport={() => setZone('imports')} disabled={saving !== null} />
       </WorkspaceHeader>
-      {zone === 'community' ? (
+      {/* XELTO: fork V2 — My voices */}
+      {zone === 'mine' ? (
+        <XeltoMyVoices />
+      ) : zone === 'community' ? (
         <CommunityView favorites={favorites} toggleFavorite={toggleFavorite} />
       ) : zone === 'imports' ? (
         <ImportsView />
