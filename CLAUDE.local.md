@@ -198,3 +198,17 @@ docker compose --env-file deploy/keycloak/.env.local \
 | `electron/src/renderer/src/components/app-shell/workspace-menu.tsx` (`NavigationLink`) | `useXeltoNavT(to)` zamiast `useTranslation()` | fork V1: nazwa „Mowa z tekstu” dla `/clone` (`xelto/nav-hints.ts`) |
 | `electron/src/renderer/src/features/home/home-page.tsx` | `useXeltoNavLabel('/clone')` + `cloneLabel ??` w etykiecie karty | fork V1 |
 | `electron/src/renderer/src/components/command-palette-dialog.tsx` | import + `useXeltoNavLabel('/clone')` + `xeltoCloneLabel ??` w etykiecie + słowo `'tts'` | fork V1 |
+| `electron/src/renderer/src/features/gallery/gallery-page.tsx` (`GalleryPage`) | 2 importy + `useState<XeltoGalleryZone>(xeltoInitialZone)` + `xeltoGalleryZones([...])` + `<XeltoNewVoiceMenu>` w nagłówku + gałąź `zone === 'mine' ? <XeltoMyVoices />` | „Moje głosy” i „Nowy głos” w Galerii (`xelto/my-voices.tsx`, `xelto/new-voice-menu.tsx`, fork V2) |
+| `electron/src/renderer/src/features/clone/voices-sidebar.tsx` (`SavedVoices`, wiersz biblioteki) | import + `{library && <XeltoVoiceReach profile />}` pod datą | plakietka „działa w” i języki wariantów (`xelto/voice-reach.tsx`, fork V2/V3) |
+| `electron/src/renderer/src/features/clone/clone-page.tsx` (`ClonePage`) | import + `useXeltoAddVoiceRequest(() => setChangingVoice(true))` | „Nowy głos → Sklonuj z nagrania” otwiera wybór głosu (`xelto/add-voice-request.ts`, fork V2) |
+| `electron/src/renderer/src/features/clone/edit-profile.tsx` | import + `<XeltoVoiceLanguages>` po polu języka | warianty językowe głosu (`xelto/voice-languages.tsx`, fork V3) |
+| `electron/src/renderer/src/features/clone/edit-profile-replace.test.tsx` | `vi.mock('@/xelto/voice-languages', …)` | fork V3: sekcja ma własne zapytania |
+| `backend/api/routers/generation.py` (`_resolve_profile_conditioning`, koniec) | import + `return _xelto_variant(row, out)` | wariant językowy zamiast referencji bazowej (`xelto/profile_variants.py`, fork V3) |
+| `backend/api/routers/dub_generate.py` (import, `_gen` w `_run_dub`, `preview_segment`) | import + 2× `ref_audio, ref_text = _xelto_variant_ref(…)` | fork V3: wariant w dubbingu i podglądzie segmentu |
+| `backend/api/routers/openai_compat.py` (`create_speech`) | import + `_xelto_variant(row["id"], kw)` | fork V3: wariant w `/v1/audio/speech` |
+| `backend/api/routers/tts_stream.py` (`build_stream_kwargs`) | import + `_xelto_variant(row["id"], kw)` | fork V3: wariant w `/ws/tts` i telefonii |
+| `tests/fixtures/api_routes.txt` | 5 linii tras wariantów (`/profiles/{profile_id}/variants…`, `/profiles-variants`) | fork V3; przy konflikcie: `uv run python scripts/dump_api_routes.py`, potem LF |
+| `electron/src/renderer/src/routes/index.ts` | `XeltoVoiceDesignPage` (lazy) + wpis w `PAGES` + `xeltoVoiceDesignRoute` (`/voice-design`) + wpis w `addChildren` | nowe Projektuj (`xelto/voice-design/`, fork V4) |
+| `electron/src/renderer/src/components/app-shell/workspace-menu.tsx` (`Destination`, `voiceDestinations`, `iconMotion`) | `'/voice-design'` w typie + destynacja „Projektuj” na `/voice-design` + wpis `iconMotion` | fork V4 (kolor ikony w `xelto/voice-design/voice-design.css`) |
+| `electron/src/renderer/src/features/home/home-page.tsx` (karta Projektuj) | `to: '/voice-design'` | fork V4 |
+| `electron/src/renderer/src/features/home/home-page.test.tsx` (`separates three primary creation actions…`) | `'/voice-design'` zamiast `'/design'` w oczekiwanych linkach | fork V4: nowe zachowanie |
