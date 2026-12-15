@@ -85,6 +85,26 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 - Jakość poprawek: przyczyna źródłowa + test regresyjny.
 - Electron to jedyne UI desktop/web; mobile — wspólny kontrakt `mobile/contract/SPEC.md`.
 
+## Uruchomienie w Dockerze
+
+Fork uruchamiamy **zawsze** przez compose multiuser z Keycloakiem — buduje obraz
+z tej kopii roboczej. Nie podawaj `deploy/docker-compose.yml` z profilami
+`cpu`/`gpu`: to compose upstreamu, pobiera gotowy obraz bez kodu forka.
+
+Lokalnie (http://studio.localhost, logowanie na http://auth.localhost), Git Bash,
+z katalogu `VoiceStudio/`:
+
+```sh
+docker compose --env-file deploy/keycloak/.env.local \
+  -f deploy/docker-compose.keycloak.yml \
+  -f deploy/keycloak/docker-compose.local.yml up -d --build
+```
+
+- Pierwszy raz: `cp deploy/keycloak/.env.local.example deploy/keycloak/.env.local` i uzupełnij.
+- Logi: ta sama komenda z `logs -f` zamiast `up -d --build`; stop: `down`.
+- Produkcja (TLS, prawdziwe domeny): `--env-file deploy/keycloak/.env` i tylko
+  `-f deploy/docker-compose.keycloak.yml`. Szczegóły: `docs/fork/multiuser.md`.
+
 ## Rejestr punktów zaczepienia w kodzie upstreamu
 
 | Plik | Co dodano | Funkcja forka |
@@ -171,3 +191,10 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 | `electron/src/renderer/src/features/projects/project-actions.ts` (`reveal`) | import + `if (xeltoDownloadExport(record)) return;` | eksport z workflowu pobierany zamiast „Pokaż w folderze” (fork G4.4) |
 | `electron/src/renderer/src/features/projects/project-library-rows.tsx` (przycisk eksportu) | import + `<XeltoExportLabel record>` wokół ikony i etykiety | „Pobierz” dla eksportu z workflowu (fork G4.4) |
 | `electron/src/renderer/src/features/workflows/workflows-page.tsx` (`WorkflowCanvas`) | 2 importy + `useXeltoConnectionRules(document)` + `{...xeltoRules}` na `<ReactFlow>` + `<XeltoWorkflowHeaderActions … />` w `WorkspaceHeader` | kontrola połączeń, „Mapa kroków”, „Historia” (fork G5) |
+| `electron/src/renderer/src/hooks/use-engines.ts` (`useEngines`) | import + `const data = useXeltoEnginesView(query.data)` zamiast `query.data` w wyniku | silnik wybrany na ekranie Mowa z tekstu jako aktywny (`xelto/tts-engine-choice.ts`, fork V1) |
+| `electron/src/renderer/src/hooks/use-generate.ts` (`engineId`) | import + `xeltoPinnedEngine(...) ??` na początku wyboru silnika ujęcia | fork V1: ujęcie przypięte do wybranego silnika |
+| `electron/src/renderer/src/features/clone/clone-page.tsx` (`ClonePage`) | 2 importy + `useXeltoTtsScope()` + `xeltoTitle ?? t('clone.title')` w `<h1>` | fork V1: zakres wyboru silnika, tytuł „Mowa z tekstu” |
+| `electron/src/renderer/src/features/clone/action-bar.tsx` (`Overrides`, `ActionBar`) | 3 importy + `useEngines().activeTts` + `xeltoSliderApplies(...)` w filtrze suwaków „Zaawansowane” + `<XeltoTtsEnginePicker>` w osobnym wierszu nad wierszem kontrolek + `w-full … @md/composer:w-auto` na kontenerze akcji + `flex-1 … @md/composer:flex-none` na przycisku Synthesize | fork V1: wybór silnika (`xelto/tts-engine-picker.tsx`), suwaki OmniVoice tylko dla OmniVoice |
+| `electron/src/renderer/src/components/app-shell/workspace-menu.tsx` (`NavigationLink`) | `useXeltoNavT(to)` zamiast `useTranslation()` | fork V1: nazwa „Mowa z tekstu” dla `/clone` (`xelto/nav-hints.ts`) |
+| `electron/src/renderer/src/features/home/home-page.tsx` | `useXeltoNavLabel('/clone')` + `cloneLabel ??` w etykiecie karty | fork V1 |
+| `electron/src/renderer/src/components/command-palette-dialog.tsx` | import + `useXeltoNavLabel('/clone')` + `xeltoCloneLabel ??` w etykiecie + słowo `'tts'` | fork V1 |
