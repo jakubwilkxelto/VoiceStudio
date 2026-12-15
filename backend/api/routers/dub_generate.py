@@ -46,6 +46,7 @@ from services.incremental import segment_fingerprint, fit_fingerprint
 from xelto.dub_engine import dub_engine_key as _xelto_dub_engine_key  # XELTO: fork D1
 from xelto.dub_language import check_source_language as _xelto_check_source_language  # XELTO: fork A2
 from xelto.dub_timing import clamp_to_media as _xelto_clamp_to_media  # XELTO: fork B1
+from xelto.profile_variants import apply_to_ref as _xelto_variant_ref  # XELTO: fork V3
 from services.dub_speech_checkpoints import SpeechCheckpoints
 from services import dub_clip_takes
 from services.dub_speech_preview import preview_path, prune_previews, save_preview
@@ -1607,7 +1608,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                             ref_audio = contained_join(VOICES_DIR, row["ref_audio_path"])
                             ref_text = stored_reference_transcript(row)
                             used_seed = row["seed"]
-                            
+                        ref_audio, ref_text = _xelto_variant_ref(profile_id, lang, ref_audio, ref_text)  # XELTO: fork V3
+
                         if not instruct_str:
                             try:
                                 _vd = row["vd_states"]
@@ -2817,6 +2819,7 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
                 elif row["ref_audio_path"]:
                     ref_audio = contained_join(VOICES_DIR, row["ref_audio_path"])
                     ref_text = stored_reference_transcript(row)
+                ref_audio, ref_text = _xelto_variant_ref(pid, lang, ref_audio, ref_text)  # XELTO: fork V3
                 if not instruct_str and row["instruct"]:
                     instruct_str = row["instruct"]
 

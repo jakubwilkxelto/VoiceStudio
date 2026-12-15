@@ -195,6 +195,8 @@ def build_stream_kwargs(data: dict) -> dict:
                     kw["ref_text"] = stored_ref_text
                 if row["instruct"] and not data.get("instruct"):
                     kw["instruct"] = row["instruct"]
+                from xelto.profile_variants import apply_to_kwargs as _xelto_variant  # XELTO: fork V3
+                _xelto_variant(row["id"], kw)  # XELTO: fork V3 (per-language reference clip)
             else:
                 kw["voice"] = voice
         except Exception:

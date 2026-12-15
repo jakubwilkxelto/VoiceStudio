@@ -974,6 +974,8 @@ async def create_speech(req: SpeechRequest):
             # A profile's remembered seed keeps repeat requests for it reproducible.
             if req.seed is None and row["seed"] is not None:
                 kw["seed"] = row["seed"]
+            from xelto.profile_variants import apply_to_kwargs as _xelto_variant  # XELTO: fork V3
+            _xelto_variant(row["id"], kw)  # XELTO: fork V3 (per-language reference clip)
         else:
             # Not a profile — forward as an engine preset name.
             kw["voice"] = voice

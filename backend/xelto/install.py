@@ -53,11 +53,17 @@ def install(app, *, oidc_transport=None) -> None:
 
 def _include_fork_routes(app) -> None:
     """Routes the fork adds in every mode, not only multi-user (fork plan E3)."""
+    from xelto import profile_variants
     from xelto.speaker_profile import ROUTE, router as speaker_profile
 
     # Tests install into one app more than once; a route must not repeat.
-    if not any(getattr(route, "path", None) == ROUTE for route in app.router.routes):
+    paths = {getattr(route, "path", None) for route in app.router.routes}
+    if ROUTE not in paths:
         app.include_router(speaker_profile)
+    # Per-language reference clips of a voice (fork plan V3).
+    if profile_variants.ROUTES[0] not in paths:
+        app.include_router(profile_variants.router)
+    profile_variants.install_delete_cleanup()
 
 
 def _check_browser_origin(settings: Settings) -> None:
