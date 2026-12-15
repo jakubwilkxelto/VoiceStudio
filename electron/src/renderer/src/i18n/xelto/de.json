@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Beliebigen Text mit einer gespeicherten Stimme oder einer Stimme aus einer Aufnahme vorlesen",
-    "design_hint": "Neue Stimme aus Merkmalen erstellen und dann in Klonen verwenden"
+    "design_hint": "Neue Stimme aus Merkmalen erstellen und dann in Text zu Sprache verwenden",
+    "clone_label": "Text zu Sprache"
   },
   "design": {
-    "use_in_clone": "In Klonen verwenden",
+    "use_in_clone": "In Text zu Sprache verwenden",
     "keep_seed": "Seed behalten",
     "keep_seed_hint": "Jede neue Aufnahme erhält einen neuen Seed und ist damit eine andere Variante der Stimme. Einschalten, um dieselbe Stimme erneut zu erzeugen.",
     "long_text_hint": "Langer Text kann verzerrt klingen. Entwirf die Stimme mit einer kurzen Probe, speichere sie und erzeuge den ganzen Text unter {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "fertig",
     "step_failed": "Fehler",
     "step_cancelled": "abgebrochen"
+  },
+  "tts_engine": {
+    "label": "Engine",
+    "hint": "Die Engine für diese Aufnahme. „Einstellungen“ folgt Einstellungen → Modelle; andere installierte Engines gelten nur auf diesem Bildschirm.",
+    "follow_settings": "Einstellungen ({{engine}})",
+    "cap_clone": "klont",
+    "cap_presets": "Stimmen: {{count}}",
+    "cap_design": "gestaltet",
+    "cap_languages": "Sprachen: {{count}}",
+    "cap_multi": "viele Sprachen"
   }
 }

@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Lire n’importe quel texte avec une voix enregistrée ou la voix d’un enregistrement",
-    "design_hint": "Créer une nouvelle voix à partir de traits, puis l’utiliser dans Cloner"
+    "design_hint": "Créez une voix à partir de traits, puis utilisez-la dans Synthèse vocale",
+    "clone_label": "Synthèse vocale"
   },
   "design": {
-    "use_in_clone": "Utiliser dans Cloner",
+    "use_in_clone": "Utiliser dans Synthèse vocale",
     "keep_seed": "Garder la graine",
     "keep_seed_hint": "Chaque nouvelle prise reçoit une nouvelle graine : c'est donc une autre variante de la voix. Activez pour générer à nouveau la même voix.",
     "long_text_hint": "Un texte long peut sortir déformé. Concevez la voix sur un court extrait, enregistrez-la, puis générez le texte complet dans {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "terminé",
     "step_failed": "échec",
     "step_cancelled": "annulé"
+  },
+  "tts_engine": {
+    "label": "Moteur",
+    "hint": "Le moteur qui génère cette prise. « Paramètres » suit Paramètres → Modèles ; les autres moteurs installés ne s’appliquent que sur cet écran.",
+    "follow_settings": "Paramètres ({{engine}})",
+    "cap_clone": "clone",
+    "cap_presets": "voix : {{count}}",
+    "cap_design": "conçoit",
+    "cap_languages": "langues : {{count}}",
+    "cap_multi": "nombreuses langues"
   }
 }

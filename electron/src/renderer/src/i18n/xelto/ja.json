@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "保存した声や録音の声で任意のテキストを読み上げます",
-    "design_hint": "特徴から新しい声を作り、クローンで使います"
+    "design_hint": "特徴から新しい声を作り、テキスト読み上げで使います",
+    "clone_label": "テキスト読み上げ"
   },
   "design": {
-    "use_in_clone": "クローンで使う",
+    "use_in_clone": "テキスト読み上げで使う",
     "keep_seed": "シードを固定",
     "keep_seed_hint": "新しいテイクごとに新しいシードが使われ、別のバリエーションの声になります。同じ声をもう一度生成するにはオンにします。",
     "long_text_hint": "長いテキストは歪むことがあります。短いサンプルで声をデザインして保存し、全文は「{{clone}}」で生成してください。",
@@ -301,5 +302,15 @@
     "step_done": "完了",
     "step_failed": "失敗",
     "step_cancelled": "キャンセル"
+  },
+  "tts_engine": {
+    "label": "エンジン",
+    "hint": "このテイクを生成するエンジン。「設定」は 設定 → モデル に従います。ほかのインストール済みエンジンはこの画面でのみ使われます。",
+    "follow_settings": "設定（{{engine}}）",
+    "cap_clone": "クローン",
+    "cap_presets": "ボイス: {{count}}",
+    "cap_design": "デザイン",
+    "cap_languages": "言語: {{count}}",
+    "cap_multi": "多言語"
   }
 }

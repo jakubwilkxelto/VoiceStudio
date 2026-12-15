@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Herhangi bir metni kayıtlı bir sesle veya bir kayıttaki sesle okuyun",
-    "design_hint": "Özelliklerden yeni bir ses oluşturun, ardından Klonla’da kullanın"
+    "design_hint": "Özelliklerden yeni bir ses oluşturun, sonra Metinden konuşmaya içinde kullanın",
+    "clone_label": "Metinden konuşmaya"
   },
   "design": {
-    "use_in_clone": "Klonla’da kullan",
+    "use_in_clone": "Metinden konuşmaya içinde kullan",
     "keep_seed": "Tohumu koru",
     "keep_seed_hint": "Her yeni çekim yeni bir tohum alır, yani sesin farklı bir çeşididir. Aynı sesi yeniden üretmek için açın.",
     "long_text_hint": "Uzun metin bozuk çıkabilir. Sesi kısa bir örnekle tasarlayın, kaydedin ve tam metni {{clone}} bölümünde üretin.",
@@ -301,5 +302,15 @@
     "step_done": "bitti",
     "step_failed": "hata",
     "step_cancelled": "iptal edildi"
+  },
+  "tts_engine": {
+    "label": "Motor",
+    "hint": "Bu çekimi üreten motor. \"Ayarlar\", Ayarlar → Modeller seçimini izler; diğer kurulu motorlar yalnızca bu ekranda geçerlidir.",
+    "follow_settings": "Ayarlar ({{engine}})",
+    "cap_clone": "klonlar",
+    "cap_presets": "sesler: {{count}}",
+    "cap_design": "tasarlar",
+    "cap_languages": "diller: {{count}}",
+    "cap_multi": "birçok dil"
   }
 }

@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Đọc bất kỳ văn bản nào bằng giọng đã lưu hoặc giọng từ bản ghi",
-    "design_hint": "Tạo giọng mới từ đặc điểm, rồi dùng trong Nhân bản"
+    "design_hint": "Tạo giọng mới từ đặc điểm rồi dùng trong Chuyển văn bản thành giọng nói",
+    "clone_label": "Chuyển văn bản thành giọng nói"
   },
   "design": {
-    "use_in_clone": "Dùng trong Nhân bản",
+    "use_in_clone": "Dùng trong Chuyển văn bản thành giọng nói",
     "keep_seed": "Giữ seed",
     "keep_seed_hint": "Mỗi bản thu mới nhận một seed mới nên là một biến thể giọng khác. Bật để tạo lại đúng giọng này.",
     "long_text_hint": "Văn bản dài có thể bị méo. Hãy thiết kế giọng trên một mẫu ngắn, lưu lại rồi tạo toàn bộ văn bản trong {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "xong",
     "step_failed": "lỗi",
     "step_cancelled": "đã hủy"
+  },
+  "tts_engine": {
+    "label": "Công cụ",
+    "hint": "Công cụ tạo bản này. \"Cài đặt\" theo Cài đặt → Mô hình; các công cụ đã cài khác chỉ áp dụng trên màn hình này.",
+    "follow_settings": "Cài đặt ({{engine}})",
+    "cap_clone": "nhân bản",
+    "cap_presets": "giọng: {{count}}",
+    "cap_design": "thiết kế",
+    "cap_languages": "ngôn ngữ: {{count}}",
+    "cap_multi": "nhiều ngôn ngữ"
   }
 }

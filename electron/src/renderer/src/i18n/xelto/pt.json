@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Leia qualquer texto com uma voz salva ou a voz de uma gravação",
-    "design_hint": "Crie uma nova voz a partir de traços e use-a em Clonar"
+    "design_hint": "Crie uma voz nova a partir de traços e use-a em Texto para fala",
+    "clone_label": "Texto para fala"
   },
   "design": {
-    "use_in_clone": "Usar em Clonar",
+    "use_in_clone": "Usar em Texto para fala",
     "keep_seed": "Manter semente",
     "keep_seed_hint": "Cada nova tomada recebe uma nova semente, então é outra variante da voz. Ative para gerar a mesma voz novamente.",
     "long_text_hint": "Um texto longo pode sair distorcido. Crie a voz com uma amostra curta, salve-a e gere o texto completo em {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "concluído",
     "step_failed": "erro",
     "step_cancelled": "cancelado"
+  },
+  "tts_engine": {
+    "label": "Motor",
+    "hint": "O motor que gera esta tomada. «Configurações» segue Configurações → Modelos; outros motores instalados valem só nesta tela.",
+    "follow_settings": "Configurações ({{engine}})",
+    "cap_clone": "clona",
+    "cap_presets": "vozes: {{count}}",
+    "cap_design": "projeta",
+    "cap_languages": "idiomas: {{count}}",
+    "cap_multi": "muitos idiomas"
   }
 }

@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Lees elke tekst voor met een opgeslagen stem of een stem uit een opname",
-    "design_hint": "Maak een nieuwe stem uit kenmerken en gebruik hem in Klonen"
+    "design_hint": "Maak een nieuwe stem uit kenmerken en gebruik die in Tekst naar spraak",
+    "clone_label": "Tekst naar spraak"
   },
   "design": {
-    "use_in_clone": "Gebruiken in Klonen",
+    "use_in_clone": "Gebruiken in Tekst naar spraak",
     "keep_seed": "Seed behouden",
     "keep_seed_hint": "Elke nieuwe opname krijgt een nieuwe seed en is dus een andere variant van de stem. Zet dit aan om dezelfde stem opnieuw te maken.",
     "long_text_hint": "Lange tekst kan vervormd klinken. Ontwerp de stem met een kort fragment, sla hem op en genereer de volledige tekst in {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "klaar",
     "step_failed": "fout",
     "step_cancelled": "geannuleerd"
+  },
+  "tts_engine": {
+    "label": "Engine",
+    "hint": "De engine voor deze opname. „Instellingen” volgt Instellingen → Modellen; andere geïnstalleerde engines gelden alleen op dit scherm.",
+    "follow_settings": "Instellingen ({{engine}})",
+    "cap_clone": "kloont",
+    "cap_presets": "stemmen: {{count}}",
+    "cap_design": "ontwerpt",
+    "cap_languages": "talen: {{count}}",
+    "cap_multi": "veel talen"
   }
 }

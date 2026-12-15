@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Read any text aloud with a saved voice or a voice from a recording",
-    "design_hint": "Create a new voice from traits, then use it in Clone"
+    "design_hint": "Create a new voice from traits, then use it in Text to Speech",
+    "clone_label": "Text to Speech"
   },
   "design": {
-    "use_in_clone": "Use in Clone",
+    "use_in_clone": "Use in Text to Speech",
     "keep_seed": "Keep seed",
     "keep_seed_hint": "Each new take gets a new seed, so it is a different variant of the voice. Turn this on to render the same voice again.",
     "long_text_hint": "Long text can come out distorted. Design the voice on a short sample, save it, then generate the full text in {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "done",
     "step_failed": "failed",
     "step_cancelled": "cancelled"
+  },
+  "tts_engine": {
+    "label": "Engine",
+    "hint": "The engine this take renders on. Settings follows Settings → Models; other installed engines apply only on this screen.",
+    "follow_settings": "Settings ({{engine}})",
+    "cap_clone": "clones",
+    "cap_presets": "preset voices: {{count}}",
+    "cap_design": "designs",
+    "cap_languages": "languages: {{count}}",
+    "cap_multi": "many languages"
   }
 }

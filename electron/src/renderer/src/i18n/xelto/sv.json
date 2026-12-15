@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Läs upp valfri text med en sparad röst eller en röst från en inspelning",
-    "design_hint": "Skapa en ny röst från egenskaper och använd den sedan i Klona"
+    "design_hint": "Skapa en ny röst av egenskaper och använd den i Text till tal",
+    "clone_label": "Text till tal"
   },
   "design": {
-    "use_in_clone": "Använd i Klona",
+    "use_in_clone": "Använd i Text till tal",
     "keep_seed": "Behåll seed",
     "keep_seed_hint": "Varje ny tagning får ett nytt seed och blir därför en annan variant av rösten. Slå på för att skapa samma röst igen.",
     "long_text_hint": "Lång text kan bli förvrängd. Designa rösten på ett kort prov, spara den och generera hela texten i {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "klar",
     "step_failed": "fel",
     "step_cancelled": "avbruten"
+  },
+  "tts_engine": {
+    "label": "Motor",
+    "hint": "Motorn som skapar den här tagningen. ”Inställningar” följer Inställningar → Modeller; andra installerade motorer gäller bara på den här skärmen.",
+    "follow_settings": "Inställningar ({{engine}})",
+    "cap_clone": "klonar",
+    "cap_presets": "röster: {{count}}",
+    "cap_design": "designar",
+    "cap_languages": "språk: {{count}}",
+    "cap_multi": "många språk"
   }
 }

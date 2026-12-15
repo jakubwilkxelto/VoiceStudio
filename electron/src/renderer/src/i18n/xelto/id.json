@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Bacakan teks apa pun dengan suara tersimpan atau suara dari rekaman",
-    "design_hint": "Buat suara baru dari ciri-ciri, lalu gunakan di Kloning"
+    "design_hint": "Buat suara baru dari ciri-ciri, lalu gunakan di Teks ke ucapan",
+    "clone_label": "Teks ke ucapan"
   },
   "design": {
-    "use_in_clone": "Gunakan di Kloning",
+    "use_in_clone": "Gunakan di Teks ke ucapan",
     "keep_seed": "Pertahankan seed",
     "keep_seed_hint": "Setiap take baru mendapat seed baru, jadi menjadi varian suara yang berbeda. Aktifkan untuk membuat suara yang sama lagi.",
     "long_text_hint": "Teks panjang bisa terdengar terdistorsi. Rancang suara dengan sampel pendek, simpan, lalu buat teks lengkap di {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "selesai",
     "step_failed": "gagal",
     "step_cancelled": "dibatalkan"
+  },
+  "tts_engine": {
+    "label": "Mesin",
+    "hint": "Mesin yang membuat take ini. \"Pengaturan\" mengikuti Pengaturan → Model; mesin terpasang lainnya hanya berlaku di layar ini.",
+    "follow_settings": "Pengaturan ({{engine}})",
+    "cap_clone": "mengkloning",
+    "cap_presets": "suara: {{count}}",
+    "cap_design": "merancang",
+    "cap_languages": "bahasa: {{count}}",
+    "cap_multi": "banyak bahasa"
   }
 }

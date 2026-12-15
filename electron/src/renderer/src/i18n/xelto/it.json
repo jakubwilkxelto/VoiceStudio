@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "Leggi qualsiasi testo con una voce salvata o la voce di una registrazione",
-    "design_hint": "Crea una nuova voce dai tratti, poi usala in Clona"
+    "design_hint": "Crea una nuova voce dai tratti, poi usala in Sintesi vocale",
+    "clone_label": "Sintesi vocale"
   },
   "design": {
-    "use_in_clone": "Usa in Clona",
+    "use_in_clone": "Usa in Sintesi vocale",
     "keep_seed": "Mantieni seed",
     "keep_seed_hint": "Ogni nuova ripresa riceve un nuovo seed, quindi è un'altra variante della voce. Attiva per generare di nuovo la stessa voce.",
     "long_text_hint": "Un testo lungo può risultare distorto. Progetta la voce su un breve campione, salvala e genera il testo completo in {{clone}}.",
@@ -301,5 +302,15 @@
     "step_done": "fatto",
     "step_failed": "errore",
     "step_cancelled": "annullato"
+  },
+  "tts_engine": {
+    "label": "Motore",
+    "hint": "Il motore con cui viene generata questa ripresa. «Impostazioni» segue Impostazioni → Modelli; gli altri motori installati valgono solo in questa schermata.",
+    "follow_settings": "Impostazioni ({{engine}})",
+    "cap_clone": "clona",
+    "cap_presets": "voci: {{count}}",
+    "cap_design": "progetta",
+    "cap_languages": "lingue: {{count}}",
+    "cap_multi": "molte lingue"
   }
 }

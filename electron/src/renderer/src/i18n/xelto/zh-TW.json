@@ -64,10 +64,11 @@
   },
   "nav": {
     "clone_hint": "用已儲存的聲音或錄音中的聲音朗讀任意文字",
-    "design_hint": "依特徵建立新聲音，再到複製中使用"
+    "design_hint": "依特徵建立新聲音，然後在文字轉語音中使用",
+    "clone_label": "文字轉語音"
   },
   "design": {
-    "use_in_clone": "在複製中使用",
+    "use_in_clone": "在文字轉語音中使用",
     "keep_seed": "保留種子",
     "keep_seed_hint": "每次新生成都會使用新種子，因此是該聲音的另一個變體。開啟後可再次生成相同的聲音。",
     "long_text_hint": "長文字可能會失真。請先用簡短樣本設計聲音並儲存，再於「{{clone}}」中生成完整文字。",
@@ -301,5 +302,15 @@
     "step_done": "完成",
     "step_failed": "失敗",
     "step_cancelled": "已取消"
+  },
+  "tts_engine": {
+    "label": "引擎",
+    "hint": "產生此條的引擎。「設定」跟隨 設定 → 模型；其他已安裝的引擎僅在此頁面生效。",
+    "follow_settings": "設定（{{engine}}）",
+    "cap_clone": "可複製",
+    "cap_presets": "音色：{{count}}",
+    "cap_design": "可設計",
+    "cap_languages": "語言：{{count}}",
+    "cap_multi": "多語言"
   }
 }
