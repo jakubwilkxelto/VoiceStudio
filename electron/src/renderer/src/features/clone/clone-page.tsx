@@ -2,6 +2,8 @@ import { ConnectMenu } from '@/components/app-shell/connect-menu';
 import { SupportShortcut } from '@/components/app-shell/support-shortcut';
 import { EditProfile } from './edit-profile';
 import { xeltoCloneUsable } from '@/xelto/use-in-clone'; // XELTO: fork E5
+import { useXeltoTtsScope } from '@/xelto/tts-engine-choice'; // XELTO: fork V1
+import { useXeltoNavLabel } from '@/xelto/nav-hints'; // XELTO: fork V1
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
 import { useReferenceTranscript } from '@/hooks/use-reference-transcript';
@@ -44,6 +46,8 @@ const DEMO_PROMPTED_KEY = 'omnivoice.demoClonePrompted';
 
 export function ClonePage() {
   const { t } = useTranslation();
+  useXeltoTtsScope(); // XELTO: fork V1 (composer renders on the engine picked here)
+  const xeltoTitle = useXeltoNavLabel('/clone'); // XELTO: fork V1
   const titleInset = usePageTitleInset();
   const navigate = useNavigate();
   const selectedTake = useSelectedTake();
@@ -168,7 +172,8 @@ export function ClonePage() {
             )}
           >
             <div className="flex min-w-0 items-center gap-2">
-              <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
+              {/* XELTO: fork V1 — "Text to Speech" title */}
+              <h1 className="truncate text-sm font-medium">{xeltoTitle ?? t('clone.title')}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <ConnectMenu labelClassName="@max-lg/clone-header:sr-only" />

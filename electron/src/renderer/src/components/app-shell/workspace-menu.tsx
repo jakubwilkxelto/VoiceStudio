@@ -24,7 +24,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import './workspace-menu.css';
-import { useXeltoNavHint } from '@/xelto/nav-hints'; // XELTO: fork E5
+import { useXeltoNavHint, useXeltoNavT } from '@/xelto/nav-hints'; // XELTO: fork E5, V1
 
 type Destination = readonly [
   to:
@@ -115,7 +115,7 @@ function NavigationLink({
   flyout?: boolean;
   onCurrentRoute?: () => void;
 }) {
-  const { t } = useTranslation();
+  const t = useXeltoNavT(to); // XELTO: fork V1 ("Text to Speech" for /clone)
   const hint = useXeltoNavHint(to); // XELTO: fork E5
   const link = (
     <Link

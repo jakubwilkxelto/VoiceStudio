@@ -4,6 +4,7 @@ import type { EngineBackend, EngineFamilyState, EnginesResponse } from '@/lib/ap
 import { queryKeys } from '@/lib/query';
 import { useBackendStatus } from './use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
+import { useXeltoEnginesView } from '@/xelto/tts-engine-choice'; // XELTO: fork V1
 
 const ENGINES_STALE_MS = 30_000;
 // While the selected TTS engine is unusable, poll: the user may be installing
@@ -49,10 +50,11 @@ export function useEngines(): UseEnginesResult {
     refetchInterval: (query) =>
       activeTtsReady(query.state.data) ? false : ENGINES_POLL_WHILE_UNREADY_MS,
   });
+  const data = useXeltoEnginesView(query.data); // XELTO: fork V1 (engine picked on the TTS screen)
   return {
-    data: query.data,
-    activeTts: activeTtsBackend(query.data),
-    activeTtsReady: activeTtsReady(query.data),
+    data,
+    activeTts: activeTtsBackend(data),
+    activeTtsReady: activeTtsReady(data),
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
