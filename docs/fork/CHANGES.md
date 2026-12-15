@@ -6,6 +6,14 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Głos: „Klonuj” nazywa się teraz „Mowa z tekstu” (nawigacja, strona główna,
+  paleta poleceń, tytuł ekranu). W kompozytorze jest wybór silnika dla
+  ujęcia: „Z ustawień” albo inny zainstalowany silnik, z opisem możliwości
+  (klonuje, gotowe głosy, projektuje, liczba języków). Globalny silnik
+  z Ustawień → Modele się nie zmienia, a wybór działa tylko na tym ekranie.
+  Suwaki „Zaawansowane” specyficzne dla OmniVoice (timing, kolejność,
+  zmienność, balans) pokazują się tylko przy silnikach OmniVoice
+  ([plan V1](plans/voice-engines.md)).
 - Workflow: „Mapa kroków” pokazuje, co który krok przyjmuje i oddaje, a canvas
   nie pozwala połączyć kroków, które do siebie nie pasują (np. Mowa →
   Audiobook), i mówi, za czym je podłączyć. Paleta w niskim oknie ma dwie

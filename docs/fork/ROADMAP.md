@@ -77,7 +77,17 @@ Z `PLAN-26-10-2026.md` → Faza 5, niezaczęte:
 - back-channel logout z Keycloaka;
 - (opcjonalnie) sprawiedliwa kolejka GPU per user.
 
-### 4. Porządki
+### 4. Sekcja „Głos” niezależna od silnika
+
+Plan: [`plans/voice-engines.md`](plans/voice-engines.md). V1 gotowe na gałęzi `feat/voice-tts-screen`.
+- Etap 1 (UI), osobne PR-y w tej kolejności:
+  - V1: „Mowa z tekstu” zamiast „Klonuj” i wybór silnika w kompozytorze;
+  - V2: „Moje głosy” i „Nowy głos” w Galerii;
+  - V3: warianty językowe głosu (PL/EN/CS);
+  - V4: Projektuj jak w ElevenLabs, z wariantami i przenośną próbką.
+- Etap 2 (silniki): Qwen3-TTS (VoiceDesign), Chatterbox Multilingual, XTTS-v2 (NC, za bramką), opcjonalnie F5/OpenAudio.
+
+### 5. Porządki
 
 - Nieśledzony katalog `omnivoice-gallery/` w repo: dodać do `.gitignore`
   albo usunąć.
