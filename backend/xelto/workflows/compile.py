@@ -23,6 +23,9 @@ MEDIA_KINDS = {
     "audiobook": ("text",),
     "mix": ("audio", "speech"),
     "export": ("text", "audio", "speech", "book"),
+    # Fork G6.4 (xelto.workflows.sound).
+    "isolate": ("audio", "speech"),
+    "sfx": ("audio", "speech"),
 }
 INPUT_KINDS = ("start", "audio")
 MAX_SCRIPTS = 50
@@ -36,7 +39,9 @@ class WorkflowValidationError(ValueError):
     """``code`` is one of the editor's (graph, unsupported, scripts, voice, media, language,
     condition), ``join`` (parallel branches that meet before the end, fork G6.3), or a
     server-only step's own: ``http``, ``mcp``, ``agent``, ``dub``,
-    ``audiobook``, ``mix``, ``export``, or ``document`` (a run's document input)."""
+    ``audiobook``, ``mix``, ``export``, ``llm``, ``sfx``, or ``document`` (a run's document
+    input); ``unready_<need>`` when the server lacks what a step needs
+    (:mod:`xelto.workflows.readiness`)."""
 
     def __init__(self, code: str):
         super().__init__(code)
@@ -186,6 +191,11 @@ def compile_workflow(document: Any) -> ExecutionPlan:
 
             if not valid_agent_config(step):
                 raise WorkflowValidationError("agent")
+        elif kind == "llm" and value_type == "text":
+            from xelto.workflows.llm_step import valid_llm_config
+
+            if not valid_llm_config(step):
+                raise WorkflowValidationError("llm")
         elif kind in MEDIA_KINDS and value_type in MEDIA_KINDS[kind]:
             # Fork G4: dubbing, audiobook, mix and export run only on the server.
             from xelto.workflows.media import forward_type, valid_media_step
@@ -250,8 +260,12 @@ def split_scripts(text: str) -> list[dict]:
 def text_scripts(plan: ExecutionPlan, override: str | None) -> list[dict]:
     """The clips a text workflow runs: the run's input, else the saved start step's.
 
-    A workflow with an audiobook step takes a book per clip (``MAX_BOOK_CHARS``)."""
-    limit = MAX_BOOK_CHARS if plan.has("audiobook") else MAX_SCRIPT_CHARS
+    A workflow with an audiobook step takes a book per clip (``MAX_BOOK_CHARS``), one with
+    an LLM step as much as that step reads."""
+    from xelto.workflows.llm_step import MAX_INPUT
+
+    limit = (MAX_BOOK_CHARS if plan.has("audiobook") else MAX_INPUT if plan.has("llm")
+             else MAX_SCRIPT_CHARS)
     start = plan.input
     if override is not None:
         scripts = split_scripts(override)

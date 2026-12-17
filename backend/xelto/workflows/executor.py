@@ -48,6 +48,10 @@ class Operations(Protocol):
     async def audiobook(self, text: str, step: dict, item: dict, index: int) -> bytes: ...
     async def mix(self, audio: bytes, step: dict, item: dict, index: int) -> bytes: ...
     async def export(self, value: Value, step: dict, item: dict, index: int) -> Value: ...
+    # Fork G6.4 (xelto.workflows.llm_step, xelto.workflows.sound).
+    async def llm(self, text: str, step: dict) -> str: ...
+    async def isolate(self, audio: bytes, step: dict, item: dict, index: int) -> bytes: ...
+    async def sfx(self, audio: bytes, step: dict, item: dict, index: int) -> bytes: ...
 
 
 async def _unless_cancelled(work: Awaitable, cancelled: asyncio.Event):
@@ -68,7 +72,7 @@ async def _unless_cancelled(work: Awaitable, cancelled: asyncio.Event):
     raise RunCancelled
 
 
-MEDIA_STEPS = ("dub", "audiobook", "mix", "export")
+MEDIA_STEPS = ("dub", "audiobook", "mix", "export", "isolate", "sfx")
 
 
 async def _run_step(step: dict, value: Value, ops: Operations, item: dict,
@@ -80,6 +84,8 @@ async def _run_step(step: dict, value: Value, ops: Operations, item: dict,
         return await ops.http(value, step, item)  # type: ignore[arg-type]
     if kind == "mcp":
         return await ops.mcp(value, step, item)  # type: ignore[arg-type]
+    if kind == "llm":
+        return await ops.llm(value, step)  # type: ignore[arg-type]
     if kind == "agent":
         return await ops.agent(value, step, item)  # type: ignore[arg-type]
     if kind == "speak":

@@ -6,7 +6,8 @@ this exists outside multi-user mode.
 
 Signed in (session cookie with the CSRF marker, or a Keycloak bearer token)::
 
-    POST   workflows/{id}/run         {"text": "..."} or multipart text / audio files
+    POST   workflows/{id}/run         {"text": "..."} or multipart text / audio files; the owner
+                                      may add mode, step, base_run (fork G6.1)
     GET    workflows/{id}/runs        the newest runs of that workflow
     GET    workflows/{id}/hook        {"active": bool, "created_at": ...}
     POST   workflows/{id}/hook        a new webhook token (shown once); the old one stops working
@@ -17,6 +18,9 @@ Signed in (session cookie with the CSRF marker, or a Keycloak bearer token)::
     DELETE runs/{run}                 forget a finished run and its files (409 while live)
     POST   runs/{run}/cancel
     GET    runs/{run}/items/{n}/audio
+    GET    runs/{run}/items/{n}/outputs/{k}   one of several results (fork G6.3)
+    GET    runs/{run}/items/{n}/steps/{step}  what a step produced, for the owner (fork G6.1)
+    GET    step-readiness             what steps need and this server lacks (fork G6.4)
 
 Secrets for HTTP tool steps and the outbound policy (fork G2.2)::
 
@@ -75,6 +79,7 @@ from xelto.workflows.media import MEDIA_TYPES
 from xelto.workflows.outbound import OutboundRefused, Policy
 from xelto.workflows.mcp_client import McpError, McpServer, valid_server
 from xelto.workflows.mcp_store import SERVER_ID, TooManyServers
+from xelto.workflows.readiness import CHECKS, check
 from xelto.workflows.secrets import MAX_VALUE, NAME as SECRET_NAME, TooManySecrets
 from xelto.workflows.service import (
     BaseRunGone,
@@ -109,6 +114,7 @@ _OWNER_ROUTES = [
     (re.compile(r"secrets"), "secrets"),
     (re.compile(r"secrets/([A-Z0-9_]{1,64})"), "secret"),
     (re.compile(r"outbound"), "outbound"),
+    (re.compile(r"step-readiness"), "readiness"),
     (re.compile(r"mcp-servers"), "mcp_servers"),
     (re.compile(r"mcp-servers/([a-z0-9_-]{1,40})"), "mcp_server"),
     (re.compile(r"mcp-servers/([a-z0-9_-]{1,40})/tools"), "mcp_tools"),
@@ -320,6 +326,11 @@ class RunEndpoints:
             return await self._settings(request, identity, action, params)
         if action in ("mcp_servers", "mcp_server", "mcp_tools"):
             return await self._mcp(request, identity, action, params)
+        if action == "readiness":
+            if writes:
+                return _method_not_allowed()
+            found = {need: await asyncio.to_thread(check, need) for need in CHECKS}
+            return JSONResponse(found)
         if action in ("assets", "asset", "export"):
             return await self._media(request, identity, action, params)
         if action == "run":

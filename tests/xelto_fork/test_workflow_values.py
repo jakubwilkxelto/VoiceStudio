@@ -88,6 +88,15 @@ def test_only_what_changed_is_done_again(alice, calls):
     assert names(calls) == ["normalize"]
 
 
+def test_defaults_the_editor_writes_on_loading_change_nothing():
+    bare = {"id": "s", "kind": "speak", "voiceId": "v", "dub": {"language": "English"}}
+    loaded = {**bare, "language": "Auto", "speed": 1, "provider": "argos", "match": "contains",
+              "media": [], "scripts": [], "targetDb": -2, "text": "",
+              "dub": {"language": "English", "voiceId": None, "preserveBackground": False}}
+    assert values.settings(bare) == values.settings(loaded)
+    assert values.settings({**bare, "speed": 1.2}) != values.settings(bare)
+
+
 def test_a_full_run_does_everything_again(alice, calls):
     save(alice, speech_workflow(text="One"))
     run(alice)

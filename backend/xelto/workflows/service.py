@@ -32,6 +32,7 @@ from xelto.workflows.outbound import MAX_AUDIO, Outbound, OutboundRefused
 from xelto.workflows.assets import AssetStore, ExportStore
 from xelto.workflows.mcp_store import McpServerStore
 from xelto.workflows.media import DOCUMENT_SUFFIXES, MediaContext, audio_extension
+from xelto.workflows.readiness import first_missing
 from xelto.workflows.secrets import SecretStore
 from xelto.workflows.store import Run, RunStore
 from xelto.workflows.values import (
@@ -212,6 +213,9 @@ class WorkflowRunner:
         if target and all(step["id"] != target for step in plan.steps):
             raise WorkflowValidationError("graph")
         self._check_assets(owner.sub, plan)
+        missing = first_missing(plan.steps)
+        if missing is not None:
+            raise WorkflowValidationError(f"unready_{missing}")
         # Every destination is checked before the run exists (OutboundRefused).
         policy = Outbound().policy
         if given.callback_url is not None:

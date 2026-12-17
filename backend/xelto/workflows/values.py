@@ -35,6 +35,8 @@ EXTERNAL = frozenset({"http", "mcp", "agent", "export"})
 MODES = ("all", "changed", "step", "from")
 #: Fields that say how a step looks, not what it does.
 _COSMETIC = ("id", "position", "title")
+_DEFAULTS = {"language": "Auto", "speed": 1, "provider": "argos", "match": "contains",
+             "targetDb": -2}
 
 Value = str | bytes
 
@@ -44,10 +46,21 @@ def digest(value: Value) -> str:
     return ("t:" if isinstance(value, str) else "b:") + hashlib.sha256(data).hexdigest()
 
 
+def _without_blanks(value):
+    if isinstance(value, dict):
+        return {k: _without_blanks(v) for k, v in value.items()
+                if v is not None and v != "" and v is not False}
+    return value
+
+
 def settings(step: dict) -> dict:
-    """What a step is set to do; equal settings on an equal input give a reusable value."""
-    return {key: value for key, value in step.items()
-            if key not in _COSMETIC and value not in (None, "")}
+    """What a step is set to do; equal settings on an equal input give a reusable value.
+
+    The editor writes every field's default into a workflow it loads, so a default
+    counts as not set, and so does a nested switch that is off."""
+    return {key: _without_blanks(value) for key, value in step.items()
+            if key not in _COSMETIC and value not in (None, "", [])
+            and _DEFAULTS.get(key) != value}
 
 
 def _voice_version(profile_id: str) -> str:

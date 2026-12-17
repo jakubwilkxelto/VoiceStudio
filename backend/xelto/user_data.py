@@ -94,7 +94,8 @@ class UserDataEndpoints:
         if self.run_endpoints is not None and (
                 name.startswith(("workflows/", "runs/", "secrets/", "mcp-servers/",
                                  "workflow-assets/", "exports/"))
-                or name in ("secrets", "outbound", "mcp-servers", "workflow-assets", "runs")):
+                or name in ("secrets", "outbound", "mcp-servers", "workflow-assets", "runs",
+                            "step-readiness")):
             return await self.run_endpoints.owner(request, result, name)
         if name != "workflows":
             return JSONResponse({"detail": "Not Found"}, status_code=404)
