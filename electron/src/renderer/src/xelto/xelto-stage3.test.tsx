@@ -1,4 +1,4 @@
-import '@/i18n';
+import { setAppLanguage } from '@/i18n';
 import i18next from 'i18next';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -146,11 +146,14 @@ describe('G4: draft workflow steps block Run', () => {
     expect(call.steps.filter((step) => step.kind === 'call').map(stepSetupIssue)).toEqual(['draft']);
   });
 
-  it("explains it with upstream's dynamic key, in every locale", () => {
+  it("explains it with upstream's dynamic key, in every locale", async () => {
     expect(i18next.t('workflowRun.invalid_draft', { lng: 'en' })).toBe(
       "This step is a draft and can't run yet. Remove it to run the workflow.",
     );
-    expect(i18next.t('workflowRun.invalid_draft', { lng: 'pl' })).toContain('szkic');
+    // The fork's keys join a locale once upstream has loaded it.
+    await setAppLanguage('pl');
+    expect(i18next.t('workflowRun.invalid_draft')).toContain('szkic');
+    await setAppLanguage('en');
     // Upstream's own keys are never replaced.
     expect(i18next.t('workflowRun.invalid_voice', { lng: 'en' })).toBe(
       'Choose a saved voice for each speech or conversion step.',

@@ -1,6 +1,6 @@
 """Let a signed-in administrator install engines from the UI (fork plan D3).
 
-Upstream allows the one-click engine installs only from the desktop's own
+Upstream allows engine installs and removals only from the desktop's own
 loopback address (``require_desktop``) and reports ``install_allowed`` from the
 same check. Behind the gate every caller has a synthetic peer address, so in
 a Docker deployment nobody could install CosyVoice or the audio.cpp runtime
@@ -22,6 +22,10 @@ from xelto.config import ADMIN_PEER
 ADMIN_INSTALL_ROUTES = frozenset({
     "/engines/sidecar/{engine_id}/install",
     "/engines/audiocpp/runtime/install",
+    # Desktop-only since v0.6.1 (#4749): translator installs and removals.
+    "/engines/translation/{engine_id}/install",
+    "/engines/translation/{engine_id}",
+    "/engines/translation/argos/packs/install",
 })
 INSTALL_STATUS_ROUTES = frozenset({
     "/engines/sidecar/{engine_id}/install/status",

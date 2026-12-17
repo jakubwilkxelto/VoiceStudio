@@ -5,6 +5,13 @@ const upstreamLocales = Object.keys(import.meta.glob('../i18n/locales/*.json'))
   .map((path) => path.replace(/^.*\/([^/]+)\.json$/, '$1'))
   .sort();
 
+// Upstream v0.6.1 languages without a fork catalog: fork strings fall back to
+// English there. A new upstream language must get a catalog or join this list.
+const ENGLISH_FALLBACK = [
+  'af', 'bg', 'bn', 'ca', 'da', 'el', 'et', 'fa', 'fi', 'fil', 'gu', 'he', 'hr', 'hu', 'kn', 'ml',
+  'mr', 'ms', 'nb', 'ne', 'pa', 'ro', 'sr', 'sw', 'ta', 'te', 'ur',
+];
+
 const forkSources = import.meta.glob<string>(['./*.ts', './*.tsx', '!./*.test.ts', '!./*.test.tsx'], {
   query: '?raw',
   import: 'default',
@@ -18,8 +25,8 @@ function keys(value: unknown, prefix = ''): string[] {
 }
 
 describe('fork locale catalogs', () => {
-  it('cover every upstream locale', () => {
-    expect(Object.keys(XELTO_LOCALES).sort()).toEqual(upstreamLocales);
+  it('cover every upstream locale or fall back to English on purpose', () => {
+    expect([...Object.keys(XELTO_LOCALES), ...ENGLISH_FALLBACK].sort()).toEqual(upstreamLocales);
   });
 
   it('have the same keys as English', () => {

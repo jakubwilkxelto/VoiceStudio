@@ -28,16 +28,37 @@ export const UPSTREAM_GROUPS: Record<string, string> = {
   gallery_zones: 'gallery', // fork V2: gallery.zone_mine
 };
 
+/**
+ * Upstream's loader skips a locale that already has a `translation` bundle, so
+ * the fork's keys may only join a bundle that is already there.
+ */
+function fillUpstreamGroups(locale: string) {
+  const catalog = XELTO_LOCALES[locale];
+  if (!catalog || !i18next.hasResourceBundle(locale, 'translation')) return;
+  const upstream = Object.fromEntries(
+    Object.entries(UPSTREAM_GROUPS)
+      .filter(([group]) => catalog[group])
+      .map(([group, target]) => [target, catalog[group]]),
+  );
+  i18next.addResourceBundle(locale, 'translation', upstream, true, false);
+}
+
+let filling = false;
+
 function register() {
   for (const [locale, catalog] of Object.entries(XELTO_LOCALES)) {
     i18next.addResourceBundle(locale, XELTO_NS, catalog, true, true);
-    const upstream = Object.fromEntries(
-      Object.entries(UPSTREAM_GROUPS)
-        .filter(([group]) => catalog[group])
-        .map(([group, target]) => [target, catalog[group]]),
-    );
-    i18next.addResourceBundle(locale, 'translation', upstream, true, false);
+    fillUpstreamGroups(locale);
   }
+  i18next.store.on('added', (locale: string, namespace: string) => {
+    if (namespace !== 'translation' || filling) return;
+    filling = true; // filling emits 'added' as well
+    try {
+      fillUpstreamGroups(locale);
+    } finally {
+      filling = false;
+    }
+  });
 }
 
 // init() rebuilds the resource store, so bundles added before it would be lost.
