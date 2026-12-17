@@ -405,5 +405,15 @@
     "saved_hint": "Add recordings in other languages in Gallery → My voices.",
     "busy": "Another generation is running. Try again when it finishes.",
     "lock_failed": "The voice was saved, but the chosen variant could not be kept as its sample: {{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

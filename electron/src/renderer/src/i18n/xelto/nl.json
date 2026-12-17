@@ -405,5 +405,15 @@
     "saved_hint": "Voeg opnamen in andere talen toe via Galerij → Mijn stemmen.",
     "busy": "Er loopt al een andere generatie. Probeer het opnieuw als die klaar is.",
     "lock_failed": "De stem is opgeslagen, maar de gekozen variant kon niet als fragment worden bewaard: {{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

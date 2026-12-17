@@ -405,5 +405,15 @@
     "saved_hint": "他の言語の録音は ギャラリー → マイボイス で追加できます。",
     "busy": "別の生成を実行中です。完了してからもう一度お試しください。",
     "lock_failed": "声は保存されましたが、選んだバリエーションをサンプルとして保持できませんでした：{{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

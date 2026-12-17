@@ -18,6 +18,7 @@ import SearchableSelect from '@shared/components/SearchableSelect';
 // @ts-expect-error shared JSX component has no declaration file
 import VoiceSelector from '@shared/components/VoiceSelector';
 import { useXt } from './i18n';
+import { LANG_CODES } from '@shared/utils/languages';
 
 export const XELTO_MEDIA_KINDS = ['dub', 'audiobook', 'mix', 'export'] as const;
 export type XeltoMediaKind = (typeof XELTO_MEDIA_KINDS)[number];
@@ -32,7 +33,13 @@ export interface XeltoDubConfig {
   voiceId?: string;
   preserveBackground?: boolean;
   provider?: string;
+  /** Spoken language code; absent lets the recognizer decide (fork B5). */
+  sourceLang?: string;
+  /** Absent is "fast" (fork B5). */
+  quality?: XeltoDubQuality;
 }
+const DUB_QUALITIES = ['fast', 'autofit', 'cinematic'] as const;
+type XeltoDubQuality = (typeof DUB_QUALITIES)[number];
 export interface XeltoBookConfig {
   format: 'mp3' | 'm4b';
   language?: string;
@@ -85,6 +92,10 @@ export function xeltoParseMediaStep(step: Record<string, unknown>): MediaSetting
           voiceId: optional(raw.voiceId, 200),
           preserveBackground: raw.preserveBackground === true,
           provider: optional(raw.provider, 40),
+          ...(LANG_CODES.some((item) => item.code === raw.sourceLang) && {
+            sourceLang: raw.sourceLang as string,
+          }),
+          ...((raw.quality === 'autofit' || raw.quality === 'cinematic') && { quality: raw.quality }),
         },
       };
     }
@@ -233,6 +244,25 @@ function DubFields({ step, onChange }: { step: MediaStep; onChange(change: Media
         onChange={(language: string) => set({ language })}
         options={LANGUAGES.filter((language) => language !== 'Auto')}
         ariaLabel={t('clone.language')}
+        {...SELECT}
+      />
+      <label>{t('dub.source_language')}</label>
+      <SearchableSelect
+        value={config.sourceLang || ''}
+        onChange={(sourceLang: string) => set({ sourceLang: sourceLang || undefined })}
+        options={[
+          { value: '', label: t('clone.auto') },
+          ...LANG_CODES.map((item) => ({ value: item.code, label: item.label })),
+        ]}
+        ariaLabel={t('dub.source_language')}
+        {...SELECT}
+      />
+      <label>{t('settings.translate_quality')}</label>
+      <SearchableSelect
+        value={config.quality || 'fast'}
+        onChange={(quality: XeltoDubQuality) => set({ quality: quality === 'fast' ? undefined : quality })}
+        options={DUB_QUALITIES.map((value) => ({ value, label: t(`settings.translate_${value}`) }))}
+        ariaLabel={t('settings.translate_quality')}
         {...SELECT}
       />
       <VoiceField value={config.voiceId} onChange={(voiceId) => set({ voiceId })} />

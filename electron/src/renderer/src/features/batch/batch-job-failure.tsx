@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { generationFailureMessage } from '@shared/utils/generationFailureMessage';
 import type { BatchJob } from '@shared/api/batch-types';
 import { FailureAction } from '@/components/failure-action';
+import { XeltoBatchLanguageFix } from '@/xelto/batch-job-info'; // XELTO: fork B5
 
 /** A failed batch job: the localized cause, its in-app fix, and the raw text behind More info. */
 export function BatchJobFailure({ job }: { job: BatchJob }) {
@@ -22,6 +23,7 @@ export function BatchJobFailure({ job }: { job: BatchJob }) {
         <summary>{t('common.more_info')}</summary>
         <p className="mt-2 break-words">{job.error}</p>
       </details>
+      <XeltoBatchLanguageFix job={job} /> {/* XELTO: fork B5 */}
     </>
   );
 }

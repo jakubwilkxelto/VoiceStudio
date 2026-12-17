@@ -261,6 +261,7 @@ POST /audiobook/resume/{job_id}
 POST /batch/enqueue
 POST /batch/jobs/{job_id}/cancel
 POST /batch/jobs/{job_id}/retry
+POST /batch/source-language/{job_id}
 POST /calls
 POST /calls/{call_id}/hangup
 POST /calls/{call_id}/say

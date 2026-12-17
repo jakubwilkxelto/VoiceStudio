@@ -68,7 +68,19 @@ def _dub_ok(config) -> bool:
         return False
     if config.get("provider") is not None and _str(config.get("provider"), 40) is None:
         return False
+    try:
+        _dub_options(config)
+    except ValueError:
+        return False
     return config.get("preserveBackground") in (None, True, False)
+
+
+def _dub_options(config: dict) -> dict | None:
+    """The step's spoken language and quality as batch options (fork B5)."""
+    from xelto.batch_dub import clean_options
+
+    return clean_options({"source_lang": config.get("sourceLang"),
+                          "quality": config.get("quality")})
 
 
 def _book_ok(config) -> bool:
@@ -209,6 +221,9 @@ class MediaSteps:
             data["voice_id"] = config["voiceId"]
         if config.get("provider"):
             data["translation_provider"] = config["provider"]
+        options = _dub_options(config)
+        if options:
+            data["xelto_options"] = json.dumps(options)
         name = f"{_safe(str(item.get('name', ''))) or 'clip'}.{audio_extension(audio)}"
         response = await self._request(  # type: ignore[attr-defined]
             "POST", "/batch/enqueue", data=data,

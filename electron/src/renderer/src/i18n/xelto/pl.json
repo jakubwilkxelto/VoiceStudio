@@ -405,5 +405,15 @@
     "saved_hint": "Nagrania w innych językach dodasz w Galeria → Moje głosy.",
     "busy": "Trwa inne generowanie. Spróbuj, gdy się skończy.",
     "lock_failed": "Głos zapisano, ale nie udało się zachować wybranego wariantu jako jego próbki: {{error}}"
+  },
+  "batch": {
+    "add_media": "Dodaj wideo lub audio",
+    "drop_media": "Upuść tu kilka nagrań, aby dodać je do kolejki.",
+    "warnings": "Linie do sprawdzenia: {{count}}",
+    "language_needed": "Nie udało się pewnie rozpoznać języka mówionego. Wybierz go i uruchom zadanie ponownie.",
+    "language_retry": "Ustaw język i ponów",
+    "quality_needs_llm": "Autofit i Cinematic wymagają dostawcy LLM.",
+    "watch_note": "Obserwowany folder jeszcze nie używa tych ustawień.",
+    "all_languages": "Wszystkie języki"
   }
 }
