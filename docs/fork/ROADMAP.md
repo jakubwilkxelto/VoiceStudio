@@ -4,7 +4,8 @@ Jedno miejsce na stan prac forka: co jest zrobione i co zostało. Szczegóły
 zmian z punktu widzenia użytkownika są w [`CHANGES.md`](CHANGES.md), a szczegóły
 techniczne w planach i opisach, do których prowadzą odnośniki.
 
-Stan na 2026-12-14. Gałąź `dev` ma upstream v0.6.0.
+Stan na 2026-12-17. Gałąź `dev` ma upstream v0.6.0, najnowszy stable upstreamu
+to v0.6.1.
 
 ## Zrobione
 
@@ -21,22 +22,22 @@ Stan na 2026-12-14. Gałąź `dev` ma upstream v0.6.0.
 
 ## Do zrobienia
 
-### 1. Merge `feat/workflow-media-steps` → `dev`
+### 1. Merge `feat/voice-tts-screen` → `dev`
 
-G4 i G5 są na tej gałęzi (10 commitów ponad `dev`). Przed merge'em:
+Na tej gałęzi jest etap 1 sekcji „Głos” (V1–V4, 11 commitów ponad `dev`).
+Najlepiej po przeglądzie z punktu 2, zrobionym na tej gałęzi. Przed merge'em:
 
 ```sh
 uv run pytest tests/xelto_fork -q
 bun run test && bun run typecheck
 ```
 
-Po merge'u: przebudować obraz Docker multiuser (migracje `x0007`, `x0008`).
-
 ### 2. Przegląd ręczny ekranów
 
 Przejście przez każdy ekran w Dockerze multiuser i spisanie, co nie pasuje.
 Wyniki dopisywać tutaj (ekran → uwagi), a większe rzeczy wydzielać do planu
-w `plans/`.
+w `plans/`. Przed przeglądem przebudować obraz (migracje `x0007`, `x0008`
+i ekrany „Głos”), komenda w `CLAUDE.local.md` → *Uruchomienie w Dockerze*.
 
 Do sprawdzenia przy okazji (scenariusze z planów, jeszcze nie wykonane):
 - **Dubbing:** to samo nagranie z linku i z pliku, język „Auto”, PL→EN,
@@ -53,12 +54,19 @@ Do sprawdzenia przy okazji (scenariusze z planów, jeszcze nie wykonane):
 - **Kroki media:** dubbing, audiobook z dokumentu, miks z podkładem, eksport
   do pobrania w Projektach
   ([`workflow-media-steps.md`](plans/workflow-media-steps.md) → Weryfikacja).
+- **Głos:** projektowanie z opisu i zapis wariantu, ten sam głos w różnych
+  silnikach i językach, nagranie w dodatkowym języku, usuwanie głosu
+  ([`voice-engines.md`](plans/voice-engines.md) → Weryfikacja).
+- **Izolacja użytkowników:** `alice` i `bob` w dwóch przeglądarkach nie widzą
+  swoich danych nawzajem, `admin` ma ustawienia i silniki (ostatni
+  nieodhaczony punkt P4 w `PLAN-26-10-2026.md`).
 
 | Ekran | Uwagi |
 |---|---|
 | Strona główna | |
-| Klonuj | |
+| Mowa z tekstu (dawniej Klonuj) | |
 | Projektuj | |
+| Galeria | |
 | Dubbing | |
 | Audiobook | |
 | Transkrypcja | |
@@ -69,27 +77,33 @@ Do sprawdzenia przy okazji (scenariusze z planów, jeszcze nie wykonane):
 
 ### 3. Multiuser P5: dostęp programowy
 
-Z `PLAN-26-10-2026.md` → Faza 5, niezaczęte:
+Z `PLAN-26-10-2026.md` → Faza 5. Konto serwisowe `voicestudio-cli` i token
+Bearer dla API działają od P1 (sprawdzone na prawdziwym Keycloaku). Zostało:
 - tożsamość użytkownika w MCP (hak w `mcp_server.py`, wewnętrzny token);
 - Bearer na `/mcp` i zdjęcie `OMNIVOICE_MCP_DISABLE=1`
   z `deploy/docker-compose.keycloak.yml`;
-- dokumentacja service account `voicestudio-cli` dla API zgodnego z OpenAI;
-- back-channel logout z Keycloaka;
+- instrukcja użycia `voicestudio-cli` w [`multiuser.md`](multiuser.md):
+  pobranie tokena i przykład `/v1/audio/speech`;
+- back-channel logout z Keycloaka (wylogowanie z aplikacji już działa);
 - (opcjonalnie) sprawiedliwa kolejka GPU per user.
 
 ### 4. Sekcja „Głos” niezależna od silnika
 
-Plan: [`plans/voice-engines.md`](plans/voice-engines.md). Etap 1 (V1–V4) gotowy na gałęzi `feat/voice-tts-screen`; etap 2 (silniki) niezaczęty.
-- Etap 1 (UI), osobne PR-y w tej kolejności:
-  - V1: „Mowa z tekstu” zamiast „Klonuj” i wybór silnika w kompozytorze;
-  - V2: „Moje głosy” i „Nowy głos” w Galerii;
-  - V3: warianty językowe głosu (PL/EN/CS);
-  - V4: Projektuj jak w ElevenLabs, z wariantami i przenośną próbką.
-- Etap 2 (silniki): Qwen3-TTS (VoiceDesign), Chatterbox Multilingual, XTTS-v2 (NC, za bramką), opcjonalnie F5/OpenAudio.
+Plan: [`plans/voice-engines.md`](plans/voice-engines.md). Etap 1 (V1–V4) jest
+gotowy i czeka na merge (punkt 1). Zostało:
+- warianty językowe głosu w Audiobooku i Batch (na razie mówią z nagrania
+  głównego);
+- etap 2 (silniki), niezaczęty:
+  - Qwen3-TTS z VoiceDesign (upstream ma tylko Base na CUDA, po ręcznym
+    ustawieniu ścieżki do modelu, a VoiceDesign tylko na Macu);
+  - Chatterbox Multilingual, z polskim (upstream ma tylko angielski, na Macu);
+  - XTTS-v2, z polskim i czeskim (licencja NC, za bramką);
+  - opcjonalnie F5-TTS / OpenAudio.
 
 ### 5. Porządki
 
-- Nieśledzony katalog `omnivoice-gallery/` w repo: dodać do `.gitignore`
-  albo usunąć.
-- Kolejny stable upstreamu: merge PR `sync: upstream vX.Y.Z → dev` według
-  `CLAUDE.local.md`, potem testy obszarów z haków.
+- Upstream v0.6.1 → `dev`: po punkcie 1, ręcznie według `CLAUDE.local.md`
+  (automat nie działa, patrz niżej), potem testy obszarów z haków.
+- Automat `xelto-upstream-sync`: jest wyłączony w GitHubie, a jego ostatnie
+  uruchomienia (20–22.11.2026) skończyły się `startup_failure`. Znaleźć
+  przyczynę i włączyć go z powrotem.
