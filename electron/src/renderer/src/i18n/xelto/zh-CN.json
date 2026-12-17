@@ -407,13 +407,42 @@
     "lock_failed": "声音已保存，但无法将所选变体保留为其样本：{{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "添加视频或音频",
+    "drop_media": "将多个录音拖到此处以加入队列。",
+    "warnings": "需检查的台词：{{count}}",
+    "language_needed": "无法可靠识别所说的语言。请选择语言并重新运行任务。",
+    "language_retry": "设置语言并重试",
+    "quality_needs_llm": "Autofit 和 Cinematic 需要 LLM 提供商。",
+    "watch_note": "监视文件夹暂不使用这些设置。",
+    "all_languages": "所有语言"
+  },
+  "upstream_nav": {
+    "stories": "剧本"
+  },
+  "upstream_home": {
+    "tools": "比较声音，并检查台词是否符合时长。"
+  },
+  "upstream_nav_new": {
+    "studio": "工作室",
+    "audio": "音频",
+    "voice_changer": "变声器",
+    "voice_isolator": "人声分离"
+  },
+  "isolator": {
+    "hint": "保留录音中的语音，去除音乐和噪声。最长 {{minutes}} 分钟。",
+    "drop": "将音频或视频拖到此处，或点击选择",
+    "run": "分离人声",
+    "running": "正在分离人声…",
+    "download_and_run": "下载模型并分离人声",
+    "model_needed": "分离模型尚未下载。开始时会下载一次。",
+    "ask_admin": "需要管理员先下载分离模型。",
+    "unavailable": "此安装缺少人声分离功能。",
+    "result": "仅人声"
+  },
+  "home": {
+    "quick_text": "输入文字，用你的声音来听"
+  },
+  "tts_panel": {
+    "history": "历史记录"
   }
 }

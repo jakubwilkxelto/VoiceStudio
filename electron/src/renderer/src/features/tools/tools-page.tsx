@@ -15,6 +15,7 @@ import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { apiJson, describeError } from '@/lib/api/client';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { LANG_CODES } from '@shared/utils/languages';
+import { XELTO_AUDIO_PAGES, useXeltoToolVisible } from '@/xelto/audio-nav'; // XELTO: fork N1
 const options = LANG_CODES.map((item) => item.label);
 const tools = [
   {
@@ -46,6 +47,7 @@ export function ToolsPage() {
   const [converting, setConverting] = useState(false);
   const [effects, setEffects] = useState(false);
   const [selected, setSelected] = useState<Tool>(tools[0]);
+  const xeltoVisible = useXeltoToolVisible(); // XELTO: fork N1
   return (
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
@@ -58,7 +60,7 @@ export function ToolsPage() {
           variant="navigation"
           className="space-y-1"
         >
-          {tools.map((tool) => (
+          {tools.filter((tool) => xeltoVisible(tool.id)).map((tool) => ( // XELTO: fork N1
             <Button
               key={tool.id}
               className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
@@ -88,6 +90,8 @@ export function ToolsPage() {
             <GitCompareArrowsIcon />
             {t('compare.title')}
           </Button>
+          {/* XELTO: fork N1 — Voice Changer and Sound Effects have their own pages */}
+          {!XELTO_AUDIO_PAGES && (<>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
             variant={!effects && converting ? 'secondary' : 'ghost'}
@@ -109,6 +113,7 @@ export function ToolsPage() {
             <AudioLinesIcon />
             {t('sfx.title')}
           </Button>
+          </>)}
         </SecondarySidebar>
         <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
           {effects ? (

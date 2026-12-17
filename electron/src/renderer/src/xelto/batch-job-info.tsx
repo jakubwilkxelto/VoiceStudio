@@ -11,6 +11,7 @@ import { PipelineFailure } from '@/components/pipeline-failure';
 import { Button } from '@/components/ui/button';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { apiJson, describeError } from '@/lib/api/client';
+import { languageTagName } from '@/lib/language-variants';
 import type { BatchJob } from '@shared/api/batch-types';
 import { LANG_CODES } from '@shared/utils/languages';
 import { useXt } from './i18n';
@@ -42,15 +43,17 @@ function labelOf(code: string): string {
 
 /** The spoken language a job used, and the lines that need a listen. */
 export function XeltoBatchJobNotes({ job }: { job: BatchJob }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const xt = useXt();
-  const { source_lang: source, warnings = [] } = job as XeltoJob;
+  const { source_lang: detected, warnings = [], setup_required: setup } = job as XeltoJob;
+  // A job stopped over a guess must not show the guess as a fact.
+  const source = setup?.kind === 'source_language' ? null : detected;
   if (!source && !warnings.length) return null;
   return (
     <div className="mt-3 space-y-2 text-xs text-muted-foreground">
       {source && (
         <p>
-          {t('dub.source_language')}: {labelOf(source)}
+          {t('dub.source_language')}: {languageTagName(source, i18n.language)}
         </p>
       )}
       {warnings.length > 0 && (

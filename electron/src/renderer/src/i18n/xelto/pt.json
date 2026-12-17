@@ -407,13 +407,42 @@
     "lock_failed": "A voz foi guardada, mas não foi possível manter a variante escolhida como amostra: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Adicionar vídeo ou áudio",
+    "drop_media": "Solte várias gravações aqui para adicioná-las à fila.",
+    "warnings": "Linhas a verificar: {{count}}",
+    "language_needed": "Não foi possível reconhecer com segurança o idioma falado. Escolha-o e execute o trabalho novamente.",
+    "language_retry": "Definir idioma e tentar novamente",
+    "quality_needs_llm": "Autofit e Cinematic precisam de um provedor de LLM.",
+    "watch_note": "A pasta monitorada ainda não usa estas configurações.",
+    "all_languages": "Todos os idiomas"
+  },
+  "upstream_nav": {
+    "stories": "Roteiro"
+  },
+  "upstream_home": {
+    "tools": "Compare vozes e verifique se as linhas cabem no tempo."
+  },
+  "upstream_nav_new": {
+    "studio": "Estúdio",
+    "audio": "Áudio",
+    "voice_changer": "Modificador de voz",
+    "voice_isolator": "Isolador de voz"
+  },
+  "isolator": {
+    "hint": "Mantém a fala de uma gravação e remove música e ruído. Até {{minutes}} minutos.",
+    "drop": "Solte áudio ou vídeo aqui, ou clique para escolher",
+    "run": "Isolar voz",
+    "running": "Separando a voz…",
+    "download_and_run": "Baixar modelo e isolar voz",
+    "model_needed": "O modelo de separação ainda não foi baixado. Ele é baixado uma única vez, ao iniciar.",
+    "ask_admin": "Primeiro um administrador precisa baixar o modelo de separação.",
+    "unavailable": "O isolamento de voz não está presente nesta instalação.",
+    "result": "Somente voz"
+  },
+  "home": {
+    "quick_text": "Digite um texto e ouça-o com a sua voz"
+  },
+  "tts_panel": {
+    "history": "Histórico"
   }
 }

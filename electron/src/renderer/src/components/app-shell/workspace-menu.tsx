@@ -25,6 +25,7 @@ import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import './workspace-menu.css';
 import { useXeltoNavHint, useXeltoNavT } from '@/xelto/nav-hints'; // XELTO: fork E5, V1
+import { XELTO_AUDIO_DESTINATIONS, XeltoAudioGroupIcon, useXeltoGroupT, type XeltoAudioRoute } from '@/xelto/audio-nav'; // XELTO: fork N1
 
 type Destination = readonly [
   to:
@@ -39,6 +40,7 @@ type Destination = readonly [
     | '/dub'
     | '/design'
     | '/voice-design' // XELTO: fork V4
+    | XeltoAudioRoute // XELTO: fork N1
     | '/transcriptions'
     | '/personas'
     | '/workflows'
@@ -90,6 +92,7 @@ const iconMotion: Record<Destination[0], string> = {
   '/clone': 'pulse',
   '/design': 'tilt',
   '/voice-design': 'tilt', // XELTO: fork V4
+  '/voice-changer': 'nudge', '/voice-isolator': 'pulse', '/sound-effects': 'wave', // XELTO: fork N1
   '/personas': 'nudge',
   '/gallery': 'lift',
   '/stories': 'wave',
@@ -182,7 +185,7 @@ function NavigationGroup({
   openGroup: string | null;
   onFlyoutChange: FlyoutChange;
 }) {
-  const { t } = useTranslation();
+  const t = useXeltoGroupT(); // XELTO: fork N1 ("Studio" for the Stories group)
   const active = children.some(([to]) => pathname === to || pathname.startsWith(to + '/'));
   const groupTone =
     label === 'nav.stories'
@@ -371,6 +374,16 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
         label="nav.dub"
         icon={FilmIcon}
         children={dubDestinations}
+        compact={compact}
+        pathname={pathname}
+        openGroup={openGroup}
+        onFlyoutChange={changeFlyout}
+      />
+      {/* XELTO: fork N1 — Voice Changer, Voice Isolator, Sound Effects */}
+      <NavigationGroup
+        label="nav.audio"
+        icon={XeltoAudioGroupIcon}
+        children={[...XELTO_AUDIO_DESTINATIONS]}
         compact={compact}
         pathname={pathname}
         openGroup={openGroup}

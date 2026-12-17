@@ -125,6 +125,7 @@ it('orders the compact rail: make, then projects, then tools and automation', ()
     'nav.voice',
     'nav.stories',
     'nav.dub',
+    'nav.audio', // XELTO: fork N1
     'nav.transcribe',
     'projects.title',
     'tools.title',

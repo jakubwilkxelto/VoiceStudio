@@ -407,13 +407,42 @@
     "lock_failed": "Đã lưu giọng, nhưng không thể giữ biến thể đã chọn làm mẫu: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Thêm video hoặc âm thanh",
+    "drop_media": "Thả nhiều bản ghi vào đây để thêm vào hàng đợi.",
+    "warnings": "Dòng cần kiểm tra: {{count}}",
+    "language_needed": "Không thể nhận dạng chắc chắn ngôn ngữ nói. Hãy chọn ngôn ngữ và chạy lại.",
+    "language_retry": "Đặt ngôn ngữ và thử lại",
+    "quality_needs_llm": "Autofit và Cinematic cần nhà cung cấp LLM.",
+    "watch_note": "Thư mục theo dõi chưa dùng các cài đặt này.",
+    "all_languages": "Tất cả ngôn ngữ"
+  },
+  "upstream_nav": {
+    "stories": "Kịch bản"
+  },
+  "upstream_home": {
+    "tools": "So sánh giọng và kiểm tra xem các dòng có vừa thời gian không."
+  },
+  "upstream_nav_new": {
+    "studio": "Studio",
+    "audio": "Âm thanh",
+    "voice_changer": "Đổi giọng nói",
+    "voice_isolator": "Tách giọng nói"
+  },
+  "isolator": {
+    "hint": "Giữ lại lời nói trong bản ghi và loại bỏ nhạc cùng tạp âm. Tối đa {{minutes}} phút.",
+    "drop": "Thả âm thanh hoặc video vào đây, hoặc nhấp để chọn",
+    "run": "Tách giọng",
+    "running": "Đang tách giọng…",
+    "download_and_run": "Tải mô hình và tách giọng",
+    "model_needed": "Mô hình tách giọng chưa được tải. Nó được tải một lần khi bạn bắt đầu.",
+    "ask_admin": "Quản trị viên cần tải mô hình tách giọng trước.",
+    "unavailable": "Bản cài đặt này thiếu tính năng tách giọng.",
+    "result": "Chỉ giọng nói"
+  },
+  "home": {
+    "quick_text": "Nhập văn bản và nghe bằng giọng của bạn"
+  },
+  "tts_panel": {
+    "history": "Lịch sử"
   }
 }

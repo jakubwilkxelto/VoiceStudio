@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
+import { XELTO_AUDIO_ROUTES } from '@/xelto/audio-nav'; // XELTO: fork N1
 import { useXeltoNarrowViewport, xeltoSidebarPatch } from '@/xelto/sidebar-preference'; // XELTO: fork H1
 
 const SECONDARY_ROUTES = new Set([
@@ -22,6 +23,7 @@ const SECONDARY_ROUTES = new Set([
   '/integrations',
   '/api-activity',
   '/pro',
+  ...XELTO_AUDIO_ROUTES, // XELTO: fork N1
 ]);
 // Voice-section routes whose context pane is the shared library (ContextSidebar).
 export const LIBRARY_ROUTES = new Set(['/', '/clone']);

@@ -138,6 +138,8 @@ export function XeltoBatchOptions({
               key={value}
               size="xs"
               variant={quality === value ? 'secondary' : 'ghost'}
+              // Long names ("Automatyczne dopasowanie") wrap instead of running into the next one.
+              className="h-auto min-h-7 min-w-0 px-1 py-1 text-[11px] leading-tight whitespace-normal [overflow-wrap:anywhere]"
               aria-pressed={quality === value}
               disabled={disabled || (value !== 'fast' && !canRefine)}
               onClick={() => set({ quality: value })}

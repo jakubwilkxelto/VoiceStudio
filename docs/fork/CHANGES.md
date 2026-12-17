@@ -6,6 +6,20 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Menu bliżej ElevenLabs ([plan](plans/batch-and-elevenlabs-ui.md)): nowa grupa
+  „Audio” (Zmieniacz głosu, Izolator głosu, Efekty dźwiękowe), a „Historie” to
+  teraz „Studio” ze „Scenariuszem” i Audiobookiem. W „Narzędziach” zostają
+  porównanie A/B i narzędzia techniczne; „Plik sondy” jest ukryty w trybie
+  multiuser, bo tam zawsze był zablokowany.
+- Izolator głosu: zostawia samą mowę z nagrania audio lub wideo (do 30 minut),
+  wynik w WAV albo MP3. Nic nie zostaje na serwerze. Model do separacji
+  (ten sam co w Dubbingu) pobiera się tylko po kliknięciu, w trybie multiuser
+  tylko przez admina.
+- Mowa z tekstu: panel „Ustawienia | Historia” po prawej stronie, z silnikiem,
+  ustawieniami głosu i poprzednimi ujęciami. Na szerokim oknie jest otwarty
+  i pamięta wybór, na wąskim otwiera się przyciskiem.
+- Strona główna: pole „wpisz tekst”, wybór głosu i generowanie. Pracuje na
+  tym samym szkicu co Mowa z tekstu.
 - Dubbing wsadowy (i krok „Dubbing” w Workflow, który używa tej samej kolejki)
   dostał poprawki z Dubbingu ([plan](plans/batch-and-elevenlabs-ui.md)):
   - język mówiony jest wybierany głosowaniem po próbkach z całego nagrania

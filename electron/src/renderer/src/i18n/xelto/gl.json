@@ -407,13 +407,42 @@
     "lock_failed": "A voz gardouse, pero non se puido conservar a variante escollida como mostra: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Engadir vídeo ou audio",
+    "drop_media": "Solta aquí varias gravacións para engadilas á cola.",
+    "warnings": "Liñas por revisar: {{count}}",
+    "language_needed": "Non se puido recoñecer con seguridade o idioma falado. Escólleo e executa o traballo de novo.",
+    "language_retry": "Definir idioma e reintentar",
+    "quality_needs_llm": "Autofit e Cinematic precisan un provedor de LLM.",
+    "watch_note": "O cartafol vixiado aínda non usa estes axustes.",
+    "all_languages": "Todos os idiomas"
+  },
+  "upstream_nav": {
+    "stories": "Guión"
+  },
+  "upstream_home": {
+    "tools": "Compara voces e comproba se as liñas caben no seu tempo."
+  },
+  "upstream_nav_new": {
+    "studio": "Estudio",
+    "audio": "Audio",
+    "voice_changer": "Cambiador de voz",
+    "voice_isolator": "Illador de voz"
+  },
+  "isolator": {
+    "hint": "Conserva a fala dunha gravación e elimina a música e o ruído. Ata {{minutes}} minutos.",
+    "drop": "Solta audio ou vídeo aquí, ou preme para escoller",
+    "run": "Illar voz",
+    "running": "Separando a voz…",
+    "download_and_run": "Descargar modelo e illar voz",
+    "model_needed": "O modelo de separación aínda non está descargado. Descárgase unha soa vez, ao comezar.",
+    "ask_admin": "Primeiro un administrador debe descargar o modelo de separación.",
+    "unavailable": "A esta instalación fáltalle o illamento de voz.",
+    "result": "Só voz"
+  },
+  "home": {
+    "quick_text": "Escribe un texto e escóitao coa túa voz"
+  },
+  "tts_panel": {
+    "history": "Historial"
   }
 }

@@ -407,13 +407,42 @@
     "lock_failed": "आवाज़ सहेजी गई, लेकिन चुने गए वेरिएंट को उसके नमूने के रूप में नहीं रखा जा सका: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "वीडियो या ऑडियो जोड़ें",
+    "drop_media": "कतार में जोड़ने के लिए कई रिकॉर्डिंग यहाँ छोड़ें।",
+    "warnings": "जाँचने योग्य पंक्तियाँ: {{count}}",
+    "language_needed": "बोली गई भाषा भरोसे से पहचानी नहीं जा सकी। उसे चुनें और काम फिर चलाएँ।",
+    "language_retry": "भाषा चुनें और फिर कोशिश करें",
+    "quality_needs_llm": "Autofit और Cinematic के लिए LLM प्रदाता चाहिए।",
+    "watch_note": "निगरानी वाला फ़ोल्डर अभी इन सेटिंग्स का उपयोग नहीं करता।",
+    "all_languages": "सभी भाषाएँ"
+  },
+  "upstream_nav": {
+    "stories": "स्क्रिप्ट"
+  },
+  "upstream_home": {
+    "tools": "आवाज़ों की तुलना करें और देखें कि पंक्तियाँ समय में आती हैं या नहीं।"
+  },
+  "upstream_nav_new": {
+    "studio": "स्टूडियो",
+    "audio": "ऑडियो",
+    "voice_changer": "वॉइस चेंजर",
+    "voice_isolator": "वॉइस आइसोलेटर"
+  },
+  "isolator": {
+    "hint": "रिकॉर्डिंग की बोली रखता है और संगीत व शोर हटाता है। अधिकतम {{minutes}} मिनट।",
+    "drop": "ऑडियो या वीडियो यहाँ छोड़ें, या चुनने के लिए क्लिक करें",
+    "run": "आवाज़ अलग करें",
+    "running": "आवाज़ अलग की जा रही है…",
+    "download_and_run": "मॉडल डाउनलोड करें और आवाज़ अलग करें",
+    "model_needed": "अलग करने वाला मॉडल अभी डाउनलोड नहीं हुआ है। शुरू करने पर यह एक बार डाउनलोड होता है।",
+    "ask_admin": "पहले व्यवस्थापक को अलग करने वाला मॉडल डाउनलोड करना होगा।",
+    "unavailable": "इस इंस्टॉलेशन में आवाज़ अलग करने की सुविधा नहीं है।",
+    "result": "केवल आवाज़"
+  },
+  "home": {
+    "quick_text": "टेक्स्ट लिखें और उसे अपनी आवाज़ में सुनें"
+  },
+  "tts_panel": {
+    "history": "इतिहास"
   }
 }

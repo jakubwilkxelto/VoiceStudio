@@ -415,5 +415,34 @@
     "quality_needs_llm": "Autofit i Cinematic wymagają dostawcy LLM.",
     "watch_note": "Obserwowany folder jeszcze nie używa tych ustawień.",
     "all_languages": "Wszystkie języki"
+  },
+  "upstream_nav": {
+    "stories": "Scenariusz"
+  },
+  "upstream_home": {
+    "tools": "Porównaj głosy i sprawdź, czy linie mieszczą się w czasie."
+  },
+  "upstream_nav_new": {
+    "studio": "Studio",
+    "audio": "Audio",
+    "voice_changer": "Zmieniacz głosu",
+    "voice_isolator": "Izolator głosu"
+  },
+  "isolator": {
+    "hint": "Zostawia mowę z nagrania, a usuwa muzykę i szum. Do {{minutes}} minut.",
+    "drop": "Upuść tu audio lub wideo albo kliknij, aby wybrać",
+    "run": "Wydziel głos",
+    "running": "Oddzielanie głosu…",
+    "download_and_run": "Pobierz model i wydziel głos",
+    "model_needed": "Model do separacji nie jest jeszcze pobrany. Pobierze się raz, po uruchomieniu.",
+    "ask_admin": "Najpierw administrator musi pobrać model do separacji.",
+    "unavailable": "W tej instalacji brakuje izolatora głosu.",
+    "result": "Sam głos"
+  },
+  "home": {
+    "quick_text": "Wpisz tekst i posłuchaj go swoim głosem"
+  },
+  "tts_panel": {
+    "history": "Historia"
   }
 }

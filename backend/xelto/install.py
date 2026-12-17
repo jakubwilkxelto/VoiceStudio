@@ -53,7 +53,7 @@ def install(app, *, oidc_transport=None) -> None:
 
 def _include_fork_routes(app) -> None:
     """Routes the fork adds in every mode, not only multi-user (fork plan E3)."""
-    from xelto import batch_dub, profile_variants
+    from xelto import batch_dub, profile_variants, voice_isolator
     from xelto.speaker_profile import ROUTE, router as speaker_profile
 
     # Tests install into one app more than once; a route must not repeat.
@@ -67,6 +67,9 @@ def _include_fork_routes(app) -> None:
     # The spoken language of a stopped batch job (fork B5).
     if batch_dub.ROUTE not in paths:
         app.include_router(batch_dub.router)
+    # Speech without music and noise (fork N2).
+    if voice_isolator.ROUTE not in paths:
+        app.include_router(voice_isolator.router)
 
 
 def _check_browser_origin(settings: Settings) -> None:
