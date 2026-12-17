@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Сервер MCP",
     "mcp_choose_server": "Виберіть сервер",
-    "mcp_no_servers": "Серверів MCP ще немає. Додайте їх у розділі «Сервер і вебхук».",
+    "mcp_no_servers": "Серверів MCP ще немає. Додайте їх у розділі «Вебхук та інтеграції».",
     "mcp_tool": "Інструмент",
     "mcp_choose_tool": "Виберіть інструмент",
     "mcp_arguments": "Аргументи (JSON)",

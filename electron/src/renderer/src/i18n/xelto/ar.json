@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "خادم MCP",
     "mcp_choose_server": "اختر خادمًا",
-    "mcp_no_servers": "لا توجد خوادم MCP بعد. أضفها في الخادم وwebhook.",
+    "mcp_no_servers": "لا توجد خوادم MCP بعد. أضفها في الويب هوك والتكاملات.",
     "mcp_tool": "الأداة",
     "mcp_choose_tool": "اختر أداة",
     "mcp_arguments": "الوسائط (JSON)",

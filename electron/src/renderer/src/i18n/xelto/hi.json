@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "MCP सर्वर",
     "mcp_choose_server": "सर्वर चुनें",
-    "mcp_no_servers": "अभी तक कोई MCP सर्वर नहीं। उन्हें सर्वर और वेबहुक में जोड़ें।",
+    "mcp_no_servers": "अभी तक कोई MCP सर्वर नहीं। उन्हें वेबहुक और एकीकरण में जोड़ें।",
     "mcp_tool": "टूल",
     "mcp_choose_tool": "टूल चुनें",
     "mcp_arguments": "आर्गुमेंट (JSON)",

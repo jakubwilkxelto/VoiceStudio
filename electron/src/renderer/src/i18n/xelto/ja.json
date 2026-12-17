@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "MCPサーバー",
     "mcp_choose_server": "サーバーを選択",
-    "mcp_no_servers": "MCPサーバーはまだありません。「サーバーとWebhook」で追加してください。",
+    "mcp_no_servers": "MCPサーバーはまだありません。「Webhook と連携」で追加してください。",
     "mcp_tool": "ツール",
     "mcp_choose_tool": "ツールを選択",
     "mcp_arguments": "引数 (JSON)",

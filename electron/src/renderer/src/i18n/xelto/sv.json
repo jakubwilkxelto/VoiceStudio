@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "MCP-server",
     "mcp_choose_server": "Välj en server",
-    "mcp_no_servers": "Inga MCP-servrar än. Lägg till dem under Server och webhook.",
+    "mcp_no_servers": "Inga MCP-servrar än. Lägg till dem under Webhook och integrationer.",
     "mcp_tool": "Verktyg",
     "mcp_choose_tool": "Välj ett verktyg",
     "mcp_arguments": "Argument (JSON)",

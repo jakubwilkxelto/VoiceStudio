@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Server MCP",
     "mcp_choose_server": "Pilih server",
-    "mcp_no_servers": "Belum ada server MCP. Tambahkan di Server & webhook.",
+    "mcp_no_servers": "Belum ada server MCP. Tambahkan di Webhook & integrasi.",
     "mcp_tool": "Alat",
     "mcp_choose_tool": "Pilih alat",
     "mcp_arguments": "Argumen (JSON)",

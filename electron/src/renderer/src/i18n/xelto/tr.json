@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "MCP sunucusu",
     "mcp_choose_server": "Sunucu seçin",
-    "mcp_no_servers": "Henüz MCP sunucusu yok. Sunucu ve webhook bölümünden ekleyin.",
+    "mcp_no_servers": "Henüz MCP sunucusu yok. Webhook ve entegrasyonlar bölümünden ekleyin.",
     "mcp_tool": "Araç",
     "mcp_choose_tool": "Araç seçin",
     "mcp_arguments": "Bağımsız değişkenler (JSON)",

@@ -680,7 +680,7 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
 - `workflow-tool-steps.tsx`: krok „Narzędzie MCP” (serwer, narzędzie
   z listy, szablon argumentów), pola Agenta (serwery MCP, narzędzia HTTP,
   limit kroków, ostrzeżenie o niegotowej umiejętności) i sekcja „Serwery MCP”
-  w panelu „Serwer i webhook”. Flagę trybu serwera ustawia
+  w panelu „Webhook i integracje”. Flagę trybu serwera ustawia
   `XeltoWorkflowsGate`; bez niej Agent jest szkicem.
 - `workflow-media-steps.tsx`: kroki Dubbing, Audiobook, Miks z tłem
   i Eksport (pola w inspektorze przez `XeltoToolStepFields`, walidacja jak na

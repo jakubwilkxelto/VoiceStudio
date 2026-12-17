@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "MCP 서버",
     "mcp_choose_server": "서버 선택",
-    "mcp_no_servers": "아직 MCP 서버가 없습니다. 서버 및 웹훅에서 추가하세요.",
+    "mcp_no_servers": "아직 MCP 서버가 없습니다. 웹훅 및 연동에서 추가하세요.",
     "mcp_tool": "도구",
     "mcp_choose_tool": "도구 선택",
     "mcp_arguments": "인수 (JSON)",

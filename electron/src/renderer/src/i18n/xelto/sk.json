@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Server MCP",
     "mcp_choose_server": "Vyberte server",
-    "mcp_no_servers": "Zatiaľ žiadne servery MCP. Pridajte ich v časti Server a webhook.",
+    "mcp_no_servers": "Zatiaľ žiadne servery MCP. Pridajte ich v časti Webhook a integrácie.",
     "mcp_tool": "Nástroj",
     "mcp_choose_tool": "Vyberte nástroj",
     "mcp_arguments": "Argumenty (JSON)",

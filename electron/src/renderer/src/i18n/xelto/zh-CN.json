@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "MCP 服务器",
     "mcp_choose_server": "选择服务器",
-    "mcp_no_servers": "还没有 MCP 服务器。请在“服务器与 Webhook”中添加。",
+    "mcp_no_servers": "还没有 MCP 服务器。请在“Webhook 与集成”中添加。",
     "mcp_tool": "工具",
     "mcp_choose_tool": "选择工具",
     "mcp_arguments": "参数 (JSON)",

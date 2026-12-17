@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Máy chủ MCP",
     "mcp_choose_server": "Chọn máy chủ",
-    "mcp_no_servers": "Chưa có máy chủ MCP. Thêm trong Máy chủ và webhook.",
+    "mcp_no_servers": "Chưa có máy chủ MCP. Thêm trong Webhook và tích hợp.",
     "mcp_tool": "Công cụ",
     "mcp_choose_tool": "Chọn công cụ",
     "mcp_arguments": "Tham số (JSON)",

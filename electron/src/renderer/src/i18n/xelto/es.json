@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Servidor MCP",
     "mcp_choose_server": "Elige un servidor",
-    "mcp_no_servers": "Aún no hay servidores MCP. Añádelos en Servidor y webhook.",
+    "mcp_no_servers": "Aún no hay servidores MCP. Añádelos en Webhook e integraciones.",
     "mcp_tool": "Herramienta",
     "mcp_choose_tool": "Elige una herramienta",
     "mcp_arguments": "Argumentos (JSON)",

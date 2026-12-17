@@ -219,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "เซิร์ฟเวอร์ MCP",
     "mcp_choose_server": "เลือกเซิร์ฟเวอร์",
-    "mcp_no_servers": "ยังไม่มีเซิร์ฟเวอร์ MCP เพิ่มได้ในเซิร์ฟเวอร์และเว็บฮุก",
+    "mcp_no_servers": "ยังไม่มีเซิร์ฟเวอร์ MCP เพิ่มได้ในเว็บฮุกและการเชื่อมต่อ",
     "mcp_tool": "เครื่องมือ",
     "mcp_choose_tool": "เลือกเครื่องมือ",
     "mcp_arguments": "อาร์กิวเมนต์ (JSON)",
