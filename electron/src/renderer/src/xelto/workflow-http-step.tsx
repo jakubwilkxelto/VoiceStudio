@@ -12,12 +12,13 @@ import { apiJson } from '@/lib/api/client';
 import { useXt } from './i18n';
 import { useXeltoUser } from './session';
 import { XELTO_MEDIA_KINDS } from './workflow-media-steps';
+import { XELTO_AI_KINDS } from './workflow-ai-steps';
 import { useTypeNames } from './workflow-connection-rules';
 import { STEP_TYPES } from './workflow-types';
 import './workflows-fork.css'; // fork G5.2: the palette fits a short window
 
 /** Kinds that exist only where server runs do (multi-user mode). */
-const SERVER_ONLY: readonly string[] = ['http', 'mcp', ...XELTO_MEDIA_KINDS];
+const SERVER_ONLY: readonly string[] = ['http', 'mcp', ...XELTO_MEDIA_KINDS, ...XELTO_AI_KINDS];
 
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 export type XeltoHttpMethod = (typeof HTTP_METHODS)[number];

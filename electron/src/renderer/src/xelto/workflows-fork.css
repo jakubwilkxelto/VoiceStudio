@@ -1,7 +1,7 @@
-/* XELTO fork (G5.2): with the server-only steps the palette holds 18 steps; in a
+/* XELTO fork (G5.2): with the server-only steps the palette holds 21 steps; in a
    short window it becomes two columns so the last group (End) stays in view
    instead of scrolling out of the toolbar. */
-@media (max-height: 760px) {
+@media (max-height: 900px) {
   .workflow-step-palette {
     display: grid;
     grid-template-columns: repeat(2, 30px);

@@ -120,6 +120,29 @@
    "output": "same",
    "where": "server"
   },
+  "llm": {
+   "accepts": [
+    "text"
+   ],
+   "output": "text",
+   "where": "server"
+  },
+  "isolate": {
+   "accepts": [
+    "audio",
+    "speech"
+   ],
+   "output": "same",
+   "where": "server"
+  },
+  "sfx": {
+   "accepts": [
+    "audio",
+    "speech"
+   ],
+   "output": "same",
+   "where": "server"
+  },
   "end": {
    "accepts": [
     "text",

@@ -114,6 +114,12 @@ _VALIDATORS = {"dub": ("dub", _dub_ok), "audiobook": ("book", _book_ok),
 
 
 def valid_media_step(step: dict) -> bool:
+    if step.get("kind") == "isolate":
+        return True
+    if step.get("kind") == "sfx":
+        from xelto.workflows.sound import valid_sfx_config
+
+        return valid_sfx_config(step)
     field, check = _VALIDATORS[step.get("kind")]
     return check(step.get(field))
 
@@ -123,7 +129,7 @@ def forward_type(kind: str, value_type: str) -> str:
         return "speech"
     if kind == "audiobook":
         return "book"
-    return value_type  # mix and export keep what came in
+    return value_type  # mix, export, isolate and sfx keep what came in
 
 
 # ── files

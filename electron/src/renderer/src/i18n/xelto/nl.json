@@ -97,7 +97,7 @@
     "mcp_timeout": "De MCP-server antwoordde niet op tijd.",
     "mcp_tool_error": "De MCP-tool meldde een fout.",
     "mcp_arguments": "De argumenten van de tool zijn geen geldig JSON-object.",
-    "mcp_server_missing": "Deze MCP-server bestaat niet meer. Kies een andere onder Server en webhook.",
+    "mcp_server_missing": "Deze MCP-server bestaat niet meer. Kies een andere bij Webhook en integraties.",
     "agent_llm_unavailable": "De LLM van de agent is niet klaar. Zet de vaardigheid ‘Workflow-agent’ aan in Instellingen → LLM.",
     "agent_too_many_steps": "De agent was niet klaar binnen zijn stappenlimiet.",
     "agent_timeout": "De agent was niet op tijd klaar.",
@@ -111,7 +111,15 @@
     "mix_missing": "Het achtergrondbestand bestaat niet meer. Kies een ander.",
     "mix_failed": "De achtergrond kon niet worden gemixt.",
     "ffmpeg_missing": "ffmpeg is niet beschikbaar op de server.",
-    "document_too_long": "Het document is te lang voor één luisterboek."
+    "document_too_long": "Het document is te lang voor één luisterboek.",
+    "invalid_join": "Parallelle takken mogen alleen bij het einde samenkomen: deze stap zou voor één clip twee waarden krijgen.",
+    "invalid_llm": "Schrijf de instructie voor de LLM.",
+    "invalid_sfx": "Beschrijf het geluidseffect.",
+    "llm_too_long": "De tekst is te lang voor de LLM-stap (maximaal 100.000 tekens).",
+    "invalid_unready_llm": "De LLM is niet klaar. Stel een provider en de vaardigheid in bij Instellingen → LLM.",
+    "invalid_unready_translate_llm": "De LLM is niet klaar. Stel een provider en de vaardigheid in bij Instellingen → LLM.",
+    "invalid_unready_isolate": "Het model voor stemscheiding is niet gedownload. Een beheerder kan dat doen op de pagina Stemisolator.",
+    "invalid_unready_sfx": "Geluidseffecten zijn niet geïnstalleerd op deze server of er is geen NVIDIA-kaart. Zie de pagina Geluidseffecten."
   },
   "engine": {
     "weights_label": "Download van modelgewichten",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Of voeg hieronder een opname toe: upload een bestand of neem een paar seconden spraak op."
   },
   "workflow_server": {
-    "button": "Server en webhook",
-    "button_hint": "Voer deze workflow uit op de server of start hem vanuit een andere app met een webhook",
-    "title": "Uitvoeren op de server",
-    "description": "De server voert de opgeslagen workflow namens jou uit, ook als deze pagina gesloten is. De resultaten blijven op de server.",
-    "run_heading": "Nu uitvoeren",
+    "button": "Webhook en integraties",
+    "button_hint": "Starten vanuit een andere app en waarmee de stappen verbinden",
+    "title": "Webhook en integraties",
+    "description": "Een webhook start de opgeslagen workflow namens jou, ook als deze pagina gesloten is. Geheimen en MCP-servers gelden voor al je workflows.",
     "text_label": "Voor te lezen tekst",
-    "text_placeholder": "Optioneel. Vervangt de tekst van de workflow; scheid fragmenten met een regel met alleen ---",
     "audio_label": "Audiobestanden",
-    "run": "Uitvoeren op de server",
-    "runs_heading": "Recente uitvoeringen",
-    "no_runs": "Nog geen uitvoeringen.",
     "status_queued": "Wachtend",
     "status_running": "Bezig",
     "status_done": "Klaar",
     "status_failed": "Mislukt",
     "status_cancelled": "Geannuleerd",
     "cancel": "Annuleren",
-    "invalid": "Deze workflow kan nog niet worden uitgevoerd. Stel eerst de stappen in.",
     "failed": "De uitvoering kon niet worden gestart.",
     "not_saved": "De workflow kon niet op de server worden opgeslagen. Probeer het opnieuw.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Nasynchronisatie",
     "step_audiobook": "Luisterboek",
     "step_mix": "Achtergrondmix",
-    "step_export": "Exporteren"
+    "step_export": "Exporteren",
+    "step_llm": "LLM",
+    "step_isolate": "Stemisolator",
+    "step_sfx": "Geluidseffect"
   },
   "workflow_http": {
     "server_only": "Alleen op de server",
@@ -214,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "MCP-server",
     "mcp_choose_server": "Kies een server",
-    "mcp_no_servers": "Nog geen MCP-servers. Voeg ze toe onder Server en webhook.",
+    "mcp_no_servers": "Nog geen MCP-servers. Voeg ze toe onder Webhook en integraties.",
     "mcp_tool": "Tool",
     "mcp_choose_tool": "Kies een tool",
     "mcp_arguments": "Argumenten (JSON)",
@@ -275,12 +280,13 @@
     "example_speech": "Een tekst vertalen en voorlezen",
     "example_dub": "Een opname nasynchroniseren, muziek eronder leggen en opslaan",
     "example_book": "Een document omzetten in een luisterboek",
-    "example_transcript": "Een opname transcriberen en vertalen"
+    "example_transcript": "Een opname transcriberen en vertalen",
+    "refused_join": "Parallelle takken mogen alleen bij het einde samenkomen: deze stap zou voor één clip twee waarden krijgen."
   },
   "workflow_history": {
     "button": "Geschiedenis",
     "title": "Uitvoeringsgeschiedenis",
-    "description": "Uitvoeringen op de server: via Server en webhook, een webhook of de API. Uitvoeringen met Uitvoeren in de browser staan hier niet.",
+    "description": "Alle uitvoeringen op de server: vanaf het canvas, een webhook of de API.",
     "filter_status": "Status",
     "all_statuses": "Alle statussen",
     "filter_workflow": "Workflow",
@@ -301,7 +307,8 @@
     "step_running": "bezig",
     "step_done": "klaar",
     "step_failed": "fout",
-    "step_cancelled": "geannuleerd"
+    "step_cancelled": "geannuleerd",
+    "one_step": "één stap"
   },
   "tts_engine": {
     "label": "Engine",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Geschiedenis"
+  },
+  "workflow_ai": {
+    "task": "Wat te doen",
+    "preset_summarize": "Samenvatten",
+    "preset_narrate": "Voorbereiden voor een verteller",
+    "preset_correct": "Fouten verbeteren",
+    "preset_custom": "Eigen instructie",
+    "about_summarize": "Een korte versie met de belangrijkste feiten, in de taal van de tekst.",
+    "about_narrate": "Korte zinnen, getallen en afkortingen geschreven zoals uitgesproken, zonder lijsten of links.",
+    "about_correct": "Spelling, grammatica en interpunctie, bijvoorbeeld na een transcriptie.",
+    "about_custom": "De LLM doet precies wat je schrijft.",
+    "note": "Extra aanwijzingen (optioneel)",
+    "instruction": "Instructie",
+    "isolate_hint": "Behoudt de spraak en verwijdert muziek en ruis.",
+    "sfx_language": "Beschrijf het geluid in het Engels.",
+    "place": "Waar te plaatsen",
+    "place_before": "Voor de opname",
+    "place_after": "Na de opname",
+    "place_under": "Op de achtergrond",
+    "seconds": "Lengte (seconden)",
+    "gain": "Volume van het effect (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Andere manieren om uit te voeren",
+    "run_all": "Alles opnieuw uitvoeren",
+    "run_all_hint": "Ook de ongewijzigde stappen",
+    "run_other": "Uitvoeren met andere invoer",
+    "run_other_hint": "Een andere tekst, document of opname",
+    "run_step": "Deze stap uitvoeren",
+    "run_from": "Vanaf hier uitvoeren",
+    "input_title": "Waarop uitvoeren?",
+    "input_text": "Typ een tekst of voeg documenten toe. De workflow zelf verandert niet.",
+    "input_audio": "Voeg opnamen toe. De workflow zelf verandert niet.",
+    "input_on_run": "Wordt gevraagd bij het uitvoeren",
+    "too_large": "De bestanden zijn te groot. Eén uitvoering accepteert maximaal 50 MB.",
+    "clip": "Clip die de stappen tonen",
+    "result": "Resultaat",
+    "results": "Resultaten: {{count}}",
+    "reused": "Ongewijzigd",
+    "stale": "Verouderd",
+    "stale_hint": "Deze stap of een eerdere is gewijzigd sinds dit resultaat.",
+    "branch_yes": "Verder met: ja",
+    "branch_no": "Verder met: nee",
+    "unready": "Niet beschikbaar",
+    "show_all": "Alles tonen",
+    "value_gone": "Dit resultaat is gewist om ruimte te besparen. Voer de stap opnieuw uit."
+  },
+  "workflow_templates": {
+    "group": "Klaar voor gebruik",
+    "dub_many": "Nasynchroniseren in meerdere talen",
+    "dub_many_about": "Eén opname, drie talen tegelijk.",
+    "narrate_summary": "Ingesproken samenvatting",
+    "narrate_summary_about": "Een LLM kort een tekst of document in, een stem leest het voor.",
+    "document_book": "Luisterboek van een document",
+    "document_book_about": "EPUB, PDF of TXT als mp3 met hoofdstukken, opgeslagen in Projecten.",
+    "from_app": "Vanuit een andere app",
+    "from_app_about": "Een webhook ontvangt tekst, de LLM vertaalt, een stem leest voor.",
+    "clean_transcript": "Schone opname en transcriptie",
+    "clean_transcript_about": "Verwijdert muziek en ruis en schrijft daarna de spraak uit."
   }
 }

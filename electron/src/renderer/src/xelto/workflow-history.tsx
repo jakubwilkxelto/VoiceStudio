@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/dialog';
 import { ApiError, apiFetch, apiJson, apiPath } from '@/lib/api/client';
 import { useXt } from './i18n';
+import type { RunMode, RunResult } from './workflow-canvas-model';
+import { XeltoResults } from './workflow-node-result';
 import { POLL_MS, RunError, type ServerRun, type ServerRunItem } from './workflow-server-run';
 
 export interface TraceEntry {
@@ -25,9 +27,13 @@ export interface TraceEntry {
   started: number;
   ms?: number;
   state: 'running' | 'done' | 'failed' | 'cancelled';
+  /** Taken from an earlier run (fork G6.1). */
+  reused?: boolean;
 }
 export type HistoryItem = ServerRunItem & {
   trace?: TraceEntry[];
+  /** Every result of a clip with parallel branches (fork G6.3); `output` is the first. */
+  outputs?: RunResult[];
   started?: number;
   finished?: number;
 };
@@ -36,6 +42,7 @@ export type HistoryRun = Omit<ServerRun, 'items'> & {
   workflow_name?: string | null;
   trigger?: 'editor' | 'api' | 'webhook' | null;
   updated_at: number;
+  mode?: RunMode | null;
   items: HistoryItem[];
 };
 
@@ -215,7 +222,7 @@ export function XeltoRunHistory({
                     <span className="text-xs text-muted-foreground">
                       {new Date(item.created_at * 1000).toLocaleString()}
                       {' · '}
-                      {xt(`workflow_history.trigger_${item.trigger ?? 'unknown'}`)}
+                      {xt(item.mode === 'step' ? 'workflow_history.one_step' : `workflow_history.trigger_${item.trigger ?? 'unknown'}`)}
                       {took !== null && ` · ${duration(took)}`}
                       {' · '}
                       {xt('workflow_history.clips', { count: item.items.length })}
@@ -319,8 +326,8 @@ function RunDetails({
                     {at + 1}. {entry.kind ? t(`workflows.step_${entry.kind}`) : entry.step}
                   </span>
                   <span className="text-muted-foreground">
-                    {xt(`workflow_history.step_${entry.state}`)}
-                    {entry.ms !== undefined && ` · ${duration(entry.ms)}`}
+                    {xt(entry.reused ? 'workflow_canvas.reused' : `workflow_history.step_${entry.state}`)}
+                    {!entry.reused && entry.ms !== undefined && ` · ${duration(entry.ms)}`}
                   </span>
                 </li>
               ))}
@@ -331,7 +338,8 @@ function RunDetails({
               <RunError error={item.error} />
             </p>
           )}
-          {item.output?.kind === 'audio' && (
+          {item.outputs && <XeltoResults results={item.outputs} />}
+          {!item.outputs && item.output?.kind === 'audio' && (
             <div className="flex items-center gap-2">
               <audio controls preload="none" src={apiPath(item.output.url)} className="min-w-0 flex-1" />
               <a
@@ -345,7 +353,7 @@ function RunDetails({
               </a>
             </div>
           )}
-          {item.output?.kind === 'text' && <p className="whitespace-pre-wrap">{item.output.text}</p>}
+          {!item.outputs && item.output?.kind === 'text' && <p className="whitespace-pre-wrap">{item.output.text}</p>}
         </div>
       ))}
     </section>

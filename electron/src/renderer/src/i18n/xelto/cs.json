@@ -97,7 +97,7 @@
     "mcp_timeout": "Server MCP neodpověděl včas.",
     "mcp_tool_error": "Nástroj MCP ohlásil chybu.",
     "mcp_arguments": "Argumenty nástroje nejsou platným objektem JSON.",
-    "mcp_server_missing": "Tento server MCP už neexistuje. Vyberte jiný v části Server a webhook.",
+    "mcp_server_missing": "Tento server MCP už neexistuje. Vyberte jiný v části Webhook a integrace.",
     "agent_llm_unavailable": "LLM Agenta není připraven. Zapněte dovednost „Agent pracovního postupu“ v Nastavení → LLM.",
     "agent_too_many_steps": "Agent neskončil v rámci limitu kroků.",
     "agent_timeout": "Agent neskončil včas.",
@@ -111,7 +111,15 @@
     "mix_missing": "Soubor pozadí už neexistuje. Vyberte jiný.",
     "mix_failed": "Pozadí se nepodařilo přimíchat.",
     "ffmpeg_missing": "Na serveru není k dispozici ffmpeg.",
-    "document_too_long": "Dokument je na jednu audioknihu příliš dlouhý."
+    "document_too_long": "Dokument je na jednu audioknihu příliš dlouhý.",
+    "invalid_join": "Souběžné větve se mohou setkat jen v kroku Konec: tento krok by pro jeden klip dostal dvě hodnoty.",
+    "invalid_llm": "Napište pokyn pro LLM.",
+    "invalid_sfx": "Popište zvukový efekt.",
+    "llm_too_long": "Text je pro krok LLM příliš dlouhý (nejvýše 100 000 znaků).",
+    "invalid_unready_llm": "LLM není připraven. Nastavte poskytovatele a jeho dovednost v Nastavení → LLM.",
+    "invalid_unready_translate_llm": "LLM není připraven. Nastavte poskytovatele a jeho dovednost v Nastavení → LLM.",
+    "invalid_unready_isolate": "Model pro oddělení hlasu není stažený. Správce ho může stáhnout na stránce Izolátor hlasu.",
+    "invalid_unready_sfx": "Zvukové efekty nejsou na tomto serveru nainstalované nebo nemá kartu NVIDIA. Viz stránka Zvukové efekty."
   },
   "engine": {
     "weights_label": "Stahování vah modelu",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Nebo níže přidejte nahrávku: nahrajte soubor nebo zaznamenejte několik sekund řeči."
   },
   "workflow_server": {
-    "button": "Server a webhook",
-    "button_hint": "Spusťte tento pracovní postup na serveru nebo z jiné aplikace pomocí webhooku",
-    "title": "Spustit na serveru",
-    "description": "Server spustí uložený pracovní postup vaším jménem, i když je tato stránka zavřená. Výsledky zůstávají na serveru.",
-    "run_heading": "Spustit nyní",
+    "button": "Webhook a integrace",
+    "button_hint": "Spouštění z jiné aplikace a to, s čím se kroky propojují",
+    "title": "Webhook a integrace",
+    "description": "Webhook spustí uložený workflow vaším jménem, i když je tato stránka zavřená. Tajné klíče a servery MCP jsou společné pro všechny vaše workflow.",
     "text_label": "Text k přečtení",
-    "text_placeholder": "Nepovinné. Nahradí text pracovního postupu; jednotlivé klipy oddělte řádkem s ---",
     "audio_label": "Zvukové soubory",
-    "run": "Spustit na serveru",
-    "runs_heading": "Poslední spuštění",
-    "no_runs": "Zatím žádná spuštění.",
     "status_queued": "Čeká",
     "status_running": "Probíhá",
     "status_done": "Hotovo",
     "status_failed": "Selhalo",
     "status_cancelled": "Zrušeno",
     "cancel": "Zrušit",
-    "invalid": "Tento pracovní postup zatím nelze spustit. Dokončete nastavení jeho kroků.",
     "failed": "Spuštění se nezdařilo.",
     "not_saved": "Pracovní postup se nepodařilo uložit na server. Zkuste to znovu.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Dabing",
     "step_audiobook": "Audiokniha",
     "step_mix": "Mix s pozadím",
-    "step_export": "Export"
+    "step_export": "Export",
+    "step_llm": "LLM",
+    "step_isolate": "Izolátor hlasu",
+    "step_sfx": "Zvukový efekt"
   },
   "workflow_http": {
     "server_only": "Běží jen na serveru",
@@ -214,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Server MCP",
     "mcp_choose_server": "Vyberte server",
-    "mcp_no_servers": "Zatím žádné servery MCP. Přidejte je v části Server a webhook.",
+    "mcp_no_servers": "Zatím žádné servery MCP. Přidejte je v části Webhook a integrace.",
     "mcp_tool": "Nástroj",
     "mcp_choose_tool": "Vyberte nástroj",
     "mcp_arguments": "Argumenty (JSON)",
@@ -275,12 +280,13 @@
     "example_speech": "Přeložit text a přečíst ho",
     "example_dub": "Nadabovat nahrávku, podložit ji hudbou a uložit",
     "example_book": "Převést dokument na audioknihu",
-    "example_transcript": "Přepsat a přeložit nahrávku"
+    "example_transcript": "Přepsat a přeložit nahrávku",
+    "refused_join": "Souběžné větve se mohou setkat jen v kroku Konec: tento krok by pro jeden klip dostal dvě hodnoty."
   },
   "workflow_history": {
     "button": "Historie",
     "title": "Historie spuštění",
-    "description": "Spuštění na serveru: z části Server a webhook, z webhooku nebo z API. Spuštění tlačítkem Spustit v prohlížeči zde uvedena nejsou.",
+    "description": "Všechna spuštění na serveru: z plátna, webhooku i API.",
     "filter_status": "Stav",
     "all_statuses": "Všechny stavy",
     "filter_workflow": "Pracovní postup",
@@ -301,7 +307,8 @@
     "step_running": "probíhá",
     "step_done": "hotovo",
     "step_failed": "selhalo",
-    "step_cancelled": "zrušeno"
+    "step_cancelled": "zrušeno",
+    "one_step": "jeden krok"
   },
   "tts_engine": {
     "label": "Modul",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Historie"
+  },
+  "workflow_ai": {
+    "task": "Co udělat",
+    "preset_summarize": "Shrnout",
+    "preset_narrate": "Připravit pro vypravěče",
+    "preset_correct": "Opravit chyby",
+    "preset_custom": "Vlastní pokyn",
+    "about_summarize": "Krátká verze s hlavními fakty v jazyce textu.",
+    "about_narrate": "Krátké věty, čísla a zkratky zapsané tak, jak se čtou, bez seznamů a odkazů.",
+    "about_correct": "Pravopis, gramatika a interpunkce, například po přepisu.",
+    "about_custom": "LLM udělá přesně to, co napíšete.",
+    "note": "Další pokyny (volitelné)",
+    "instruction": "Pokyn",
+    "isolate_hint": "Ponechá řeč a odstraní hudbu a šum.",
+    "sfx_language": "Popište zvuk anglicky.",
+    "place": "Kam ho umístit",
+    "place_before": "Před nahrávku",
+    "place_after": "Za nahrávku",
+    "place_under": "Na pozadí",
+    "seconds": "Délka (sekundy)",
+    "gain": "Hlasitost efektu (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Další způsoby spuštění",
+    "run_all": "Spustit vše znovu",
+    "run_all_hint": "I kroky, které se nezměnily",
+    "run_other": "Spustit s jiným vstupem",
+    "run_other_hint": "Jiný text, dokument nebo nahrávka",
+    "run_step": "Spustit tento krok",
+    "run_from": "Spustit odsud",
+    "input_title": "Na čem to spustit?",
+    "input_text": "Napište text nebo přidejte dokumenty. Samotný workflow se nezmění.",
+    "input_audio": "Přidejte nahrávky. Samotný workflow se nezmění.",
+    "input_on_run": "Zadáte při spuštění",
+    "too_large": "Soubory jsou příliš velké. Jedno spuštění přijme až 50 MB.",
+    "clip": "Klip zobrazený v krocích",
+    "result": "Výsledek",
+    "results": "Výsledky: {{count}}",
+    "reused": "Beze změny",
+    "stale": "Neaktuální",
+    "stale_hint": "Tento krok nebo některý před ním se od tohoto výsledku změnil.",
+    "branch_yes": "Pokračovalo: ano",
+    "branch_no": "Pokračovalo: ne",
+    "unready": "Nedostupné",
+    "show_all": "Zobrazit vše",
+    "value_gone": "Tento výsledek byl smazán kvůli místu. Spusťte krok znovu."
+  },
+  "workflow_templates": {
+    "group": "Připraveno k použití",
+    "dub_many": "Dabing do více jazyků",
+    "dub_many_about": "Jedna nahrávka, tři jazyky najednou.",
+    "narrate_summary": "Namluvené shrnutí",
+    "narrate_summary_about": "LLM zkrátí text nebo dokument a hlas ho přečte.",
+    "document_book": "Audiokniha z dokumentu",
+    "document_book_about": "EPUB, PDF nebo TXT jako MP3 s kapitolami, uložené v Projektech.",
+    "from_app": "Z jiné aplikace",
+    "from_app_about": "Webhook přijme text, LLM ho přeloží a hlas přečte.",
+    "clean_transcript": "Čistá nahrávka a přepis",
+    "clean_transcript_about": "Odstraní hudbu a šum a pak řeč přepíše."
   }
 }

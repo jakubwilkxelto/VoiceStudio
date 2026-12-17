@@ -1,0 +1,70 @@
+/* XELTO fork (G6.2): run state and results on the canvas. */
+.workflow-node {
+  position: relative;
+}
+.xelto-node-result {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.xelto-node-result__line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-foreground);
+}
+.xelto-node-result__line[data-state='done'] > svg {
+  color: var(--success-foreground, var(--primary));
+}
+.xelto-node-result__line[data-stale='true'] > svg {
+  color: var(--warning, #d97706);
+}
+.xelto-node-result__text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--foreground);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.xelto-node-result[data-stale='true'] .xelto-node-result__text {
+  opacity: 0.6;
+}
+.xelto-node-result [data-state='failed'] {
+  color: var(--destructive);
+}
+.xelto-node-actions {
+  position: absolute;
+  top: -14px;
+  inset-inline-end: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--popover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+.workflow-node:hover .xelto-node-actions,
+.workflow-node.is-selected .xelto-node-actions,
+.xelto-node-actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.xelto-canvas-status {
+  display: flex;
+  max-width: min(560px, 70vw);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  font-size: 12px;
+}

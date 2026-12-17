@@ -3,6 +3,7 @@ import { CheckIcon, CircleAlertIcon, CopyIcon, PlayIcon, Trash2Icon } from 'luci
 import { Button } from '@/components/ui/button';
 import type { StepSetupIssue, WorkflowStep } from './workflow-model';
 import { XeltoServerRunButton } from '@/xelto/workflow-server-run'; // XELTO: fork G2
+import { XeltoRunControls, useXeltoCanvas } from '@/xelto/workflow-canvas-run'; // XELTO: fork G6.2
 
 /** Inline-editable workflow name, autosave status and the workflow's actions. */
 export function WorkflowTitleBar({
@@ -32,6 +33,7 @@ export function WorkflowTitleBar({
   onDelete(): void;
 }) {
   const { t } = useTranslation();
+  const xeltoCanvas = useXeltoCanvas(); // XELTO: fork G6.2
   return (
     <div className="workflow-intro">
       <div className="workflow-intro__title">
@@ -72,6 +74,8 @@ export function WorkflowTitleBar({
             })}
           </button>
         )}
+        {/* XELTO: on the server in multi-user mode, every kind of step (fork G6.2). */}
+        {xeltoCanvas ? <XeltoRunControls canvas={xeltoCanvas} blocked={Boolean(blocked)} /> : (
         <Button
           size="sm"
           disabled={Boolean(blocked)}
@@ -81,6 +85,7 @@ export function WorkflowTitleBar({
           <PlayIcon size={15} aria-hidden="true" />
           {t('workflowRun.run')}
         </Button>
+        )}
         {/* XELTO: run on the server and webhook, multi-user mode only (fork G2). */}
         <XeltoServerRunButton />
         <Button size="sm" variant="outline" disabled={running} onClick={onDuplicate}>

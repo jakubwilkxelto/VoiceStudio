@@ -97,7 +97,7 @@
     "mcp_timeout": "The MCP server did not answer in time.",
     "mcp_tool_error": "The MCP tool reported an error.",
     "mcp_arguments": "The tool arguments are not a valid JSON object.",
-    "mcp_server_missing": "This MCP server no longer exists. Choose another under Server & webhook.",
+    "mcp_server_missing": "This MCP server no longer exists. Choose another under Webhook & integrations.",
     "agent_llm_unavailable": "The Agent's LLM is not ready. Turn on the \"Workflow agent\" skill in Settings → LLM.",
     "agent_too_many_steps": "The Agent did not finish within its step limit.",
     "agent_timeout": "The Agent did not finish in time.",
@@ -111,7 +111,15 @@
     "mix_missing": "The background file no longer exists. Choose another.",
     "mix_failed": "The background could not be mixed in.",
     "ffmpeg_missing": "ffmpeg is not available on the server.",
-    "document_too_long": "The document is too long for one audiobook."
+    "document_too_long": "The document is too long for one audiobook.",
+    "invalid_join": "Parallel branches can only meet at End: this step would get two values for one clip.",
+    "invalid_llm": "Write the instruction for the LLM.",
+    "invalid_sfx": "Describe the sound effect.",
+    "llm_too_long": "The text is too long for the LLM step (at most 100,000 characters).",
+    "invalid_unready_llm": "The LLM is not ready. Set up a provider and its skill in Settings → LLM.",
+    "invalid_unready_translate_llm": "The LLM is not ready. Set up a provider and its skill in Settings → LLM.",
+    "invalid_unready_isolate": "The voice separation model is not downloaded. An administrator can download it on the Voice Isolator page.",
+    "invalid_unready_sfx": "Sound effects are not installed on this server, or it has no NVIDIA card. See the Sound effects page."
   },
   "engine": {
     "weights_label": "Model weights download",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Or add a recording below: upload a file or record a few seconds of speech."
   },
   "workflow_server": {
-    "button": "Server & webhook",
-    "button_hint": "Run this workflow on the server, or start it from another app with a webhook",
-    "title": "Run on the server",
-    "description": "The server runs the saved workflow as you, even with this page closed. Results stay on the server.",
-    "run_heading": "Run now",
+    "button": "Webhook & integrations",
+    "button_hint": "Start this workflow from another app, and what its steps connect with",
+    "title": "Webhook & integrations",
+    "description": "A webhook starts the saved workflow as you, even with this page closed. Secrets and MCP servers are shared by all your workflows.",
     "text_label": "Text to read",
-    "text_placeholder": "Optional. Replaces the workflow's text; separate clips with a line holding ---",
     "audio_label": "Audio files",
-    "run": "Run on server",
-    "runs_heading": "Recent runs",
-    "no_runs": "No runs yet.",
     "status_queued": "Waiting",
     "status_running": "Running",
     "status_done": "Done",
     "status_failed": "Failed",
     "status_cancelled": "Cancelled",
     "cancel": "Cancel",
-    "invalid": "This workflow cannot run yet. Finish setting up its steps.",
     "failed": "The run could not be started.",
     "not_saved": "The workflow could not be saved to the server. Try again.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Dubbing",
     "step_audiobook": "Audiobook",
     "step_mix": "Background mix",
-    "step_export": "Export"
+    "step_export": "Export",
+    "step_llm": "LLM",
+    "step_isolate": "Voice Isolator",
+    "step_sfx": "Sound effect"
   },
   "workflow_http": {
     "server_only": "Runs only on the server",
@@ -214,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "MCP server",
     "mcp_choose_server": "Choose a server",
-    "mcp_no_servers": "No MCP servers yet. Add one under Server & webhook.",
+    "mcp_no_servers": "No MCP servers yet. Add one under Webhook & integrations.",
     "mcp_tool": "Tool",
     "mcp_choose_tool": "Choose a tool",
     "mcp_arguments": "Arguments (JSON)",
@@ -275,12 +280,13 @@
     "example_speech": "Translate a text and read it out",
     "example_dub": "Dub a recording, lay music under it and save it",
     "example_book": "Turn a document into an audiobook",
-    "example_transcript": "Transcribe and translate a recording"
+    "example_transcript": "Transcribe and translate a recording",
+    "refused_join": "Parallel branches can only meet at End: this step would get two values for one clip."
   },
   "workflow_history": {
     "button": "History",
     "title": "Run history",
-    "description": "Runs on the server: from Server & webhook, a webhook or the API. Runs started with Run in the browser are not listed.",
+    "description": "Every run on the server: from the canvas, a webhook or the API.",
     "filter_status": "Status",
     "all_statuses": "All statuses",
     "filter_workflow": "Workflow",
@@ -301,7 +307,8 @@
     "step_running": "running",
     "step_done": "done",
     "step_failed": "failed",
-    "step_cancelled": "cancelled"
+    "step_cancelled": "cancelled",
+    "one_step": "one step"
   },
   "tts_engine": {
     "label": "Engine",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "History"
+  },
+  "workflow_ai": {
+    "task": "What to do",
+    "preset_summarize": "Summarize",
+    "preset_narrate": "Prepare for a narrator",
+    "preset_correct": "Correct mistakes",
+    "preset_custom": "Own instruction",
+    "about_summarize": "A short version with the main facts, in the language of the text.",
+    "about_narrate": "Short sentences, numbers and abbreviations written as they are spoken, no lists or links.",
+    "about_correct": "Spelling, grammar and punctuation, for example after transcription.",
+    "about_custom": "The LLM does exactly what you write.",
+    "note": "Additional notes (optional)",
+    "instruction": "Instruction",
+    "isolate_hint": "Keeps the speech and removes music and noise.",
+    "sfx_language": "Describe the sound in English.",
+    "place": "Where to put it",
+    "place_before": "Before the recording",
+    "place_after": "After the recording",
+    "place_under": "In the background",
+    "seconds": "Length (seconds)",
+    "gain": "Loudness of the effect (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "More ways to run",
+    "run_all": "Run everything again",
+    "run_all_hint": "Also the steps that have not changed",
+    "run_other": "Run with other input",
+    "run_other_hint": "Another text, document or recording",
+    "run_step": "Run this step",
+    "run_from": "Run from here",
+    "input_title": "What should it run on?",
+    "input_text": "Type a text or add documents. The workflow itself does not change.",
+    "input_audio": "Add recordings. The workflow itself does not change.",
+    "input_on_run": "Asked for when you run",
+    "too_large": "The files are too large. One run takes up to 50 MB.",
+    "clip": "Clip shown on the steps",
+    "result": "Result",
+    "results": "Results: {{count}}",
+    "reused": "Unchanged",
+    "stale": "Out of date",
+    "stale_hint": "This step or one before it has changed since this result.",
+    "branch_yes": "Went to: yes",
+    "branch_no": "Went to: no",
+    "unready": "Not available",
+    "show_all": "Show all",
+    "value_gone": "This result was cleared to save space. Run the step again to see it."
+  },
+  "workflow_templates": {
+    "group": "Ready to use",
+    "dub_many": "Dubbing into several languages",
+    "dub_many_about": "One recording, three languages at once.",
+    "narrate_summary": "Narrated summary",
+    "narrate_summary_about": "An LLM shortens a text or document, a voice reads it.",
+    "document_book": "Audiobook from a document",
+    "document_book_about": "EPUB, PDF or TXT as an MP3 with chapters, saved to Projects.",
+    "from_app": "From another app",
+    "from_app_about": "A webhook takes a text, the LLM translates it, a voice reads it.",
+    "clean_transcript": "Clean recording and transcript",
+    "clean_transcript_about": "Removes music and noise, then writes the speech down."
   }
 }

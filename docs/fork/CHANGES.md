@@ -6,6 +6,26 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Workflow (multiuser): praca na canvasie ([plan](plans/workflow-canvas.md)).
+  - Jeden przycisk „Uruchom” uruchamia na serwerze wszystkie rodzaje kroków.
+    Na każdym kroku widać stan, czas i wynik (odsłuch albo początek tekstu).
+    Niezmienione kroki nie są liczone od nowa, a zmienione mają znacznik
+    „Nieaktualny”. Można uruchomić jeden krok albo wszystko od wybranego
+    miejsca, także w niedokończonym workflow.
+  - Gdy workflow nie ma własnego tekstu ani nagrań, „Uruchom” o nie pyta
+    (tekst, dokumenty albo nagrania). „Uruchom z innym wejściem” robi to samo
+    bez zmieniania workflowu.
+  - Równoległe gałęzie: jeden wynik może trafić do kilku kroków, np. nagranie
+    → dubbing EN, CS i DE. Jeden klip ma wtedy kilka wyników. Błąd jednej
+    gałęzi nie zatrzymuje pozostałych.
+  - Nowe kroki: LLM (streść, przygotuj dla lektora, popraw, własna instrukcja),
+    Izolator głosu i Efekt dźwiękowy (przed, po albo w tle). Tłumaczenie może
+    iść przez LLM, z instrukcją stylu. Gdy serwer nie ma modelu albo dostawcy,
+    krok mówi to przed uruchomieniem.
+  - Pięć gotowych szablonów na górze okna „Nowy z szablonu”.
+  - „Serwer i webhook” nazywa się teraz „Webhook i integracje”. Adresy
+    i odpowiedzi webhooków się nie zmieniły; przy równoległych gałęziach
+    dochodzi pole `outputs`.
 - Menu bliżej ElevenLabs ([plan](plans/batch-and-elevenlabs-ui.md)): nowa grupa
   „Audio” (Zmieniacz głosu, Izolator głosu, Efekty dźwiękowe), a „Historie” to
   teraz „Studio” ze „Scenariuszem” i Audiobookiem. W „Narzędziach” zostają

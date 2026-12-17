@@ -6,7 +6,8 @@ this exists outside multi-user mode.
 
 Signed in (session cookie with the CSRF marker, or a Keycloak bearer token)::
 
-    POST   workflows/{id}/run         {"text": "..."} or multipart text / audio files
+    POST   workflows/{id}/run         {"text": "..."} or multipart text / audio files; the owner
+                                      may add mode, step, base_run (fork G6.1)
     GET    workflows/{id}/runs        the newest runs of that workflow
     GET    workflows/{id}/hook        {"active": bool, "created_at": ...}
     POST   workflows/{id}/hook        a new webhook token (shown once); the old one stops working
@@ -17,6 +18,9 @@ Signed in (session cookie with the CSRF marker, or a Keycloak bearer token)::
     DELETE runs/{run}                 forget a finished run and its files (409 while live)
     POST   runs/{run}/cancel
     GET    runs/{run}/items/{n}/audio
+    GET    runs/{run}/items/{n}/outputs/{k}   one of several results (fork G6.3)
+    GET    runs/{run}/items/{n}/steps/{step}  what a step produced, for the owner (fork G6.1)
+    GET    step-readiness             what steps need and this server lacks (fork G6.4)
 
 Secrets for HTTP tool steps and the outbound policy (fork G2.2)::
 
@@ -60,6 +64,7 @@ import json
 import re
 import time
 from collections import defaultdict, deque
+from dataclasses import replace
 
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
@@ -74,9 +79,18 @@ from xelto.workflows.media import MEDIA_TYPES
 from xelto.workflows.outbound import OutboundRefused, Policy
 from xelto.workflows.mcp_client import McpError, McpServer, valid_server
 from xelto.workflows.mcp_store import SERVER_ID, TooManyServers
+from xelto.workflows.readiness import CHECKS, check
 from xelto.workflows.secrets import MAX_VALUE, NAME as SECRET_NAME, TooManySecrets
-from xelto.workflows.service import RunInput, TooManyRuns, WorkflowNotFound, WorkflowRunner
+from xelto.workflows.service import (
+    BaseRunGone,
+    RunInput,
+    TooManyRuns,
+    WorkflowNotFound,
+    WorkflowRunner,
+    public_view,
+)
 from xelto.workflows.store import MAX_LIST, Run, token_hash
+from xelto.workflows.values import MODES, STEPS_DIR, value_file
 
 PREFIX = "/api/xelto/"
 MAX_TEXT_BODY = 1024 * 1024
@@ -95,9 +109,12 @@ _OWNER_ROUTES = [
     (re.compile(rf"runs/({_ID})"), "status"),
     (re.compile(rf"runs/({_ID})/cancel"), "cancel"),
     (re.compile(rf"runs/({_ID})/items/(\d{{1,3}})/audio"), "audio"),
+    (re.compile(rf"runs/({_ID})/items/(\d{{1,3}})/outputs/(\d{{1,3}})"), "output"),
+    (re.compile(rf"runs/({_ID})/items/(\d{{1,3}})/steps/({_ID})"), "step_value"),
     (re.compile(r"secrets"), "secrets"),
     (re.compile(r"secrets/([A-Z0-9_]{1,64})"), "secret"),
     (re.compile(r"outbound"), "outbound"),
+    (re.compile(r"step-readiness"), "readiness"),
     (re.compile(r"mcp-servers"), "mcp_servers"),
     (re.compile(r"mcp-servers/([a-z0-9_-]{1,40})"), "mcp_server"),
     (re.compile(r"mcp-servers/([a-z0-9_-]{1,40})/tools"), "mcp_tools"),
@@ -109,6 +126,8 @@ _HOOK_ROUTES = [
     (re.compile(rf"hooks/({_TOKEN})"), "start"),
     (re.compile(rf"hooks/({_TOKEN})/runs/({_ID})"), "status"),
     (re.compile(rf"hooks/({_TOKEN})/runs/({_ID})/items/(\d{{1,3}})/audio"), "audio"),
+    (re.compile(rf"hooks/({_TOKEN})/runs/({_ID})/items/(\d{{1,3}})/outputs/(\d{{1,3}})"),
+     "output"),
 ]
 
 
@@ -165,7 +184,7 @@ async def read_input(request: Request) -> RunInput | JSONResponse:
         listed = data.get("audio_urls", [])
         audio_urls = None if not isinstance(listed, list) else (
             ([data["audio_url"]] if "audio_url" in data else []) + listed)
-        return _input(data.get("text"), data.get("callback_url"), audio_urls, (), ())
+        return _input(data.get("text"), data.get("callback_url"), audio_urls, (), (), data)
 
     replayed = False
 
@@ -189,18 +208,27 @@ async def read_input(request: Request) -> RunInput | JSONResponse:
                 target.append((upload.filename or field, await upload.read()))
     finally:
         await form.close()
-    return _input(text, callback_url, audio_urls, tuple(audio), tuple(documents))
+    return _input(text, callback_url, audio_urls, tuple(audio), tuple(documents), form)
 
 
-def _input(text, callback_url, audio_urls, audio, documents) -> RunInput | JSONResponse:
+def _input(text, callback_url, audio_urls, audio, documents, scope) -> RunInput | JSONResponse:
+    """``scope`` holds what only the workflow's owner may ask for: ``mode``, ``step`` and
+    ``base_run`` (fork G6.1); a webhook's are dropped in :meth:`RunEndpoints.hook`."""
     if text is not None and not isinstance(text, str):
         return JSONResponse({"detail": "text must be a string"}, status_code=422)
     if callback_url is not None and not isinstance(callback_url, str):
         return JSONResponse({"detail": "callback_url must be a string"}, status_code=422)
     if audio_urls is None or not all(isinstance(u, str) for u in audio_urls):
         return JSONResponse({"detail": "audio_url must be a string"}, status_code=422)
+    mode, step, base_run = (scope.get(key) or None for key in ("mode", "step", "base_run"))
+    if mode is not None and mode not in MODES:
+        return JSONResponse({"detail": "mode must be one of: " + ", ".join(MODES)},
+                            status_code=422)
+    if not all(value is None or isinstance(value, str) for value in (step, base_run)):
+        return JSONResponse({"detail": "step and base_run must be strings"}, status_code=422)
     return RunInput(text=text, audio=audio, audio_urls=tuple(audio_urls),
-                    callback_url=callback_url or None, documents=documents)
+                    callback_url=callback_url or None, documents=documents,
+                    mode=mode or "all", step=step, base_run=base_run)
 
 
 class RunEndpoints:
@@ -210,20 +238,28 @@ class RunEndpoints:
 
     # ── helpers
 
-    def _view(self, run: Run, base: str) -> dict:
-        view = run.public()
-        items = []
-        for index, item in enumerate(view["items"]):
-            item = dict(item)
-            output = item.get("output")
-            if isinstance(output, dict) and output.get("kind") == "audio":
-                item["output"] = {"kind": "audio", "url": f"{base}/items/{index}/audio"}
-            items.append(item)
-        view["items"] = items
+    def _view(self, run: Run, base: str, *, steps: bool = False) -> dict:
+        return public_view(run, "url", f"{base}/", steps=steps)
+
+    def _detail(self, run: Run) -> dict:
+        """One run of the owner's, with every step's value and the workflow it ran."""
+        view = self._view(run, f"{PREFIX}runs/{run.id}", steps=True)
+        view["document"] = run.document
+        # Old values are cleared to save space; the canvas then offers to run again.
+        view["values_kept"] = (self.runner.output_dir(run.id) / STEPS_DIR).is_dir()
         return view
 
-    def _audio(self, run: Run | None, index: str) -> Response:
-        path = self.runner.output_file(run, int(index)) if run is not None else None
+    def _step_value(self, run: Run, index: str, step_id: str) -> Response:
+        place = int(index)
+        path = (value_file(self.runner.output_dir(run.id), run.items[place], step_id)
+                if place < len(run.items) else None)
+        if path is None:
+            return _not_found()
+        return FileResponse(path, media_type=MEDIA_TYPES.get(path.suffix[1:], "audio/wav"))
+
+    def _audio(self, run: Run | None, index: str, place: str = "0") -> Response:
+        path = (self.runner.output_file(run, int(index), int(place))
+                if run is not None else None)
         if path is None:
             return _not_found()
         return FileResponse(path, media_type=MEDIA_TYPES.get(path.suffix[1:], "audio/wav"))
@@ -233,6 +269,8 @@ class RunEndpoints:
         given = await read_input(request)
         if isinstance(given, Response):
             return given
+        if hook is not None:
+            given = replace(given, mode="all", step=None, base_run=None)
         try:
             run = await self.runner.submit(owner, doc_id, given, hook, trigger)
         except WorkflowNotFound:
@@ -243,6 +281,9 @@ class RunEndpoints:
         except OutboundRefused as exc:
             return JSONResponse({"detail": str(exc), "code": f"outbound_{exc.code}"},
                                 status_code=422)
+        except BaseRunGone:
+            return JSONResponse({"detail": "that run's input is no longer kept; send it again",
+                                 "code": "base_run"}, status_code=409)
         except TooManyRuns:
             return JSONResponse({"detail": "too many workflow runs waiting; try again later"},
                                 status_code=429, headers={"retry-after": "30"})
@@ -285,6 +326,11 @@ class RunEndpoints:
             return await self._settings(request, identity, action, params)
         if action in ("mcp_servers", "mcp_server", "mcp_tools"):
             return await self._mcp(request, identity, action, params)
+        if action == "readiness":
+            if writes:
+                return _method_not_allowed()
+            found = {need: await asyncio.to_thread(check, need) for need in CHECKS}
+            return JSONResponse(found)
         if action in ("assets", "asset", "export"):
             return await self._media(request, identity, action, params)
         if action == "run":
@@ -334,7 +380,7 @@ class RunEndpoints:
                 return Response(status_code=204)
             if writes:
                 return _method_not_allowed()
-            return JSONResponse(self._view(run, f"{PREFIX}runs/{run.id}"))
+            return JSONResponse(await asyncio.to_thread(self._detail, run))
         if action == "cancel":
             if method != "POST":
                 return _method_not_allowed()
@@ -342,7 +388,9 @@ class RunEndpoints:
             return JSONResponse({"cancelled": cancelled})
         if writes:
             return _method_not_allowed()
-        return self._audio(run, params[1])
+        if action == "step_value":
+            return self._step_value(run, params[1], params[2])
+        return self._audio(run, *params[1:])
 
     async def _history(self, request: Request, sub: str) -> Response:
         query = request.query_params
@@ -554,7 +602,7 @@ class RunEndpoints:
             return _not_found()
         if action == "status":
             return JSONResponse(self._view(run, f"{PREFIX}hooks/{token}/runs/{run.id}"))
-        return self._audio(run, params[2])
+        return self._audio(run, *params[2:])
 
 
 def _store_asset(store, sub: str, name: str, data: bytes):

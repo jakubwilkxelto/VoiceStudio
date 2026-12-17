@@ -97,7 +97,7 @@
     "mcp_timeout": "Serwer MCP nie odpowiedział na czas.",
     "mcp_tool_error": "Narzędzie MCP zgłosiło błąd.",
     "mcp_arguments": "Argumenty narzędzia nie są poprawnym obiektem JSON.",
-    "mcp_server_missing": "Ten serwer MCP już nie istnieje. Wybierz inny w „Serwer i webhook”.",
+    "mcp_server_missing": "Ten serwer MCP już nie istnieje. Wybierz inny w „Webhook i integracje”.",
     "agent_llm_unavailable": "LLM Agenta nie jest gotowy. Włącz umiejętność „Agent workflowu” w Ustawienia → LLM.",
     "agent_too_many_steps": "Agent nie skończył w limicie kroków.",
     "agent_timeout": "Agent nie skończył na czas.",
@@ -111,7 +111,15 @@
     "mix_missing": "Plik tła już nie istnieje. Wybierz inny.",
     "mix_failed": "Nie udało się zmiksować tła.",
     "ffmpeg_missing": "Na serwerze nie ma ffmpeg.",
-    "document_too_long": "Dokument jest za długi na jeden audiobook."
+    "document_too_long": "Dokument jest za długi na jeden audiobook.",
+    "invalid_join": "Równoległe gałęzie mogą się spotkać tylko w „End”: ten krok dostałby dwie wartości dla jednego klipu.",
+    "invalid_llm": "Napisz instrukcję dla LLM.",
+    "invalid_sfx": "Opisz efekt dźwiękowy.",
+    "llm_too_long": "Tekst jest za długi dla kroku LLM (najwyżej 100 000 znaków).",
+    "invalid_unready_llm": "LLM nie jest gotowy. Ustaw dostawcę i jego umiejętność w Ustawienia → LLM.",
+    "invalid_unready_translate_llm": "LLM nie jest gotowy. Ustaw dostawcę i jego umiejętność w Ustawienia → LLM.",
+    "invalid_unready_isolate": "Model do oddzielania głosu nie jest pobrany. Administrator może go pobrać na stronie Izolator głosu.",
+    "invalid_unready_sfx": "Efekty dźwiękowe nie są zainstalowane na tym serwerze albo nie ma on karty NVIDIA. Szczegóły na stronie Efekty dźwiękowe."
   },
   "engine": {
     "weights_label": "Pobieranie wag modelu",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Albo dodaj nagranie poniżej: wgraj plik lub nagraj kilka sekund mowy."
   },
   "workflow_server": {
-    "button": "Serwer i webhook",
-    "button_hint": "Uruchom ten workflow na serwerze albo z innej aplikacji przez webhook",
-    "title": "Uruchom na serwerze",
-    "description": "Serwer uruchamia zapisany workflow w Twoim imieniu, także po zamknięciu tej strony. Wyniki zostają na serwerze.",
-    "run_heading": "Uruchom teraz",
+    "button": "Webhook i integracje",
+    "button_hint": "Uruchamianie z innej aplikacji i to, z czym łączą się kroki",
+    "title": "Webhook i integracje",
+    "description": "Webhook uruchamia zapisany workflow w Twoim imieniu, także po zamknięciu tej strony. Sekrety i serwery MCP są wspólne dla wszystkich Twoich workflowów.",
     "text_label": "Tekst do przeczytania",
-    "text_placeholder": "Opcjonalnie. Zastępuje tekst workflowu; kolejne fragmenty oddziel linią ---",
     "audio_label": "Pliki audio",
-    "run": "Uruchom na serwerze",
-    "runs_heading": "Ostatnie uruchomienia",
-    "no_runs": "Brak uruchomień.",
     "status_queued": "Oczekuje",
     "status_running": "Trwa",
     "status_done": "Gotowe",
     "status_failed": "Błąd",
     "status_cancelled": "Anulowane",
     "cancel": "Anuluj",
-    "invalid": "Tego workflowu nie da się jeszcze uruchomić. Dokończ konfigurację kroków.",
     "failed": "Nie udało się uruchomić.",
     "not_saved": "Nie udało się zapisać workflowu na serwerze. Spróbuj ponownie.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Dubbing",
     "step_audiobook": "Audiobook",
     "step_mix": "Miks z tłem",
-    "step_export": "Eksport"
+    "step_export": "Eksport",
+    "step_llm": "LLM",
+    "step_isolate": "Izolator głosu",
+    "step_sfx": "Efekt dźwiękowy"
   },
   "workflow_http": {
     "server_only": "Działa tylko na serwerze",
@@ -214,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Serwer MCP",
     "mcp_choose_server": "Wybierz serwer",
-    "mcp_no_servers": "Brak serwerów MCP. Dodaj je w „Serwer i webhook”.",
+    "mcp_no_servers": "Brak serwerów MCP. Dodaj je w „Webhook i integracje”.",
     "mcp_tool": "Narzędzie",
     "mcp_choose_tool": "Wybierz narzędzie",
     "mcp_arguments": "Argumenty (JSON)",
@@ -275,12 +280,13 @@
     "example_speech": "Przetłumacz tekst i przeczytaj go",
     "example_dub": "Zdubbinguj nagranie, podłóż muzykę i zapisz",
     "example_book": "Zamień dokument w audiobook",
-    "example_transcript": "Przepisz i przetłumacz nagranie"
+    "example_transcript": "Przepisz i przetłumacz nagranie",
+    "refused_join": "Równoległe gałęzie mogą się spotkać tylko w „End”: ten krok dostałby dwie wartości dla jednego klipu."
   },
   "workflow_history": {
     "button": "Historia",
     "title": "Historia uruchomień",
-    "description": "Runy na serwerze: z panelu „Serwer i webhook”, z webhooka albo z API. Runów z przycisku „Uruchom” w przeglądarce tu nie ma.",
+    "description": "Wszystkie uruchomienia na serwerze: z canvasu, webhooka i API.",
     "filter_status": "Status",
     "all_statuses": "Wszystkie statusy",
     "filter_workflow": "Workflow",
@@ -301,7 +307,8 @@
     "step_running": "w toku",
     "step_done": "gotowe",
     "step_failed": "błąd",
-    "step_cancelled": "anulowane"
+    "step_cancelled": "anulowane",
+    "one_step": "jeden krok"
   },
   "tts_engine": {
     "label": "Silnik",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Historia"
+  },
+  "workflow_ai": {
+    "task": "Co zrobić",
+    "preset_summarize": "Streść",
+    "preset_narrate": "Przygotuj dla lektora",
+    "preset_correct": "Popraw błędy",
+    "preset_custom": "Własna instrukcja",
+    "about_summarize": "Krótka wersja z najważniejszymi faktami, w języku tekstu.",
+    "about_narrate": "Krótkie zdania, liczby i skróty zapisane tak, jak się je czyta, bez list i linków.",
+    "about_correct": "Ortografia, gramatyka i interpunkcja, na przykład po transkrypcji.",
+    "about_custom": "LLM robi dokładnie to, co napiszesz.",
+    "note": "Dodatkowe wskazówki (opcjonalnie)",
+    "instruction": "Instrukcja",
+    "isolate_hint": "Zostawia mowę, a usuwa muzykę i szum.",
+    "sfx_language": "Opisz dźwięk po angielsku.",
+    "place": "Gdzie go wstawić",
+    "place_before": "Przed nagraniem",
+    "place_after": "Po nagraniu",
+    "place_under": "W tle",
+    "seconds": "Długość (sekundy)",
+    "gain": "Głośność efektu (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Inne sposoby uruchomienia",
+    "run_all": "Uruchom wszystko od nowa",
+    "run_all_hint": "Także kroki, które się nie zmieniły",
+    "run_other": "Uruchom z innym wejściem",
+    "run_other_hint": "Inny tekst, dokument albo nagranie",
+    "run_step": "Uruchom ten krok",
+    "run_from": "Uruchom stąd",
+    "input_title": "Na czym uruchomić?",
+    "input_text": "Wpisz tekst albo dodaj dokumenty. Sam workflow się nie zmieni.",
+    "input_audio": "Dodaj nagrania. Sam workflow się nie zmieni.",
+    "input_on_run": "Podasz przy uruchomieniu",
+    "too_large": "Pliki są za duże. Jedno uruchomienie przyjmuje do 50 MB.",
+    "clip": "Klip pokazywany na krokach",
+    "result": "Wynik",
+    "results": "Wyniki: {{count}}",
+    "reused": "Bez zmian",
+    "stale": "Nieaktualny",
+    "stale_hint": "Ten krok albo któryś przed nim zmienił się od czasu tego wyniku.",
+    "branch_yes": "Poszło w: tak",
+    "branch_no": "Poszło w: nie",
+    "unready": "Niedostępny",
+    "show_all": "Pokaż całość",
+    "value_gone": "Ten wynik usunięto, żeby zwolnić miejsce. Uruchom krok ponownie, aby go zobaczyć."
+  },
+  "workflow_templates": {
+    "group": "Gotowe do użycia",
+    "dub_many": "Dubbing na kilka języków",
+    "dub_many_about": "Jedno nagranie, trzy języki naraz.",
+    "narrate_summary": "Lektor ze streszczenia",
+    "narrate_summary_about": "LLM skraca tekst lub dokument, a głos go czyta.",
+    "document_book": "Audiobook z dokumentu",
+    "document_book_about": "EPUB, PDF albo TXT jako MP3 z rozdziałami, zapisany w Projektach.",
+    "from_app": "Z innej aplikacji",
+    "from_app_about": "Webhook przyjmuje tekst, LLM go tłumaczy, a głos czyta.",
+    "clean_transcript": "Czyste nagranie i transkrypcja",
+    "clean_transcript_about": "Usuwa muzykę i szum, a potem spisuje mowę."
   }
 }

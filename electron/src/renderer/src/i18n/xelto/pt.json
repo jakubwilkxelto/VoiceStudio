@@ -97,7 +97,7 @@
     "mcp_timeout": "O servidor MCP não respondeu a tempo.",
     "mcp_tool_error": "A ferramenta MCP comunicou um erro.",
     "mcp_arguments": "Os argumentos da ferramenta não são um objeto JSON válido.",
-    "mcp_server_missing": "Este servidor MCP já não existe. Escolha outro em Servidor e webhook.",
+    "mcp_server_missing": "Este servidor MCP não existe mais. Escolha outro em Webhook e integrações.",
     "agent_llm_unavailable": "O LLM do agente não está pronto. Ative a competência «Agente de fluxo» em Definições → LLM.",
     "agent_too_many_steps": "O agente não terminou dentro do limite de passos.",
     "agent_timeout": "O agente não terminou a tempo.",
@@ -111,7 +111,15 @@
     "mix_missing": "O arquivo de fundo não existe mais. Escolha outro.",
     "mix_failed": "Não foi possível mixar o fundo.",
     "ffmpeg_missing": "O ffmpeg não está disponível no servidor.",
-    "document_too_long": "O documento é longo demais para um audiolivro."
+    "document_too_long": "O documento é longo demais para um audiolivro.",
+    "invalid_join": "Ramos paralelos só podem se encontrar no fim: esta etapa receberia dois valores para um clipe.",
+    "invalid_llm": "Escreva a instrução para o LLM.",
+    "invalid_sfx": "Descreva o efeito sonoro.",
+    "llm_too_long": "O texto é longo demais para a etapa LLM (no máximo 100.000 caracteres).",
+    "invalid_unready_llm": "O LLM não está pronto. Configure um provedor e sua habilidade em Configurações → LLM.",
+    "invalid_unready_translate_llm": "O LLM não está pronto. Configure um provedor e sua habilidade em Configurações → LLM.",
+    "invalid_unready_isolate": "O modelo de separação de voz não foi baixado. Um administrador pode baixá-lo na página Isolador de voz.",
+    "invalid_unready_sfx": "Os efeitos sonoros não estão instalados neste servidor ou ele não tem placa NVIDIA. Veja a página Efeitos sonoros."
   },
   "engine": {
     "weights_label": "Download dos pesos do modelo",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Ou adicione uma gravação abaixo: envie um arquivo ou grave alguns segundos de fala."
   },
   "workflow_server": {
-    "button": "Servidor e webhook",
-    "button_hint": "Execute este fluxo no servidor ou inicie-o a partir de outra aplicação com um webhook",
-    "title": "Executar no servidor",
-    "description": "O servidor executa o fluxo guardado em seu nome, mesmo com esta página fechada. Os resultados ficam no servidor.",
-    "run_heading": "Executar agora",
+    "button": "Webhook e integrações",
+    "button_hint": "Início a partir de outro aplicativo e com o que as etapas se conectam",
+    "title": "Webhook e integrações",
+    "description": "Um webhook inicia o fluxo salvo em seu nome, mesmo com esta página fechada. Segredos e servidores MCP são comuns a todos os seus fluxos.",
     "text_label": "Texto a ler",
-    "text_placeholder": "Opcional. Substitui o texto do fluxo; separe os trechos com uma linha contendo apenas ---",
     "audio_label": "Ficheiros de áudio",
-    "run": "Executar no servidor",
-    "runs_heading": "Execuções recentes",
-    "no_runs": "Ainda não há execuções.",
     "status_queued": "Em espera",
     "status_running": "Em curso",
     "status_done": "Concluído",
     "status_failed": "Falhou",
     "status_cancelled": "Cancelado",
     "cancel": "Cancelar",
-    "invalid": "Este fluxo ainda não pode ser executado. Termine de configurar os passos.",
     "failed": "Não foi possível iniciar a execução.",
     "not_saved": "Não foi possível guardar o fluxo no servidor. Tente novamente.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Dublagem",
     "step_audiobook": "Audiolivro",
     "step_mix": "Mixagem com fundo",
-    "step_export": "Exportar"
+    "step_export": "Exportar",
+    "step_llm": "LLM",
+    "step_isolate": "Isolador de voz",
+    "step_sfx": "Efeito sonoro"
   },
   "workflow_http": {
     "server_only": "Só no servidor",
@@ -214,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Servidor MCP",
     "mcp_choose_server": "Escolha um servidor",
-    "mcp_no_servers": "Ainda não há servidores MCP. Adicione-os em Servidor e webhook.",
+    "mcp_no_servers": "Ainda não há servidores MCP. Adicione-os em Webhook e integrações.",
     "mcp_tool": "Ferramenta",
     "mcp_choose_tool": "Escolha uma ferramenta",
     "mcp_arguments": "Argumentos (JSON)",
@@ -275,12 +280,13 @@
     "example_speech": "Traduzir um texto e lê-lo em voz alta",
     "example_dub": "Dublar uma gravação, pôr música por baixo e salvar",
     "example_book": "Transformar um documento em audiolivro",
-    "example_transcript": "Transcrever e traduzir uma gravação"
+    "example_transcript": "Transcrever e traduzir uma gravação",
+    "refused_join": "Ramos paralelos só podem se encontrar no fim: esta etapa receberia dois valores para um clipe."
   },
   "workflow_history": {
     "button": "Histórico",
     "title": "Histórico de execuções",
-    "description": "Execuções no servidor: pelo Servidor e webhook, por um webhook ou pela API. As iniciadas com Executar no navegador não aparecem.",
+    "description": "Todas as execuções no servidor: pela tela, por webhook ou pela API.",
     "filter_status": "Status",
     "all_statuses": "Todos os status",
     "filter_workflow": "Fluxo",
@@ -301,7 +307,8 @@
     "step_running": "em andamento",
     "step_done": "concluído",
     "step_failed": "erro",
-    "step_cancelled": "cancelado"
+    "step_cancelled": "cancelado",
+    "one_step": "uma etapa"
   },
   "tts_engine": {
     "label": "Motor",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Histórico"
+  },
+  "workflow_ai": {
+    "task": "O que fazer",
+    "preset_summarize": "Resumir",
+    "preset_narrate": "Preparar para narração",
+    "preset_correct": "Corrigir erros",
+    "preset_custom": "Instrução própria",
+    "about_summarize": "Uma versão curta com os fatos principais, no idioma do texto.",
+    "about_narrate": "Frases curtas, números e abreviações escritos como são falados, sem listas nem links.",
+    "about_correct": "Ortografia, gramática e pontuação, por exemplo após uma transcrição.",
+    "about_custom": "O LLM faz exatamente o que você escrever.",
+    "note": "Observações adicionais (opcional)",
+    "instruction": "Instrução",
+    "isolate_hint": "Mantém a fala e remove música e ruído.",
+    "sfx_language": "Descreva o som em inglês.",
+    "place": "Onde colocar",
+    "place_before": "Antes da gravação",
+    "place_after": "Depois da gravação",
+    "place_under": "Ao fundo",
+    "seconds": "Duração (segundos)",
+    "gain": "Volume do efeito (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Outras formas de executar",
+    "run_all": "Executar tudo de novo",
+    "run_all_hint": "Também as etapas que não mudaram",
+    "run_other": "Executar com outra entrada",
+    "run_other_hint": "Outro texto, documento ou gravação",
+    "run_step": "Executar esta etapa",
+    "run_from": "Executar a partir daqui",
+    "input_title": "Em que executar?",
+    "input_text": "Digite um texto ou adicione documentos. O fluxo em si não muda.",
+    "input_audio": "Adicione gravações. O fluxo em si não muda.",
+    "input_on_run": "Solicitado ao executar",
+    "too_large": "Os arquivos são grandes demais. Uma execução aceita até 50 MB.",
+    "clip": "Clipe mostrado nas etapas",
+    "result": "Resultado",
+    "results": "Resultados: {{count}}",
+    "reused": "Sem alterações",
+    "stale": "Desatualizado",
+    "stale_hint": "Esta etapa ou uma anterior mudou desde este resultado.",
+    "branch_yes": "Seguiu por: sim",
+    "branch_no": "Seguiu por: não",
+    "unready": "Indisponível",
+    "show_all": "Mostrar tudo",
+    "value_gone": "Este resultado foi apagado para liberar espaço. Execute a etapa novamente."
+  },
+  "workflow_templates": {
+    "group": "Prontos para usar",
+    "dub_many": "Dublagem em vários idiomas",
+    "dub_many_about": "Uma gravação, três idiomas de uma vez.",
+    "narrate_summary": "Resumo narrado",
+    "narrate_summary_about": "Um LLM encurta um texto ou documento e uma voz o lê.",
+    "document_book": "Audiolivro a partir de um documento",
+    "document_book_about": "EPUB, PDF ou TXT como MP3 com capítulos, salvo em Projetos.",
+    "from_app": "De outro aplicativo",
+    "from_app_about": "Um webhook recebe um texto, o LLM traduz e uma voz lê.",
+    "clean_transcript": "Gravação limpa e transcrição",
+    "clean_transcript_about": "Remove música e ruído e depois transcreve a fala."
   }
 }

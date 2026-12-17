@@ -41,6 +41,10 @@ class Run:
     callback: str | None = None  # delivery of the result: None, "sent" or "failed"
     trigger: str | None = None  # "editor", "api" or "webhook" (fork G5.3); None before x0008
     workflow_name: str | None = None
+    # Fork G6.1 (x0009): the workflow as it was run, and how much of it was asked for.
+    document: dict | None = None
+    mode: str | None = None
+    target: str | None = None
 
     def public(self) -> dict:
         return {
@@ -52,6 +56,8 @@ class Run:
             "callback": self.callback,
             "trigger": self.trigger,
             "workflow_name": self.workflow_name,
+            "mode": self.mode,
+            "target": self.target,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -67,11 +73,12 @@ class Hook:
 
 def _run(row) -> Run:
     return Run(row[0], row[1], row[2], row[3], row[4], json.loads(row[5]), row[6], row[7], row[8],
-               row[9], row[10], row[11], row[12])
+               row[9], row[10], row[11], row[12], json.loads(row[13]) if row[13] else None,
+               row[14], row[15])
 
 
 _RUN_COLUMNS = ("id, sub, doc_id, hook, status, items, error, created_at, updated_at, "
-                "callback_url, callback, trigger, workflow_name")
+                "callback_url, callback, trigger, workflow_name, document, mode, target")
 TRIGGERS = ("editor", "api", "webhook")
 MAX_LIST = 100
 
@@ -93,16 +100,18 @@ class RunStore:
 
     def create(self, sub: str, doc_id: str, items: list[dict], hook: str | None,
                callback_url: str | None = None, trigger: str | None = None,
-               workflow_name: str | None = None) -> Run:
+               workflow_name: str | None = None, document: dict | None = None,
+               mode: str | None = None, target: str | None = None) -> Run:
         now = time.time()
         run = Run(uuid.uuid4().hex, sub, doc_id, hook, "queued", items, None, now, now,
-                  callback_url, None, trigger, workflow_name)
+                  callback_url, None, trigger, workflow_name, document, mode, target)
         with self._tx() as conn:
             conn.execute(
                 f"INSERT INTO xelto_workflow_run({_RUN_COLUMNS}) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (run.id, sub, doc_id, hook, run.status, json.dumps(items), None, now, now,
-                 callback_url, None, trigger, workflow_name))
+                 callback_url, None, trigger, workflow_name,
+                 json.dumps(document) if document is not None else None, mode, target))
         return run
 
     def set_callback(self, run_id: str, outcome: str) -> None:
@@ -143,6 +152,14 @@ class RunStore:
                                 (sub, doc_id, limit)).fetchall()
         return [_run(r) for r in rows]
 
+    def newest(self, sub: str, limit: int = 500) -> list[Run]:
+        """Every run of the owner's, newest first, for clearing old step values."""
+        with self._tx() as conn:
+            rows = conn.execute(f"SELECT {_RUN_COLUMNS} FROM xelto_workflow_run "
+                                "WHERE sub = ? ORDER BY created_at DESC LIMIT ?",
+                                (sub, limit)).fetchall()
+        return [_run(r) for r in rows]
+
     def history(self, sub: str, *, status: str | None = None, doc_id: str | None = None,
                 before: float | None = None, limit: int = 50) -> list[Run]:
         """The owner's runs of every workflow, newest first (fork G5.3).
@@ -177,11 +194,15 @@ class RunStore:
             return conn.execute("SELECT COUNT(*) FROM xelto_workflow_run "
                                 "WHERE sub = ? AND status IN (?, ?)", (sub, *LIVE)).fetchone()[0]
 
-    def prune(self, sub: str, doc_id: str, keep: int) -> list[str]:
-        """Remove finished runs past the newest ``keep``; their ids, to delete their files."""
+    def prune(self, sub: str, doc_id: str, keep: int, *, steps: bool = False) -> list[str]:
+        """Remove finished runs past the newest ``keep``; their ids, to delete their files.
+
+        Runs of a single step (``steps``) are counted apart, so trying things out on the
+        canvas never pushes a whole run's results out."""
+        which = "mode = 'step'" if steps else "(mode IS NULL OR mode != 'step')"
         with self._tx() as conn:
             rows = conn.execute(
-                "SELECT id FROM xelto_workflow_run WHERE sub = ? AND doc_id = ? "
+                f"SELECT id FROM xelto_workflow_run WHERE sub = ? AND doc_id = ? AND {which} "
                 "AND status NOT IN (?, ?) ORDER BY created_at DESC LIMIT -1 OFFSET ?",
                 (sub, doc_id, *LIVE, keep)).fetchall()
             ids = [r[0] for r in rows]

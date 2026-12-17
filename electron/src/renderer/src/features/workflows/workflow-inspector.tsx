@@ -9,6 +9,8 @@ import { WorkflowInputs } from './workflow-inputs';
 import { STEP_ICONS } from './workflow-step-node';
 import { XeltoHttpStepFields } from '@/xelto/workflow-http-step'; // XELTO: fork G2.2
 import { XeltoToolStepFields } from '@/xelto/workflow-tool-steps'; // XELTO: fork G2.3
+import { XeltoAiStepFields } from '@/xelto/workflow-ai-steps'; // XELTO: fork G6.4
+import { XeltoStepResult } from '@/xelto/workflow-node-result'; // XELTO: fork G6.2
 
 /** Steps whose only free-text setting is the generic instructions/brief box. */
 const TEXT_KINDS = ['agent', 'call'];
@@ -102,6 +104,8 @@ export function WorkflowInspector({
         <WorkflowInputs key={step.id} step={step} onChange={onChange} />
         <XeltoHttpStepFields step={step} onChange={onChange} />
         <XeltoToolStepFields step={step} onChange={onChange} />
+        <XeltoAiStepFields step={step} onChange={onChange} />
+        <XeltoStepResult step={step} />
         {step.kind === 'call' && (
           <Button onClick={onPrepareCall}>
             <PhoneCallIcon aria-hidden="true" />

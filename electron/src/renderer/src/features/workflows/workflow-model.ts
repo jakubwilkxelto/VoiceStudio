@@ -7,6 +7,7 @@ import {
   xeltoAgentIssue,
   xeltoMcpIssue,
   xeltoParseToolStep,
+  xeltoServerSteps,
   type XeltoAgentConfig,
   type XeltoMcpConfig,
 } from '@/xelto/workflow-tool-steps'; // XELTO: MCP and Agent steps, fork G2.3
@@ -18,6 +19,13 @@ import {
   type XeltoExportConfig,
   type XeltoMixConfig,
 } from '@/xelto/workflow-media-steps'; // XELTO: dubbing, audiobook, mix, export steps, fork G4
+
+import {
+  xeltoAiIssue,
+  xeltoParseAiStep,
+  type XeltoLlmConfig,
+  type XeltoSfxConfig,
+} from '@/xelto/workflow-ai-steps'; // XELTO: LLM, isolator and sound effect steps, fork G6.4
 
 export const WORKFLOW_STORAGE_KEY = 'voicestudio.workflows.v1';
 
@@ -35,7 +43,8 @@ export type StepKind =
   | 'end'
   | 'http' // XELTO: server-only HTTP tool step, fork G2.2
   | 'mcp' // XELTO: server-only MCP tool step, fork G2.3
-  | 'dub' | 'audiobook' | 'mix' | 'export'; // XELTO: server-only media steps, fork G4
+  | 'dub' | 'audiobook' | 'mix' | 'export' // XELTO: server-only media steps, fork G4
+  | 'llm' | 'isolate' | 'sfx'; // XELTO: fork G6.4
 export const STEP_KINDS: StepKind[] = [
   'start',
   'agent',
@@ -51,6 +60,7 @@ export const STEP_KINDS: StepKind[] = [
   'http', // XELTO: fork G2.2
   'mcp', // XELTO: fork G2.3
   'dub', 'audiobook', 'mix', 'export', // XELTO: fork G4
+  'llm', 'isolate', 'sfx', // XELTO: fork G6.4
 ];
 
 export type ConditionMatch = 'contains' | 'equals' | 'starts' | 'ends';
@@ -71,7 +81,7 @@ export interface WorkflowStep {
   speed?: number;
   targetDb?: number;
   sourceLanguage?: string;
-  provider?: 'argos' | 'nllb';
+  provider?: 'argos' | 'nllb' | 'openai'; // XELTO: 'openai' is the LLM translator, server only, fork G6.4
   /** How a `condition` compares the text reaching it against its own `text`. */
   match?: ConditionMatch;
   media?: { id: string; name: string; type: string; size: number }[];
@@ -83,6 +93,8 @@ export interface WorkflowStep {
   book?: XeltoBookConfig; // XELTO: fork G4
   mix?: XeltoMixConfig; // XELTO: fork G4
   export?: XeltoExportConfig; // XELTO: fork G4
+  llm?: XeltoLlmConfig; // XELTO: fork G6.4
+  sfx?: XeltoSfxConfig; // XELTO: fork G6.4
 }
 
 export interface WorkflowConnection {
@@ -123,7 +135,7 @@ export function duplicateWorkflowName(name: string, documents: WorkflowDocument[
 }
 
 export function makeStep(kind: StepKind, position: { x: number; y: number }): WorkflowStep {
-  return { id: crypto.randomUUID(), kind, position, title: '', text: '', phone: '' };
+  return { id: crypto.randomUUID(), kind, position, title: '', text: '', phone: '', ...xeltoParseAiStep({ kind }) }; // XELTO: default settings, fork G6.4
 }
 
 export function makeWorkflow(name: string, autoNamed = false): WorkflowDocument {
@@ -195,7 +207,7 @@ export function parseWorkflowLibrary(raw: string | null, untitled: string): Work
                   : 1,
               sourceLanguage:
                 typeof step.sourceLanguage === 'string' ? step.sourceLanguage.slice(0, 80) : '',
-              provider: step.provider === 'nllb' ? 'nllb' : 'argos',
+              provider: step.provider === 'nllb' || step.provider === 'openai' ? step.provider : 'argos', // XELTO: 'openai', fork G6.4
               match: CONDITION_MATCHES.includes(step.match as ConditionMatch)
                 ? (step.match as ConditionMatch)
                 : 'contains',
@@ -237,6 +249,7 @@ export function parseWorkflowLibrary(raw: string | null, untitled: string): Work
               ...xeltoParseStep(step), // XELTO: keeps the HTTP step's settings, fork G2.2
               ...xeltoParseToolStep(step), // XELTO: MCP and Agent settings, fork G2.3
               ...xeltoParseMediaStep(step), // XELTO: media step settings, fork G4
+              ...xeltoParseAiStep(step), // XELTO: fork G6.4
             },
           ];
         });
@@ -337,7 +350,7 @@ export function freeOutput(
       CONDITION_BRANCHES.find((branch) => !used.some((edge) => edge.sourceHandle === branch)) ??
       null
     );
-  return used.length ? null : undefined;
+  return used.length && !xeltoServerSteps() ? null : undefined; // XELTO: another output starts a parallel branch, fork G6.3
 }
 
 /**
@@ -366,7 +379,7 @@ export function addWorkflowStepAfter(
   return connectWorkflowSteps(next, source.id, next.steps[next.steps.length - 1].id, handle);
 }
 
-export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condition' | 'draft' | 'http' | 'mcp' | 'agent' | 'dub' | 'audiobook' | 'mix' | 'export'; // XELTO: 'draft', media kinds, fork G4; 'http', G2.2; 'mcp', 'agent', G2.3
+export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condition' | 'draft' | 'http' | 'mcp' | 'agent' | 'dub' | 'audiobook' | 'mix' | 'export' | 'llm' | 'sfx'; // XELTO: 'llm', 'sfx', G6.4; 'draft', media kinds, fork G4; 'http', G2.2; 'mcp', 'agent', G2.3
 
 /**
  * The setting a step still needs before the workflow can run, mirroring the
@@ -375,9 +388,9 @@ export type StepSetupIssue = 'scripts' | 'media' | 'voice' | 'language' | 'condi
 export function stepSetupIssue(step: WorkflowStep): StepSetupIssue | null {
   switch (step.kind) {
     case 'start':
-      return step.scripts?.length || step.text.trim() ? null : 'scripts';
+      return step.scripts?.length || step.text.trim() || xeltoServerSteps() ? null : 'scripts'; // XELTO: Run asks for the input, fork G6.2
     case 'audio':
-      return step.media?.length ? null : 'media';
+      return step.media?.length || xeltoServerSteps() ? null : 'media'; // XELTO: fork G6.2
     case 'speak':
     case 'convert':
       return step.voiceId?.trim() ? null : 'voice';
@@ -399,6 +412,9 @@ export function stepSetupIssue(step: WorkflowStep): StepSetupIssue | null {
     case 'mix':
     case 'export':
       return xeltoMediaIssue(step);
+    case 'llm': // XELTO: fork G6.4
+    case 'sfx':
+      return xeltoAiIssue(step);
     default:
       return null;
   }

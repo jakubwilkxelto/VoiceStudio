@@ -17,6 +17,7 @@ from starlette.types import ASGIApp
 from xelto.workflows.executor import INCOMPLETE, StepFailed
 from xelto.workflows.languages import language_code
 from xelto.workflows.media import MediaContext, MediaSteps
+from xelto.workflows.sound import SoundSteps
 
 logger = logging.getLogger("omnivoice.xelto")
 
@@ -129,7 +130,10 @@ class InProcessOperations:
         return (await self._request("GET", url)).content
 
     async def translate(self, text: str, step: dict) -> str:
-        provider = "nllb" if step.get("provider") == "nllb" else "argos"
+        chosen = step.get("provider")
+        provider = chosen if chosen in ("nllb", "openai") else "argos"
+        # The LLM translator takes a style note (fork G6.4); the others would ignore it.
+        style = str(step.get("text") or "").strip() if provider == "openai" else ""
         response = await self._request("POST", "/dub/translate", json={
             "segments": [{"id": "workflow", "text": text}],
             "source_lang": language_code(step.get("sourceLanguage")),
@@ -139,6 +143,7 @@ class InProcessOperations:
             "auto_glossary": False,
             "reflect": False,
             "condense": False,
+            **({"translation_instructions": style[:5000]} if style else {}),
         })
         translated = next((s for s in response.json().get("translated") or []
                            if isinstance(s, dict) and s.get("id") == "workflow"), None)
@@ -147,7 +152,7 @@ class InProcessOperations:
         return translated.get("text") or ""
 
 
-class ServerOperations(MediaSteps, InProcessOperations):
+class ServerOperations(MediaSteps, SoundSteps, InProcessOperations):
     """The editor's steps plus the server-only tool steps (fork G2.2, G2.3) and media
     steps (fork G4, :mod:`xelto.workflows.media`).
 
@@ -169,6 +174,11 @@ class ServerOperations(MediaSteps, InProcessOperations):
 
         return await call_mcp_step(step.get("mcp") or {}, self._servers, value=text,
                                    item_name=str(item.get("name", "")), secrets=self._secrets)
+
+    async def llm(self, text: str, step: dict) -> str:
+        from xelto.workflows.llm_step import run_llm
+
+        return await run_llm(step, text)
 
     async def agent(self, text: str, step: dict, item: dict) -> str:
         from xelto.workflows.agent import run_agent

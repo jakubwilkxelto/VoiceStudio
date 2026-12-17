@@ -15,6 +15,7 @@ import SearchableSelect from '@shared/components/SearchableSelect';
 import { deleteWorkflowArtifacts, saveWorkflowMedia } from './workflow-run-store';
 import { CONDITION_MATCHES } from './workflow-model';
 import type { ConditionMatch, WorkflowStep } from './workflow-model';
+import { xeltoServerSteps } from '@/xelto/workflow-tool-steps'; // XELTO: fork G6.4
 
 export function WorkflowInputs({ step, onChange }: { step: WorkflowStep; onChange(change: Partial<WorkflowStep>): void }) {
   const { t } = useTranslation();
@@ -46,10 +47,10 @@ export function WorkflowInputs({ step, onChange }: { step: WorkflowStep; onChang
         options={LANGUAGES.filter((language) => language !== 'Auto')}
         ariaLabel={t('workflowRun.source_language')} menuPortal menuClassName="workflow-shared-select" buttonClassName="workflow-select-trigger" />
       <label>{t('twilioIntegration.engine')}</label>
-      <SearchableSelect value={step.provider || 'argos'} onChange={(provider: 'argos' | 'nllb') => onChange({ provider })}
-        options={[{ value: 'argos', label: 'Argos' }, { value: 'nllb', label: 'NLLB-200' }]}
+      <SearchableSelect value={step.provider || 'argos'} onChange={(provider: 'argos' | 'nllb' | 'openai') => onChange({ provider })}
+        options={[{ value: 'argos', label: 'Argos' }, { value: 'nllb', label: 'NLLB-200' }, ...(xeltoServerSteps() ? [{ value: 'openai', label: 'LLM' }] : [])]} // XELTO: LLM, fork G6.4
         ariaLabel={t('twilioIntegration.engine')} menuPortal menuClassName="workflow-shared-select" buttonClassName="workflow-select-trigger" />
-      <p className="text-xs text-muted-foreground">{t('workflowRun.local_translation')}</p>
+      {step.provider !== 'openai' && <p className="text-xs text-muted-foreground">{t('workflowRun.local_translation')}</p>}
     </>}
     <label>{t('clone.language')}</label>
     <SearchableSelect value={step.language || 'Auto'} onChange={(language: string) => onChange({ language })}

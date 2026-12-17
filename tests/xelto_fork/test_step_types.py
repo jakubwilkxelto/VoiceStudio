@@ -31,6 +31,8 @@ CONFIG = {
     "dub": {"dub": {"language": "English"}},
     "audiobook": {"book": {"format": "mp3"}},
     "mix": {"mix": {"assetId": "bed"}},
+    "llm": {"llm": {"preset": "summarize"}},
+    "sfx": {"sfx": {"prompt": "A bell"}},
 }
 
 # How to make a value of each type before the step under test.

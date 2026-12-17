@@ -335,6 +335,36 @@ uruchomionym wcześniej:
     najstarsze kopie i ich wiersze w Eksportach znikają.
   - Wyniki runu mają rozszerzenie z zawartości (`01.wav`, `01.m4b`…)
     i odpowiedni typ MIME.
+- **Wyniki kroków i uruchomienie częściowe** (fork G6.1, `workflows/values.py`,
+  migracja `x0009`: kolumny `document`, `mode`, `target`):
+  - Wynik każdego kroku (i wejście) jest plikiem w
+    `workflow_runs/<run>/steps/` i wpisem `items[n].steps[<id kroku>]` (stan,
+    czas, błąd, do 2000 znaków tekstu). Widzi je tylko właściciel, w `GET
+    /api/xelto/runs/{id}`; plik daje `GET
+    …/runs/{id}/items/{n}/steps/{krok}`. Listy, webhook i callback ich nie
+    zawierają.
+  - Klucz wyniku to skrót z ustawień kroku, wejścia, aktywnego silnika
+    i wersji głosu. `POST …/workflows/{id}/run` przyjmuje `mode`: `all`
+    (domyślnie: wszystko od nowa), `changed` (niezmienione kroki
+    z wcześniejszych uruchomień), `step` i `from` (z polem `step`: jeden krok
+    albo ten krok i wszystkie po nim). HTTP, MCP, Agent i Eksport wykonują się
+    przy każdym `changed`. `base_run` bierze wejście z wcześniejszego
+    uruchomienia; gdy już go nie ma, 409 `base_run`.
+  - `step` wymaga poprawnej tylko drogi od wejścia do kroku i idzie osobną
+    kolejką, więc nie czeka za cudzym długim uruchomieniem.
+  - Retencja wyników pośrednich: 5 ostatnich uruchomień na workflow i 2 GB na
+    użytkownika. Uruchomień jednego kroku zostaje 10 na workflow.
+- **Równoległe gałęzie** (fork G6.3): krok może mieć kilka wyjść. Gałęzie mogą
+  się spotkać tylko w „End” (inaczej 422 `join`); gałęzie Warunku jak dotąd.
+  Klip z kilkoma wynikami ma `outputs` (`step`, `title`, `kind`, tekst albo
+  adres `…/items/{n}/outputs/{k}`), a `output` i `…/items/{n}/audio` to
+  pierwszy z nich.
+- **Kroki LLM, Izolator i Efekt dźwiękowy** (fork G6.4, `workflows/llm_step.py`,
+  `sound.py`): LLM używa umiejętności „Agent workflowu” bez narzędzi i czyta do
+  100 000 znaków; Izolator woła `/audio-isolation`, Efekt `/api/sfx/generate`.
+  Tłumaczenie ma dostawcę `openai` (LLM, umiejętność „Tłumaczenie dubbingu”).
+  `GET /api/xelto/step-readiness` mówi, czego serwer nie ma, a uruchomienie
+  z takim krokiem dostaje 422 `unready_…`, zanim trafi do kolejki.
 - **Historia uruchomień** (fork G5.3, migracja `x0008`): run zapisuje źródło
   (`trigger`: `editor` dla strony z ciasteczkiem, `api` dla tokena bearer,
   `webhook`) i nazwę workflowu z chwili startu (`workflow_name`). Każdy klip
@@ -639,24 +669,24 @@ Bez nowych haków w upstreamie: brama, patche atrybutów modułów i triggery wi
   64 KB). Pusta biblioteka na serwerze dostaje jednorazowo lokalną. Gdy
   serwer nie odpowiada, edycja idzie lokalnie z komunikatem. Udostępnia też
   otwarty workflow i `flush()` panelowi uruchomień.
-- `workflow-server-run.tsx`: przycisk „Serwer i webhook” w pasku tytułu
-  workflowu otwiera dialog: uruchomienie zapisanego workflowu na serwerze
-  (najpierw zapis), lista runów z wynikami i anulowaniem, webhook (adres,
-  klucz podpisu i przykład `curl` pokazane raz, nowy adres, wyłączenie),
-  sekrety do kroków HTTP.
+- `workflow-canvas-run.tsx`, `workflow-canvas-model.ts`, `workflow-node-result.tsx`:
+  „Uruchom”, stan i wyniki na canvasie (fork G6.2). Nakłada ostatnie uruchomienia
+  jednego kroku na ostatnie pełne i porównuje zapisany workflow z obecnym.
+- `workflow-ai-steps.tsx`, `workflow-templates.ts`: kroki G6.4 i szablony G6.5.
+- `workflow-server-run.tsx`: „Webhook i integracje”: webhook, sekrety i serwery MCP.
 - `workflow-http-step.tsx`: krok „Narzędzie HTTP” (pola w inspektorze,
   walidacja jak na serwerze, podsumowanie na kafelku, kafel w palecie tylko
   w multiuser, ostrzeżenie, gdy admin nie włączył połączeń).
 - `workflow-tool-steps.tsx`: krok „Narzędzie MCP” (serwer, narzędzie
   z listy, szablon argumentów), pola Agenta (serwery MCP, narzędzia HTTP,
   limit kroków, ostrzeżenie o niegotowej umiejętności) i sekcja „Serwery MCP”
-  w panelu „Serwer i webhook”. Flagę trybu serwera ustawia
+  w panelu „Webhook i integracje”. Flagę trybu serwera ustawia
   `XeltoWorkflowsGate`; bez niej Agent jest szkicem.
 - `workflow-media-steps.tsx`: kroki Dubbing, Audiobook, Miks z tłem
   i Eksport (pola w inspektorze przez `XeltoToolStepFields`, walidacja jak na
   serwerze, podkłady do miksu z wgrywaniem i usuwaniem) oraz przycisk
   „Pobierz” zamiast „Pokaż w folderze” dla eksportów z workflowu
-  w Projektach. Panel „Serwer i webhook” przyjmuje dokumenty dla workflowów
+  w Projektach. Dokumenty przyjmuje okno wejścia na canvasie, dla workflowów
   tekstowych.
 - `workflow-types.ts` (+ `backend/xelto/workflows/step_types.json`): co każdy
   krok przyjmuje i oddaje. `tests/xelto_fork/test_step_types.py` sprawdza

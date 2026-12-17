@@ -97,7 +97,7 @@
     "mcp_timeout": "Server MCP neodpovedal včas.",
     "mcp_tool_error": "Nástroj MCP ohlásil chybu.",
     "mcp_arguments": "Argumenty nástroja nie sú platným objektom JSON.",
-    "mcp_server_missing": "Tento server MCP už neexistuje. Vyberte iný v časti Server a webhook.",
+    "mcp_server_missing": "Tento server MCP už neexistuje. Vyberte iný v časti Webhook a integrácie.",
     "agent_llm_unavailable": "LLM Agenta nie je pripravený. Zapnite zručnosť „Agent pracovného postupu“ v Nastavenia → LLM.",
     "agent_too_many_steps": "Agent neskončil v rámci limitu krokov.",
     "agent_timeout": "Agent neskončil včas.",
@@ -111,7 +111,15 @@
     "mix_missing": "Súbor pozadia už neexistuje. Vyberte iný.",
     "mix_failed": "Pozadie sa nepodarilo primiešať.",
     "ffmpeg_missing": "Na serveri nie je k dispozícii ffmpeg.",
-    "document_too_long": "Dokument je na jednu audioknihu príliš dlhý."
+    "document_too_long": "Dokument je na jednu audioknihu príliš dlhý.",
+    "invalid_join": "Súbežné vetvy sa môžu stretnúť len v kroku Koniec: tento krok by pre jeden klip dostal dve hodnoty.",
+    "invalid_llm": "Napíšte pokyn pre LLM.",
+    "invalid_sfx": "Opíšte zvukový efekt.",
+    "llm_too_long": "Text je pre krok LLM príliš dlhý (najviac 100 000 znakov).",
+    "invalid_unready_llm": "LLM nie je pripravený. Nastavte poskytovateľa a jeho zručnosť v Nastavenia → LLM.",
+    "invalid_unready_translate_llm": "LLM nie je pripravený. Nastavte poskytovateľa a jeho zručnosť v Nastavenia → LLM.",
+    "invalid_unready_isolate": "Model na oddelenie hlasu nie je stiahnutý. Správca ho môže stiahnuť na stránke Izolátor hlasu.",
+    "invalid_unready_sfx": "Zvukové efekty nie sú na tomto serveri nainštalované alebo nemá kartu NVIDIA. Pozrite stránku Zvukové efekty."
   },
   "engine": {
     "weights_label": "Sťahovanie váh modelu",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Alebo nižšie pridajte nahrávku: nahrajte súbor alebo zaznamenajte niekoľko sekúnd reči."
   },
   "workflow_server": {
-    "button": "Server a webhook",
-    "button_hint": "Spustite tento pracovný postup na serveri alebo z inej aplikácie pomocou webhooku",
-    "title": "Spustiť na serveri",
-    "description": "Server spustí uložený pracovný postup vo vašom mene, aj keď je táto stránka zatvorená. Výsledky zostávajú na serveri.",
-    "run_heading": "Spustiť teraz",
+    "button": "Webhook a integrácie",
+    "button_hint": "Spúšťanie z inej aplikácie a to, s čím sa kroky prepájajú",
+    "title": "Webhook a integrácie",
+    "description": "Webhook spustí uložený workflow vo vašom mene, aj keď je táto stránka zatvorená. Tajné kľúče a servery MCP sú spoločné pre všetky vaše workflow.",
     "text_label": "Text na prečítanie",
-    "text_placeholder": "Nepovinné. Nahradí text pracovného postupu; jednotlivé klipy oddeľte riadkom s ---",
     "audio_label": "Zvukové súbory",
-    "run": "Spustiť na serveri",
-    "runs_heading": "Posledné spustenia",
-    "no_runs": "Zatiaľ žiadne spustenia.",
     "status_queued": "Čaká",
     "status_running": "Prebieha",
     "status_done": "Hotovo",
     "status_failed": "Zlyhalo",
     "status_cancelled": "Zrušené",
     "cancel": "Zrušiť",
-    "invalid": "Tento pracovný postup zatiaľ nemožno spustiť. Dokončite nastavenie jeho krokov.",
     "failed": "Spustenie sa nepodarilo.",
     "not_saved": "Pracovný postup sa nepodarilo uložiť na server. Skúste to znova.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Dabing",
     "step_audiobook": "Audiokniha",
     "step_mix": "Mix s pozadím",
-    "step_export": "Export"
+    "step_export": "Export",
+    "step_llm": "LLM",
+    "step_isolate": "Izolátor hlasu",
+    "step_sfx": "Zvukový efekt"
   },
   "workflow_http": {
     "server_only": "Beží iba na serveri",
@@ -214,7 +219,7 @@
   "workflow_tools": {
     "mcp_server": "Server MCP",
     "mcp_choose_server": "Vyberte server",
-    "mcp_no_servers": "Zatiaľ žiadne servery MCP. Pridajte ich v časti Server a webhook.",
+    "mcp_no_servers": "Zatiaľ žiadne servery MCP. Pridajte ich v časti Webhook a integrácie.",
     "mcp_tool": "Nástroj",
     "mcp_choose_tool": "Vyberte nástroj",
     "mcp_arguments": "Argumenty (JSON)",
@@ -275,12 +280,13 @@
     "example_speech": "Preložiť text a prečítať ho",
     "example_dub": "Nadabovať nahrávku, podložiť ju hudbou a uložiť",
     "example_book": "Previesť dokument na audioknihu",
-    "example_transcript": "Prepísať a preložiť nahrávku"
+    "example_transcript": "Prepísať a preložiť nahrávku",
+    "refused_join": "Súbežné vetvy sa môžu stretnúť len v kroku Koniec: tento krok by pre jeden klip dostal dve hodnoty."
   },
   "workflow_history": {
     "button": "História",
     "title": "História spustení",
-    "description": "Spustenia na serveri: z časti Server a webhook, z webhooku alebo z API. Spustenia tlačidlom Spustiť v prehliadači tu uvedené nie sú.",
+    "description": "Všetky spustenia na serveri: z plátna, webhooku aj API.",
     "filter_status": "Stav",
     "all_statuses": "Všetky stavy",
     "filter_workflow": "Pracovný postup",
@@ -301,7 +307,8 @@
     "step_running": "prebieha",
     "step_done": "hotovo",
     "step_failed": "zlyhalo",
-    "step_cancelled": "zrušené"
+    "step_cancelled": "zrušené",
+    "one_step": "jeden krok"
   },
   "tts_engine": {
     "label": "Motor",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "História"
+  },
+  "workflow_ai": {
+    "task": "Čo urobiť",
+    "preset_summarize": "Zhrnúť",
+    "preset_narrate": "Pripraviť pre rozprávača",
+    "preset_correct": "Opraviť chyby",
+    "preset_custom": "Vlastný pokyn",
+    "about_summarize": "Krátka verzia s hlavnými faktami v jazyku textu.",
+    "about_narrate": "Krátke vety, čísla a skratky zapísané tak, ako sa čítajú, bez zoznamov a odkazov.",
+    "about_correct": "Pravopis, gramatika a interpunkcia, napríklad po prepise.",
+    "about_custom": "LLM urobí presne to, čo napíšete.",
+    "note": "Ďalšie pokyny (voliteľné)",
+    "instruction": "Pokyn",
+    "isolate_hint": "Ponechá reč a odstráni hudbu a šum.",
+    "sfx_language": "Opíšte zvuk po anglicky.",
+    "place": "Kam ho umiestniť",
+    "place_before": "Pred nahrávku",
+    "place_after": "Za nahrávku",
+    "place_under": "Na pozadí",
+    "seconds": "Dĺžka (sekundy)",
+    "gain": "Hlasitosť efektu (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Ďalšie spôsoby spustenia",
+    "run_all": "Spustiť všetko znova",
+    "run_all_hint": "Aj kroky, ktoré sa nezmenili",
+    "run_other": "Spustiť s iným vstupom",
+    "run_other_hint": "Iný text, dokument alebo nahrávka",
+    "run_step": "Spustiť tento krok",
+    "run_from": "Spustiť odtiaľto",
+    "input_title": "Na čom to spustiť?",
+    "input_text": "Napíšte text alebo pridajte dokumenty. Samotný workflow sa nezmení.",
+    "input_audio": "Pridajte nahrávky. Samotný workflow sa nezmení.",
+    "input_on_run": "Zadáte pri spustení",
+    "too_large": "Súbory sú príliš veľké. Jedno spustenie prijme najviac 50 MB.",
+    "clip": "Klip zobrazený v krokoch",
+    "result": "Výsledok",
+    "results": "Výsledky: {{count}}",
+    "reused": "Bez zmeny",
+    "stale": "Neaktuálne",
+    "stale_hint": "Tento krok alebo niektorý pred ním sa od tohto výsledku zmenil.",
+    "branch_yes": "Pokračovalo: áno",
+    "branch_no": "Pokračovalo: nie",
+    "unready": "Nedostupné",
+    "show_all": "Zobraziť všetko",
+    "value_gone": "Tento výsledok bol zmazaný kvôli miestu. Spustite krok znova."
+  },
+  "workflow_templates": {
+    "group": "Pripravené na použitie",
+    "dub_many": "Dabing do viacerých jazykov",
+    "dub_many_about": "Jedna nahrávka, tri jazyky naraz.",
+    "narrate_summary": "Nahovorené zhrnutie",
+    "narrate_summary_about": "LLM skráti text alebo dokument a hlas ho prečíta.",
+    "document_book": "Audiokniha z dokumentu",
+    "document_book_about": "EPUB, PDF alebo TXT ako MP3 s kapitolami, uložené v Projektoch.",
+    "from_app": "Z inej aplikácie",
+    "from_app_about": "Webhook prijme text, LLM ho preloží a hlas prečíta.",
+    "clean_transcript": "Čistá nahrávka a prepis",
+    "clean_transcript_about": "Odstráni hudbu a šum a potom reč prepíše."
   }
 }

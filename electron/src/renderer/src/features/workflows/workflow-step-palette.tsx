@@ -14,6 +14,7 @@ const GROUPS: StepKind[][] = [
   ['speak', 'transcribe', 'translate', 'convert', 'normalize'],
   ['condition', 'agent', 'call', 'http', 'mcp'], // XELTO: 'http', fork G2.2; 'mcp', G2.3
   ['dub', 'audiobook', 'mix', 'export'], // XELTO: server-only media steps, fork G4
+  ['llm', 'isolate', 'sfx'], // XELTO: server only, fork G6.4
   ['end'],
 ];
 

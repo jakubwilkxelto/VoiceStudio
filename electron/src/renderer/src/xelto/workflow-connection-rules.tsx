@@ -8,7 +8,7 @@ import type { FinalConnectionState, IsValidConnection } from '@xyflow/react';
 import { toast } from 'sonner';
 import type { WorkflowDocument } from '@/features/workflows/workflow-model';
 import { useXt } from './i18n';
-import { connectionProblem, outputTypes, STEP_TYPES, type ValueType } from './workflow-types';
+import { connectionProblem, createsJoin, outputTypes, STEP_TYPES, type ValueType } from './workflow-types';
 
 /** "text", "audio or speech": a list of value types in the user's language. */
 export function useTypeNames() {
@@ -43,7 +43,8 @@ export function useXeltoConnectionRules(document: WorkflowDocument): {
       if (connection.source === connection.target) return false;
       const to = document.steps.find((step) => step.id === connection.target);
       const value = types.get(connection.source) ?? null;
-      return !to || value === null || (STEP_TYPES[to.kind]?.accepts ?? []).includes(value);
+      if (to && value !== null && !(STEP_TYPES[to.kind]?.accepts ?? []).includes(value)) return false;
+      return !createsJoin(document, connection.source, connection.target);
     },
     [document, types],
   );
@@ -53,7 +54,11 @@ export function useXeltoConnectionRules(document: WorkflowDocument): {
       const problem = connectionProblem(document, state.fromNode.id, state.toNode.id);
       const from = document.steps.find((step) => step.id === state.fromNode!.id);
       const to = document.steps.find((step) => step.id === state.toNode!.id);
-      if (!problem || !from || !to) return;
+      if (!from || !to) return;
+      if (!problem) {
+        if (createsJoin(document, from.id, to.id)) toast.error(xt('workflow_types.refused_join'));
+        return;
+      }
       const name = (kind: string) => t(`workflows.step_${kind}`);
       const before = feeders(problem.accepts).filter((kind) => STEP_TYPES[kind as keyof typeof STEP_TYPES].where !== 'draft');
       toast.error(

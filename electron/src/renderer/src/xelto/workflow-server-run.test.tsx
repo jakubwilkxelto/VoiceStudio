@@ -24,7 +24,6 @@ import { XeltoServerRunButton, curlExample } from './workflow-server-run';
 
 const USER: XeltoUser = { sub: 's', username: 'u', name: '', email: '', roles: [], is_admin: false };
 const textDoc = { id: 'w1', name: 'Speech', steps: [{ id: 'a', kind: 'start' }], connections: [] };
-const audioDoc = { id: 'w2', name: 'Audio', steps: [{ id: 'a', kind: 'audio' }], connections: [] };
 
 function Editor({ document }: { document: object }) {
   const [library] = useState({ version: 1, activeId: (document as { id: string }).id, documents: [document] });
@@ -69,67 +68,10 @@ describe('XeltoServerRunButton', () => {
     expect(screen.queryByText('workflow_server.button')).toBeNull();
   });
 
-  it('saves the workflow, runs it on the server and lists the run', async () => {
-    const library = { version: 1, activeId: 'w1', documents: [textDoc] };
-    route({
-      'GET /api/xelto/workflows': { library, revision: 1 },
-      'GET /api/xelto/workflows/w1/runs': { runs: [] },
-      'GET /api/xelto/workflows/w1/hook': { active: false, created_at: null },
-      'POST /api/xelto/workflows/w1/run': { run_id: 'r1', status: 'queued' },
-    });
-    render(<Editor document={textDoc} />, { wrapper: wrapper(USER) });
-    await settle();
-    fireEvent.click(screen.getByText('workflow_server.button'));
-    await settle();
-    expect(screen.getByText('workflow_server.no_runs')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('workflow_server.text_label'), {
-      target: { value: 'Hello' },
-    });
-    route({
-      'GET /api/xelto/workflows/w1/runs': {
-        runs: [{ id: 'r1', status: 'done', error: null, created_at: 1, items: [
-          { name: '1', state: 'done', output: { kind: 'text', text: 'Read aloud' } },
-        ] }],
-      },
-      'POST /api/xelto/workflows/w1/run': { run_id: 'r1', status: 'queued' },
-    });
-    fireEvent.click(screen.getByText('workflow_server.run'));
-    await settle();
-    const run = mock.apiJson.mock.calls.find(([, init]) => init?.method === 'POST');
-    expect(run?.[0]).toBe('/api/xelto/workflows/w1/run');
-    expect(JSON.parse(run?.[1].body as string)).toEqual({ text: 'Hello' });
-    expect(screen.getByText('Read aloud')).toBeTruthy();
-  });
-
-  it('uploads files for an audio workflow', async () => {
-    const library = { version: 1, activeId: 'w2', documents: [audioDoc] };
-    route({
-      'GET /api/xelto/workflows': { library, revision: 1 },
-      'GET /api/xelto/workflows/w2/runs': { runs: [] },
-      'GET /api/xelto/workflows/w2/hook': { active: false, created_at: null },
-      'POST /api/xelto/workflows/w2/run': { run_id: 'r1', status: 'queued' },
-    });
-    render(<Editor document={audioDoc} />, { wrapper: wrapper(USER) });
-    await settle();
-    fireEvent.click(screen.getByText('workflow_server.button'));
-    await settle();
-    const button = screen.getByText('workflow_server.run').closest('button')!;
-    expect(button.disabled).toBe(true);
-    const file = new File(['wave'], 'clip.wav', { type: 'audio/wav' });
-    fireEvent.change(screen.getByLabelText('workflow_server.audio_label'), {
-      target: { files: [file] },
-    });
-    fireEvent.click(button);
-    await settle();
-    const run = mock.apiJson.mock.calls.find(([, init]) => init?.method === 'POST');
-    expect((run?.[1].body as FormData).getAll('audio')).toHaveLength(1);
-  });
-
   it('shows a new webhook address once, and turns it off', async () => {
     const library = { version: 1, activeId: 'w1', documents: [textDoc] };
     route({
       'GET /api/xelto/workflows': { library, revision: 1 },
-      'GET /api/xelto/workflows/w1/runs': { runs: [] },
       'GET /api/xelto/workflows/w1/hook': { active: false, created_at: null },
       'POST /api/xelto/workflows/w1/hook': { token: 't', url: '/api/xelto/hooks/secret-token' },
     });

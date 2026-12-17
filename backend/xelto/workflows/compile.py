@@ -23,6 +23,9 @@ MEDIA_KINDS = {
     "audiobook": ("text",),
     "mix": ("audio", "speech"),
     "export": ("text", "audio", "speech", "book"),
+    # Fork G6.4 (xelto.workflows.sound).
+    "isolate": ("audio", "speech"),
+    "sfx": ("audio", "speech"),
 }
 INPUT_KINDS = ("start", "audio")
 MAX_SCRIPTS = 50
@@ -34,8 +37,11 @@ MAX_BOOK_CHARS = 2_000_000
 
 class WorkflowValidationError(ValueError):
     """``code`` is one of the editor's (graph, unsupported, scripts, voice, media, language,
-    condition) or a server-only step's own: ``http``, ``mcp``, ``agent``, ``dub``,
-    ``audiobook``, ``mix``, ``export``, or ``document`` (a run's document input)."""
+    condition), ``join`` (parallel branches that meet before the end, fork G6.3), or a
+    server-only step's own: ``http``, ``mcp``, ``agent``, ``dub``,
+    ``audiobook``, ``mix``, ``export``, ``llm``, ``sfx``, or ``document`` (a run's document
+    input); ``unready_<need>`` when the server lacks what a step needs
+    (:mod:`xelto.workflows.readiness`)."""
 
     def __init__(self, code: str):
         super().__init__(code)
@@ -45,7 +51,8 @@ class WorkflowValidationError(ValueError):
 @dataclass
 class ExecutionPlan:
     steps: list[dict]  # every reachable step, the input node first, in walk order
-    next: dict[str, str] = field(default_factory=dict)
+    # A step may feed several others, each a branch of its own (fork G6.3).
+    next: dict[str, list[str]] = field(default_factory=dict)
     branches: dict[str, dict[str, str]] = field(default_factory=dict)
 
     @property
@@ -109,6 +116,7 @@ def compile_workflow(document: Any) -> ExecutionPlan:
 
     plan = ExecutionPlan(steps=[])
     entered: dict[str, str] = {}
+    mixed_ends: set[str] = set()
 
     def walk(step: dict, value_type: str, path: frozenset[str]) -> None:
         # Iterative depth is bounded by the graph, which the editor caps far
@@ -120,7 +128,9 @@ def compile_workflow(document: Any) -> ExecutionPlan:
         seen = entered.get(step["id"])
         if seen is not None:
             if seen != value_type:
-                raise WorkflowValidationError("unsupported")
+                if step.get("kind") != "end":
+                    raise WorkflowValidationError("unsupported")
+                mixed_ends.add(step["id"])
             return
         entered[step["id"]] = value_type
         plan.steps.append(step)
@@ -147,7 +157,9 @@ def compile_workflow(document: Any) -> ExecutionPlan:
             for branch in CONDITION_BRANCHES:
                 walk(by_id[plan.branches[step["id"]][branch]], value_type, onward)
             return
-        if len(out) != 1 or out[0].get("sourceHandle"):
+        targets = [e["target"] for e in out]
+        if (not out or any(e.get("sourceHandle") for e in out)
+                or len(set(targets)) != len(targets)):
             raise WorkflowValidationError("graph")
         forward = value_type
         if kind in INPUT_KINDS:
@@ -179,6 +191,11 @@ def compile_workflow(document: Any) -> ExecutionPlan:
 
             if not valid_agent_config(step):
                 raise WorkflowValidationError("agent")
+        elif kind == "llm" and value_type == "text":
+            from xelto.workflows.llm_step import valid_llm_config
+
+            if not valid_llm_config(step):
+                raise WorkflowValidationError("llm")
         elif kind in MEDIA_KINDS and value_type in MEDIA_KINDS[kind]:
             # Fork G4: dubbing, audiobook, mix and export run only on the server.
             from xelto.workflows.media import forward_type, valid_media_step
@@ -190,15 +207,46 @@ def compile_workflow(document: Any) -> ExecutionPlan:
             raise WorkflowValidationError("unsupported")
         if kind in ("speak", "convert") and not _text(step, "voiceId").strip():
             raise WorkflowValidationError("voice")
-        plan.next[step["id"]] = out[0]["target"]
-        walk(by_id[out[0]["target"]], forward, onward)
+        plan.next[step["id"]] = targets
+        for target in targets:
+            walk(by_id[target], forward, onward)
 
     walk(starts[0], "audio" if starts[0].get("kind") == "audio" else "text", frozenset())
     if len(plan.steps) != len(steps):
         raise WorkflowValidationError("graph")
     if len(plan.steps) < 3:
         raise WorkflowValidationError("unsupported")
+    parallel = _check_joins(plan, by_id)
+    if mixed_ends and not parallel:
+        # One result, of a kind that depends on a condition: refused, as in the editor.
+        raise WorkflowValidationError("unsupported")
     return plan
+
+
+def _check_joins(plan: ExecutionPlan, by_id: dict[str, dict]) -> bool:
+    """Parallel branches may only meet at an end: a step takes one value per clip, and two
+    would reach it (fork G6.3). A condition's branches may rejoin, as only one is taken.
+    Returns whether the workflow has parallel branches at all."""
+    reach: dict[str, frozenset[str]] = {}
+
+    def reached(step_id: str) -> frozenset[str]:
+        if step_id not in reach:
+            onward = plan.next.get(step_id) or list(plan.branches.get(step_id, {}).values())
+            reach[step_id] = frozenset({step_id}).union(*(reached(t) for t in onward))
+        return reach[step_id]
+
+    parallel = False
+    for targets in plan.next.values():
+        if len(targets) < 2:
+            continue
+        parallel = True
+        met: set[str] = set()
+        for target in targets:
+            here = {s for s in reached(target) if by_id[s].get("kind") != "end"}
+            if here & met:
+                raise WorkflowValidationError("join")
+            met |= here
+    return parallel
 
 
 def split_scripts(text: str) -> list[dict]:
@@ -212,8 +260,12 @@ def split_scripts(text: str) -> list[dict]:
 def text_scripts(plan: ExecutionPlan, override: str | None) -> list[dict]:
     """The clips a text workflow runs: the run's input, else the saved start step's.
 
-    A workflow with an audiobook step takes a book per clip (``MAX_BOOK_CHARS``)."""
-    limit = MAX_BOOK_CHARS if plan.has("audiobook") else MAX_SCRIPT_CHARS
+    A workflow with an audiobook step takes a book per clip (``MAX_BOOK_CHARS``), one with
+    an LLM step as much as that step reads."""
+    from xelto.workflows.llm_step import MAX_INPUT
+
+    limit = (MAX_BOOK_CHARS if plan.has("audiobook") else MAX_INPUT if plan.has("llm")
+             else MAX_SCRIPT_CHARS)
     start = plan.input
     if override is not None:
         scripts = split_scripts(override)
