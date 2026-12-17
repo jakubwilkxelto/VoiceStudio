@@ -49,6 +49,7 @@ from xelto.batch_audio import (  # XELTO: audio-only batch output (fork G4.1)
     audio_only_output as _xelto_audio_only,
     download_kind as _xelto_download_kind,
 )
+from xelto import batch_dub as _xelto_batch  # XELTO: batch on par with Dubbing (fork B5)
 
 router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
 logger = logging.getLogger("omnivoice.batch")
@@ -87,6 +88,7 @@ _RECORD_SUFFIX = ".queued.json"
 _RECORD_FIELDS = (
     "id", "filename", "video_path", "langs", "voice_id", "preserve_bg",
     "translation_provider", "created_at", "attempts",
+    _xelto_batch.KEY,  # XELTO: batch options (fork B5)
 )
 # Server-generated ids (uuid4 prefix). Anything else in the folder is not ours.
 _JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -276,6 +278,7 @@ async def restore_interrupted_jobs() -> int:
             "error": None,
             "progress": None,
             "restored": True,
+            _xelto_batch.KEY: _xelto_batch.restored_options(record.get(_xelto_batch.KEY)),  # XELTO: fork B5
         }
         _ensure_queue()
         await _queue.put(job_id)
@@ -593,7 +596,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
         # shallow probe passed but whose deep import chain is broken, failing
         # the whole batch job at `.transcribe()` instead of degrading (#1185).
         backend = load_active_asr_backend()
-        result = backend.transcribe(audio_path, word_timestamps=True)
+        result = _xelto_batch.transcribe(backend, audio_path, duration, job)  # XELTO: voted or chosen language (fork B5)
         detected_lang = result.get("language")
         segments = segment_transcript(result, duration=duration)
         segments = assign_speakers_heuristic(segments)
@@ -629,6 +632,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
         job["status"] = "failed"
         return
 
+    _xelto_batch.check_source_language(job, source_lang)  # XELTO: no untranslated track from a guess (fork B5)
     if not source_lang:
         # Never guess English: translating from the wrong language produces a
         # confident, wrong dub. Fail with a typed, actionable class instead.
@@ -655,6 +659,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
     # ── 3. Translate + Generate per language ───────────────────────────
     total_langs = len(langs)
     outputs = {}
+    _xelto_base_voice = voice  # XELTO: per-language reference clips (fork B5)
 
     for lang_idx, target_lang in enumerate(langs):
         if job["status"] == "cancelled":
@@ -667,6 +672,8 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
             current_lang=target_lang,
         )
 
+        voice = _xelto_batch.voice_for_language(  # XELTO: per-language reference clips (fork B5)
+            _xelto_base_voice, job.get("voice_id"), target_lang, backend, batch_dir)
         translated_segments = list(segments)  # copy
         if target_lang != source_lang:
             # Use the same provider dispatch as interactive Dubbing. The old
@@ -686,13 +693,14 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                         "text": segment.get("text", ""),
                         "start": segment.get("start"),
                         "end": segment.get("end"),
+                        **_xelto_batch.slot_fields(job, segment),  # XELTO: fork B5
                     }
                     for segment in segments
                 ],
                 source_lang=source_lang,
                 target_lang=target_lang,
                 provider=provider,
-                quality="fast",
+                **_xelto_batch.translate_options(job, target_lang),  # XELTO: instead of quality="fast" (fork B5)
             ))
             if isinstance(translation, JSONResponse):
                 try:
@@ -928,7 +936,8 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                         budget_s=seg_budget,
                     )
                 # Fit to slot
-                target_samples_seg = int(seg_duration * sr)
+                audio_tensor, target_samples_seg = await _xelto_batch.fit_speech(  # XELTO: never cut a long line (fork B5)
+                    audio_tensor, sr, translated_segments, i, duration, job, target_lang)
                 current_samples = audio_tensor.shape[-1]
                 if target_samples_seg > current_samples:
                     audio_tensor = torch.nn.functional.pad(
@@ -1061,6 +1070,7 @@ async def enqueue_batch_job(
     voice_id: Optional[str] = Form(None),
     preserve_bg: bool = Form(True),
     translation_provider: Optional[str] = Form(None),
+    xelto_options: Optional[str] = Form(None),  # XELTO: JSON, see xelto/batch_dub.py (fork B5)
 ):
     """Enqueue a video for batch dubbing.
 
@@ -1081,6 +1091,7 @@ async def enqueue_batch_job(
 
     # Refuse a non-media upload before any environment check, so the answer
     # does not depend on which models or engines happen to be installed.
+    _xelto_options = _xelto_batch.parse_options(xelto_options)  # XELTO: fork B5
     ext = media_upload_suffix(video.filename, ".mp4")
     if ext is None:
         raise HTTPException(415, "Choose an audio or video file.")
@@ -1155,6 +1166,7 @@ async def enqueue_batch_job(
         "finished_at": None,
         "error": None,
         "progress": None,
+        _xelto_batch.KEY: _xelto_options,  # XELTO: fork B5
     }
     _jobs[job_id] = job
     await asyncio.to_thread(_save_record, job)

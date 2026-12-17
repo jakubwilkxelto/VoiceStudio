@@ -405,5 +405,15 @@
     "saved_hint": "Aufnahmen in anderen Sprachen fügst du unter Galerie → Meine Stimmen hinzu.",
     "busy": "Eine andere Erzeugung läuft. Versuche es erneut, wenn sie fertig ist.",
     "lock_failed": "Die Stimme wurde gespeichert, aber die gewählte Variante konnte nicht als Probe übernommen werden: {{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

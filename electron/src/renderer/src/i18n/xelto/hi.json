@@ -405,5 +405,15 @@
     "saved_hint": "अन्य भाषाओं की रिकॉर्डिंग गैलरी → मेरी आवाज़ें में जोड़ें।",
     "busy": "एक और जनरेशन चल रहा है। उसके पूरा होने पर फिर से कोशिश करें।",
     "lock_failed": "आवाज़ सहेजी गई, लेकिन चुने गए वेरिएंट को उसके नमूने के रूप में नहीं रखा जा सका: {{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

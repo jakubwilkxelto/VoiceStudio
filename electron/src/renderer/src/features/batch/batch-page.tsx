@@ -45,6 +45,9 @@ import { cachedTtsLanguagesSupported } from '@/lib/language-options';
 import { useTranslationEngines } from '@/features/settings/translation-settings';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
 import { SettingRow, VoicePickerButton } from '@/features/longform/setting-row';
+import { XeltoBatchOptions, useXeltoBatchOptions } from '@/xelto/batch-options'; // XELTO: fork B5
+import { XELTO_MEDIA_ACCEPT, XeltoBatchJobNotes, isXeltoBatchMedia, xeltoBatchFilename } from '@/xelto/batch-job-info'; // XELTO: fork B5
+import { useXt } from '@/xelto/i18n'; // XELTO: fork B5
 const languageOptions = TRANSLATION_TARGET_LABELS;
 const exportKey = (job: BatchJob, lang: string) => `${job.id}:${lang}`;
 
@@ -70,10 +73,10 @@ export function BatchPage() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const exports = usePendingKeys();
+  const xt = useXt(); // XELTO: fork B5
+  const xeltoOptions = useXeltoBatchOptions(); // XELTO: fork B5
   const addFiles = (selected: File[]) => {
-    const videos = selected.filter(
-      (file) => file.type.startsWith('video/') || /\.(mkv|mov|mp4|webm)$/i.test(file.name),
-    );
+    const videos = selected.filter(isXeltoBatchMedia); // XELTO: audio files too (fork B5)
     if (!videos.length) return;
     setFiles((current) => [...current, ...videos]);
     setSidebarCollapsed(false);
@@ -125,6 +128,7 @@ export function BatchPage() {
             message: describeError(cause),
           });
         },
+        xeltoOptions.request(langs.map((label) => translationTargetCode(label)!), translationEngine), // XELTO: fork B5
       );
       setFiles(failed);
       setError(firstFailure);
@@ -186,7 +190,7 @@ export function BatchPage() {
         '/batch/download/' + encodeURIComponent(job.id) + '/' + encodeURIComponent(lang),
       );
       try {
-        await saveExport(url, job.filename.replace(/\.[^.]+$/, '') + '_' + lang + '.mp4');
+        await saveExport(url, xeltoBatchFilename(job, lang));
       } catch (cause) {
         setError(t('clone.download_failed', { message: describeError(cause) }));
       }
@@ -246,7 +250,7 @@ export function BatchPage() {
           <input
             ref={input}
             type="file"
-            accept="video/*,.mkv,.mov,.webm"
+            accept={XELTO_MEDIA_ACCEPT} // XELTO: audio files too (fork B5)
             multiple
             className="hidden"
             aria-label={t('batch.file_input_label')}
@@ -266,9 +270,9 @@ export function BatchPage() {
           >
             <Button className="w-full" disabled={busy} onClick={() => input.current?.click()}>
               <UploadIcon />
-              {t('batch.add_videos')}
+              {xt('batch.add_media')} {/* XELTO: fork B5 */}
             </Button>
-            <p className="text-center text-xs text-muted-foreground">{t('batch.drop_hint')}</p>
+            <p className="text-center text-xs text-muted-foreground">{xt('batch.drop_media')}</p> {/* XELTO: fork B5 */}
             {files.map((file, index) => (
               <div
                 key={file.name + index}
@@ -344,6 +348,8 @@ export function BatchPage() {
                 />
               )}
           </section>
+          {/* XELTO: spoken language, quality, instructions, glossary (fork B5) */}
+          <XeltoBatchOptions state={xeltoOptions} langs={langs} provider={translationEngine} disabled={busy} />
           <section className="space-y-3 studio-panel p-3">
             <SettingRow icon={FingerprintIcon} label={t('batch.voice_kicker')}>
               <VoicePickerButton
@@ -442,7 +448,7 @@ export function BatchPage() {
                   <p className="mt-2 text-sm text-muted-foreground">{t('batch.empty_hint')}</p>
                   <Button className="mt-5" onClick={() => input.current?.click()}>
                     <UploadIcon />
-                    {t('batch.add_videos')}
+                    {xt('batch.add_media')} {/* XELTO: fork B5 */}
                   </Button>
                 </>
               )}
@@ -567,6 +573,7 @@ function BatchJobCard({
           {t('batch.completed_in', { duration: formatDuration(duration) })}
         </p>
       )}
+      <XeltoBatchJobNotes job={job} /> {/* XELTO: fork B5 */}
       <BatchJobFailure job={job} />
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         {job.status === 'done' &&

@@ -58,6 +58,8 @@ def book_workflow(doc_id="book", fmt="m4b"):
     ([("start", {}), ("audiobook", {"book": {"format": "wav"}})], "audiobook"),
     ([("audio", {}), ("dub", {"dub": {"language": "Auto"}})], "dub"),
     ([("audio", {}), ("dub", {"dub": {}})], "dub"),
+    ([("audio", {}), ("dub", {"dub": {"language": "English", "quality": "agent"}})], "dub"),
+    ([("audio", {}), ("dub", {"dub": {"language": "English", "sourceLang": "?"}})], "dub"),
     ([("start", {}), ("dub", {"dub": {"language": "English"}})], "unsupported"),
     ([("audio", {}), ("mix", {"mix": {"assetId": ""}})], "mix"),
     ([("audio", {}), ("mix", {"mix": {"assetId": "a", "gainDb": 6}})], "mix"),
@@ -146,11 +148,13 @@ def app(multiuser_env, db_path, idp, calls, tmp_path, monkeypatch):
     @app.post("/batch/enqueue", dependencies=[Depends(require_consumer)])
     async def enqueue(video: UploadFile = File(...), langs: str = Form("es"),
                       voice_id: str = Form(None), preserve_bg: bool = Form(True),
-                      translation_provider: str = Form(None)):
+                      translation_provider: str = Form(None),
+                      xelto_options: str = Form(None)):
         job_id = f"job{len(jobs) + 1}"
         jobs[job_id] = {"id": job_id, "status": "queued"}
         calls.append(("enqueue", who(), video.filename, await video.read(), langs, voice_id,
                       preserve_bg, translation_provider))
+        app.state.batch_options = xelto_options
         return {"job_id": job_id, "status": "queued"}
 
     @app.get("/batch/jobs/{job_id}", dependencies=[Depends(require_consumer)])
@@ -240,6 +244,14 @@ def test_dub_step_runs_the_batch_queue_and_exports(alice, calls, monkeypatch):
     download = alice.get("/api/xelto/exports/ex1")
     assert download.status_code == 200 and download.content == WAV + b"dubbed"
     assert "Media-01-talk.wav" in download.headers["content-disposition"]
+
+
+def test_dub_step_passes_the_spoken_language_and_quality(alice, calls, app, monkeypatch):
+    monkeypatch.setattr("xelto.workflows.media.DUB_POLL_S", 0.01)
+    save(alice, dub_workflow(sourceLang="pl", quality="autofit"))
+    res = alice.post(RUN.format("dub"), files={"audio": ("talk.wav", WAV)}, headers=CSRF)
+    assert wait(alice, f"/api/xelto/runs/{res.json()['run_id']}")["status"] == "done"
+    assert json.loads(app.state.batch_options) == {"source_lang": "pl", "quality": "autofit"}
 
 
 def test_a_failed_batch_job_fails_the_clip(alice, calls, app, monkeypatch):

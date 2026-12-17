@@ -405,5 +405,15 @@
     "saved_hint": "다른 언어의 녹음은 갤러리 → 내 음성에서 추가하세요.",
     "busy": "다른 생성이 진행 중입니다. 끝난 후 다시 시도하세요.",
     "lock_failed": "음성은 저장되었지만 선택한 변형을 샘플로 유지하지 못했습니다: {{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

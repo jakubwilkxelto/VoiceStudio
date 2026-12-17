@@ -405,5 +405,15 @@
     "saved_hint": "เพิ่มการบันทึกในภาษาอื่นได้ที่ แกลเลอรี → เสียงของฉัน",
     "busy": "มีการสร้างอื่นกำลังทำงานอยู่ ลองอีกครั้งเมื่อเสร็จสิ้น",
     "lock_failed": "บันทึกเสียงแล้ว แต่ไม่สามารถเก็บตัวเลือกที่เลือกไว้เป็นตัวอย่างได้: {{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

@@ -405,5 +405,15 @@
     "saved_hint": "Thêm bản ghi bằng ngôn ngữ khác trong Thư viện → Giọng của tôi.",
     "busy": "Một lượt tạo khác đang chạy. Hãy thử lại khi nó hoàn tất.",
     "lock_failed": "Đã lưu giọng, nhưng không thể giữ biến thể đã chọn làm mẫu: {{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

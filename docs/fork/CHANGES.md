@@ -6,6 +6,20 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Dubbing wsadowy (i krok „Dubbing” w Workflow, który używa tej samej kolejki)
+  dostał poprawki z Dubbingu ([plan](plans/batch-and-elevenlabs-ui.md)):
+  - język mówiony jest wybierany głosowaniem po próbkach z całego nagrania
+    albo ręcznie. Gdy wykrycie jest niepewne, a język jest taki sam jak
+    docelowy, zadanie się zatrzymuje i prosi o wybór języka („Ustaw język
+    i ponów”), zamiast oddać nieprzetłumaczoną ścieżkę;
+  - głos z nagraniem w danym języku mówi w nim z tego nagrania;
+  - fraza dłuższa niż jej czas nie jest ucinana: wykorzystuje przerwę po niej,
+    a potem jest przyspieszana. Mocno przyspieszone linie są na liście „Linie
+    do sprawdzenia” przy zadaniu;
+  - ekran przyjmuje też pliki audio, a wynik ma właściwe rozszerzenie;
+  - do wyboru jakość tłumaczenia (Fast / Autofit / Cinematic), instrukcje
+    stylu, glosariusz i przełączniki LLM. W kroku Workflow: język mówiony
+    i jakość.
 - Upstream v0.6.1 w `dev` (sync ręczny). Pełna lista zmian: `CHANGELOG.md`.
   Dostosowanie forka:
   - v0.6.1 (#4749) pozwala instalować i usuwać silniki tylko z desktopu. Admin

@@ -405,5 +405,15 @@
     "saved_hint": "Engade gravacións noutras linguas en Galería → As miñas voces.",
     "busy": "Hai outra xeración en curso. Téntao de novo cando remate.",
     "lock_failed": "A voz gardouse, pero non se puido conservar a variante escollida como mostra: {{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }

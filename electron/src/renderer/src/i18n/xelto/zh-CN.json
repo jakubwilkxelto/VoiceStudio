@@ -405,5 +405,15 @@
     "saved_hint": "可在 图库 → 我的声音 中添加其他语言的录音。",
     "busy": "另一个生成任务正在运行。请在其完成后重试。",
     "lock_failed": "声音已保存，但无法将所选变体保留为其样本：{{error}}"
+  },
+  "batch": {
+    "add_media": "Add video or audio",
+    "drop_media": "Drop several recordings here to add them to the queue.",
+    "warnings": "Lines to check: {{count}}",
+    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
+    "language_retry": "Set language and retry",
+    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
+    "watch_note": "The watch folder does not use these settings yet.",
+    "all_languages": "All languages"
   }
 }
