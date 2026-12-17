@@ -49,9 +49,9 @@ struct ModelsView: View {
                 }.listRowBackground(theme.color("surface"))
             }
         }.scrollContentBackground(.hidden).background(theme.color("canvas").ignoresSafeArea())
-        .navigationTitle(model.t("mobile.local.models")).navigationBarTitleDisplayMode(.large)
+        .pageTitle(model.t("mobile.local.models")).navigationBarTitleDisplayMode(.large)
         .task { await phone.refresh() }
-        .sheet(item: $reviewing) { item in
+        .vsSheet(item: $reviewing) { item in
             ModelLicenceSheet(item: item)
         }
     }
@@ -129,7 +129,7 @@ struct ModelLicenceSheet: View {
                     }
                 }
             }.scrollContentBackground(.hidden)
-            .navigationTitle(model.t("mobile.local.review_licence")).navigationBarTitleDisplayMode(.inline)
+            .pageTitle(model.t("mobile.local.review_licence")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.t("common.close")) { dismiss() }.disabled(saving)
@@ -182,7 +182,7 @@ struct ModelDownloadButton: View {
         }.disabled(items.isEmpty)
             .studioButton(prominent ? .primary : .tertiary)
             .accessibilityIdentifier("models.get")
-            .sheet(item: $reviewing, onDismiss: {
+            .vsSheet(item: $reviewing, onDismiss: {
                 if continueDownloads { continueDownloads = false; advance() }
                 else { queue = ModelDownloadQueue([]) }
             }) { item in

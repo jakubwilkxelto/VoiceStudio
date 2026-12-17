@@ -55,7 +55,7 @@ struct ComputerDubAdvancedView: View {
             }
             if busy { ProgressView(); if taskID == nil { Button(model.t("common.cancel"),systemImage: "stop") { work?.cancel() }.studioButton(.tertiary) } }
         }
-        .navigationTitle(model.t("mobile.dub_advanced.exports")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("mobile.dub_advanced.exports")).navigationBarTitleDisplayMode(.inline)
         .task {
             leaving = false
             do { let client = try model.api(); api = client; taskID = UserDefaults.standard.string(forKey: receipt); tracks = try await client.computerDubTracks(jobID).tracks
@@ -64,7 +64,7 @@ struct ComputerDubAdvancedView: View {
         }
         .onChange(of: model.connection.active?.id) { _,_ in work?.cancel(); dismiss() }
         .onDisappear { leaving = true; if let work { work.cancel() } else { try? FileManager.default.removeItem(at: workspace) } }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .alert(model.t("mobile.dub.translation_online_title"),isPresented: Binding(get: { pendingTranslation != nil },set: { if !$0 { pendingTranslation = nil } })) {
             Button(model.t("mobile.dub.translation_allow")) { if let provider = pendingTranslation { pendingTranslation = nil; render(provider,confirmed: true) } }
             Button(model.t("mobile.dub.translation_decline"),role: .cancel) { pendingTranslation = nil }

@@ -87,7 +87,7 @@ struct ProductionView: View {
             }
             library
         }
-        .navigationTitle(model.t(titleKey)).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t(titleKey)).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t("stories.generateAll"),systemImage: "waveform") { generate() }
                 .studioButton(.primary).disabled(running || !validVoices || needed.isEmpty || !needed.allSatisfy(model.phone.ready) || project.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -122,9 +122,9 @@ struct ProductionView: View {
             chapters = (try? await model.phone.productionStore?.chapterOutputs(project,configuration: renderer.configuration)) ?? []
             await reload()
         }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .contentReportSheet($reporting)
-        .sheet(item: $deleting) { item in DeleteConfirmation(title: model.t("stories.deleteProjectConfirm")) {
+        .vsSheet(item: $deleting) { item in DeleteConfirmation(title: model.t("stories.deleteProjectConfirm")) {
             Task { await model.performPhone {
                 try await model.phone.productionStore?.delete(item)
                 if project.id == item.id { project = freshProject() }

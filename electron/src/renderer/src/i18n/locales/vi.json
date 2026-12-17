@@ -129,7 +129,7 @@
   "homeUi": {
     "continueWorking": "Tiếp tục công việc",
     "startCreating": "Bắt đầu sáng tạo",
-    "subtitle": "Giải pháp thay thế ElevenLabs mã nguồn mở, chạy hoàn toàn trên máy — nhân bản và thiết kế giọng nói, lồng tiếng video, nhập liệu bằng giọng nói, phiên âm và tạo sách nói bằng 646 ngôn ngữ.",
+    "subtitle": "Phòng thu giọng nói mã nguồn mở, chạy hoàn toàn trên máy — nhân bản và thiết kế giọng nói, lồng tiếng video, nhập liệu bằng giọng nói, phiên âm và tạo sách nói bằng 646 ngôn ngữ.",
     "all": "Tất cả",
     "allContributors": "Tất cả người đóng góp",
     "coreMaintainer": "Người bảo trì cốt lõi",
@@ -338,7 +338,13 @@
     "scope_voice": "Giọng này",
     "voice_pick": "Chọn giọng",
     "voices_error": "Không thể tải giọng của bạn.",
-    "voice_note": "Mục riêng của một giọng được ưu tiên hơn từ điển ngôn ngữ mỗi khi giọng đó nói."
+    "voice_note": "Mục riêng của một giọng được ưu tiên hơn từ điển ngôn ngữ mỗi khi giọng đó nói.",
+    "preceded_by": "Từ đứng trước (tùy chọn)",
+    "preceded_by_placeholder": "Từ trước đó, vd. have, had",
+    "followed_by": "Từ đứng sau (tùy chọn)",
+    "followed_by_placeholder": "Từ tiếp theo, vd. pipe, yesterday",
+    "context_after": "sau {{words}}",
+    "context_before": "trước {{words}}"
   },
   "preferences": {
     "title": "Cài đặt",
@@ -581,7 +587,6 @@
     "synthesizing": "Đang tổng hợp… ({{seconds}}s)",
     "drop_audio": "Thả âm thanh vào đây — hoặc nhấp vào. WAV, MP3, M4A… 🎤",
     "record": "Ghi lại",
-    "cleaning": "Dọn dẹp…",
     "clear": "rõ ràng",
     "production_overrides": "Điều chỉnh giọng nói",
     "denoise": "Khử nhiễu",
@@ -826,6 +831,8 @@
     "voice_match_per_line_title": "Mỗi câu được nhân bản từ đoạn âm thanh nguồn của chính nó. Ngữ điệu khớp nhất theo từng câu, nhưng bản sắc giọng có thể trôi giữa các câu.",
     "voice_match_consistent": "Nhất quán",
     "voice_match_consistent_title": "Mọi câu của một người nói được nhân bản từ một tham chiếu chung (bản sao giọng người nói, hoặc đoạn đơn tốt nhất nếu không có). Bản sắc giọng ổn định hơn trong toàn bộ bản lồng tiếng.",
+    "voice_match_source_slice": "Đoạn nguồn",
+    "voice_match_source_slice_title": "Nhân bản mỗi câu từ đoạn âm thanh nguồn của chính nó. Bỏ qua giọng đã gán và không dùng giọng thay thế.",
     "timing_lip_sync": "Đồng bộ môi",
     "regen_changed": "Regen {{count}} đã thay đổi",
     "install_restart": "{{engine}} đã được cài đặt. Khởi động lại phần phụ trợ để tải nó.",
@@ -923,6 +930,8 @@
     "guide_pending": "Đang chờ",
     "flow_reselect_srt": "Chọn lại tệp SRT để nhập các dòng vào dự án này.",
     "guide_continue": "Tiếp tục",
+    "guide_skip_to_audio": "Chuyển thẳng đến bước tạo âm thanh",
+    "guide_skip_to_export": "Chuyển thẳng đến bước xuất",
     "guide_source": "Chuẩn bị nguồn",
     "guide_voice": "Ngôn ngữ và giọng",
     "guide_text": "Văn bản đích",
@@ -991,6 +1000,8 @@
     "narration_sources": "{{count}} phụ đề nguồn",
     "audio_only_view": "Chỉ âm thanh",
     "flow_subtitles": "Bạn có tệp SRT không?",
+    "srt_original_file": "SRT gốc",
+    "srt_translated_file": "SRT đã dịch",
     "flow_srt_language": "Ngôn ngữ SRT",
     "flow_summary": "Kiểm tra chuẩn bị",
     "flow_no_processing": "Chọn tệp không bắt đầu xử lý. Hãy chọn các tùy chọn trước.",
@@ -2374,6 +2385,9 @@
     "mode_sub": "Chuyển đổi: nhấn một lần để bắt đầu, một lần nữa để dừng. Giữ: ra lệnh trong khi phím được giữ.",
     "mode_toggle": "Chuyển đổi",
     "mode_hold": "Nhấn và giữ",
+    "vocabulary_label": "Từ vựng nhận dạng giọng nói",
+    "vocabulary_sub": "Nhập một thuật ngữ mỗi dòng hoặc dùng cũ -> mới để sửa.",
+    "vocabulary_invalid": "Kiểm tra danh sách: tối đa 64 dòng, mỗi dòng tối đa 160 ký tự (tổng 4096), và viết chỉnh sửa dạng cũ -> mới.",
     "prompt_label": "Từ và cách viết tùy chỉnh",
     "prompt_sub": "Hãy ghi ra các tên, thuật ngữ chuyên ngành hoặc cách viết mà bạn dự định nói. Faster Whisper, MLX Whisper và các công cụ tương thích OpenAI sẽ tận dụng; máy chủ tương thích OpenAI nhận văn bản này cùng với âm thanh của bạn. Mọi công cụ khác đều không xét đến."
   },
@@ -2540,6 +2554,7 @@
     "hardware_cpu_no_nvidia": "Không tìm thấy GPU NVIDIA · bản CPU (tải nhẹ hơn)",
     "hardware_cpu_windows_arm": "Windows trên Arm · bản CPU",
     "hardware_cpu_explicit": "Bản CPU (do bạn chọn)",
+    "use_detected_build": "Dùng bản GPU thay thế",
     "configure_remote": "Thiết lập máy chủ từ xa",
     "use_other_computer": "Dùng VoiceStudio trên một máy tính khác",
     "help_label": "Trợ giúp thiết lập",
@@ -2890,9 +2905,9 @@
   },
   "segment": {
     "time": "thời gian",
-    "spkr": "Spkr",
+    "spkr": "Người nói",
     "text": "văn bản",
-    "lang": "Lang",
+    "lang": "Ngôn ngữ",
     "voice": "Giọng nói",
     "vol": "tập",
     "vol_title": "Âm lượng (0–200%)",
@@ -3162,9 +3177,9 @@
     "mic_not_found": "Không tìm thấy micrô.",
     "mic_busy": "Micrô đang được ứng dụng khác sử dụng.",
     "mic_error": "Không thể bắt đầu ghi âm: {{message}}",
-    "loaded_raw": "Đã tải bản ghi âm (thô — không có khử nhiễu)",
     "too_short": "Bản ghi âm quá ngắn",
-    "cleaned_loaded": "Đã làm sạch và tải bản ghi âm.",
+    "loaded": "Đã tải bản ghi.",
+    "limit_reached": "Đã dừng ghi ở giới hạn {{seconds}} giây cho giọng tham chiếu.",
     "recorder_unsupported": "Hệ thống này không thể mã hóa âm thanh từ micrô."
   },
   "tts_errors": {
@@ -3816,7 +3831,7 @@
     "label": "Giấy phép",
     "requiredTitle": "Cần chấp nhận giấy phép",
     "acceptedTitle": "Đã chấp nhận giấy phép",
-    "requiredError": "Không thể dùng mô hình này cho đến khi bạn chấp nhận giấy phép của nó.",
+    "requiredError": "Không thể dùng mô hình này cho đến khi bạn chấp nhận giấy phép của nó. ({{models}})",
     "acceptNotice": "VoiceStudio không phải chủ sở hữu hay bên cấp phép của mô hình này và không thể cấp cho bạn quyền truy cập hoặc quyền đối với mô hình. Giấy phép của chủ sở hữu quyền quyết định cách bạn được dùng mô hình và âm thanh nó tạo ra. Trước khi dùng, hãy đảm bảo bạn được phép, ví dụ chỉ dùng phi thương mại, hoặc có giấy phép riêng từ chủ sở hữu quyền cho mục đích thương mại.",
     "accept": "Chấp nhận giấy phép",
     "acceptChanged": "Điều khoản giấy phép đã thay đổi. Hãy xem điều khoản mới và chấp nhận lại.",
@@ -3896,7 +3911,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Giải pháp thay thế ElevenLabs mã nguồn mở, chạy hoàn toàn trên máy — nhân bản và thiết kế giọng nói, lồng tiếng video, nhập liệu bằng giọng nói, phiên âm và tạo sách nói bằng 646 ngôn ngữ.",
+      "subtitle": "Phòng thu giọng nói mã nguồn mở, chạy hoàn toàn trên máy — nhân bản và thiết kế giọng nói, lồng tiếng video, nhập liệu bằng giọng nói, phiên âm và tạo sách nói bằng 646 ngôn ngữ.",
       "brought_by": "Được mang đến bởi"
     },
     "tabs": {
@@ -4484,6 +4499,7 @@
     "support": {
       "donate": "Đóng góp",
       "other_apps": "Ứng dụng khác",
+      "rate": "Đánh giá VoiceStudio",
       "other_apps_intro": "Các dự án của nhóm chúng tôi và nhà tài trợ VoiceStudio.",
       "gift_note": "Đóng góp là tự nguyện. Khoản đóng góp hỗ trợ phát triển và không mở khóa tính năng, nội dung hay dịch vụ.",
       "pro_scope": "Pro bổ sung công cụ sản xuất cho VoiceStudio trên máy tính. Các công cụ sáng tạo trên điện thoại vẫn miễn phí.",

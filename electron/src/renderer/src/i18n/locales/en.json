@@ -129,7 +129,7 @@
   "homeUi": {
     "continueWorking": "Continue working",
     "startCreating": "Start creating",
-    "subtitle": "Your open-source, fully local alternative to ElevenLabs — clone and design voices, dub videos, dictate, transcribe, and create audiobooks in 646 languages.",
+    "subtitle": "Open Source fully-local voice studio — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.",
     "all": "All",
     "allContributors": "All contributors",
     "coreMaintainer": "Core maintainer",
@@ -329,7 +329,13 @@
     "scope_voice": "This voice",
     "voice_pick": "Choose a voice",
     "voices_error": "Could not load your voices.",
-    "voice_note": "A voice's own entries win over the language dictionary whenever that voice speaks."
+    "voice_note": "A voice's own entries win over the language dictionary whenever that voice speaks.",
+    "preceded_by": "Preceded by (optional)",
+    "preceded_by_placeholder": "Previous word(s), e.g. have, had",
+    "followed_by": "Followed by (optional)",
+    "followed_by_placeholder": "Next word(s), e.g. pipe, yesterday",
+    "context_after": "after {{words}}",
+    "context_before": "before {{words}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -506,7 +512,6 @@
     "drop_audio": "Drop audio here — or click. WAV, MP3, M4A…",
     "unsupported_audio": "Choose a supported audio file: WAV, MP3, M4A, FLAC, OGG, AAC, or WebM.",
     "starting_recording": "Starting…",
-    "cleaning": "Cleaning…",
     "clear": "Clear",
     "optional_details": "Optional details",
     "transcript": "Transcript",
@@ -661,8 +666,8 @@
     "recentsTab": "Recents"
   },
   "recording": {
-    "cleaned_loaded": "Recording cleaned and loaded.",
-    "loaded_raw": "Recording loaded (raw — denoising unavailable).",
+    "loaded": "Recording loaded.",
+    "limit_reached": "Recording stopped at the {{seconds}}-second limit for a voice reference.",
     "too_short": "Recording too short.",
     "input_device": "Input device",
     "default_input": "System default",
@@ -1087,6 +1092,8 @@
     "voice_match_per_line_title": "Each line clones from a clip of its own source audio. Best per-line prosody match, but the voice identity can drift from line to line.",
     "voice_match_consistent": "Consistent",
     "voice_match_consistent_title": "Every line of a speaker clones from one shared reference (the speaker clone, or the best single clip when none exists). Steadier voice identity across the whole dub.",
+    "voice_match_source_slice": "Source slice",
+    "voice_match_source_slice_title": "Clone each line from its own source clip. Overrides voice assignments; never substitutes another voice.",
     "timing_lip_sync": "Lip sync",
     "timing_concise": "Concise",
     "timing_stretch_video": "Stretch Video",
@@ -1178,6 +1185,8 @@
     "guide_pending": "Pending",
     "flow_reselect_srt": "Choose the SRT again to import its lines into this project.",
     "guide_continue": "Continue",
+    "guide_skip_to_audio": "Skip to audio generation",
+    "guide_skip_to_export": "Skip to export",
     "guide_source": "Prepare source",
     "guide_voice": "Language and voice",
     "guide_text": "Target text",
@@ -1246,6 +1255,8 @@
     "narration_sources": "{{count}} source subtitles",
     "audio_only_view": "Audio only",
     "flow_subtitles": "Do you have an SRT?",
+    "srt_original_file": "Original SRT",
+    "srt_translated_file": "Translated SRT",
     "flow_srt_language": "SRT language",
     "flow_summary": "Review preparation",
     "flow_no_processing": "Selecting files starts no processing. Choose the options first.",
@@ -2481,6 +2492,9 @@
     "mode_sub": "Toggle: press once to start, again to stop. Hold: dictate while the key is held.",
     "mode_toggle": "Toggle",
     "mode_hold": "Push and hold",
+    "vocabulary_label": "Speech recognition vocabulary",
+    "vocabulary_sub": "Enter one term per line, or use old -> new for a correction.",
+    "vocabulary_invalid": "Check the list: up to 64 lines of at most 160 characters (4096 in total), with corrections written as old -> new.",
     "prompt_label": "Custom words and spellings",
     "prompt_sub": "List any names, technical terms or spellings you expect to say. Faster Whisper, MLX Whisper and OpenAI-compatible engines make use of it; an OpenAI-compatible server receives this text together with your audio. Every other engine disregards it."
   },
@@ -2628,6 +2642,7 @@
     "hardware_cpu_no_nvidia": "No NVIDIA GPU found · CPU build (smaller download)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU build",
     "hardware_cpu_explicit": "CPU build (set by you)",
+    "use_detected_build": "Use the GPU build instead",
     "configure_remote": "Set up remote backend",
     "use_other_computer": "Use VoiceStudio on another computer instead",
     "help_label": "Setup help",
@@ -3816,7 +3831,7 @@
     "label": "Licence",
     "requiredTitle": "Licence acceptance needed",
     "acceptedTitle": "Licences accepted",
-    "requiredError": "This model can't be used until you accept its licence.",
+    "requiredError": "This model can't be used until you accept its licence. ({{models}})",
     "acceptNotice": "VoiceStudio is not the owner or licensor of this model and cannot grant you access or rights to it. The rights holder's licence decides how you may use the model and the audio it produces. Before using it, make sure you have permission, for example non-commercial use only, or a separate licence from the rights holder for commercial use.",
     "accept": "Accept licence",
     "acceptChanged": "The licence terms changed. Review the updated terms and accept again.",
@@ -3896,7 +3911,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Open Source fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.",
+      "subtitle": "Open Source fully-local voice studio — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.",
       "brought_by": "Brought to you by"
     },
     "tabs": {
@@ -4484,6 +4499,7 @@
     "support": {
       "donate": "Donate",
       "other_apps": "Other Apps",
+      "rate": "Rate VoiceStudio",
       "other_apps_intro": "Projects from our team and the sponsors supporting VoiceStudio.",
       "gift_note": "Giving is optional. Donations support development and do not unlock features, content or services.",
       "pro_scope": "Pro adds production tools to VoiceStudio on your computer. The phone app’s creative tools remain free.",

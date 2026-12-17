@@ -86,8 +86,8 @@ struct VoicesView: View {
         .task { await model.phone.refresh() }
         .refreshable { await model.phone.refresh(); if model.connection.client != nil { await model.perform { model.profiles = try await model.api().profiles() } } }
         .contentReportSheet($reporting)
-        .fullScreenCover(isPresented: $creating) { NavigationStack { CloneView() }.environment(model) }
-        .sheet(item: $renamed) { entry in
+        .vsFullScreenCover(isPresented: $creating) { NavigationStack { CloneView() }.environment(model) }
+        .vsSheet(item: $renamed) { entry in
             NavigationStack {
                 Page(backgroundRole: "surfaceOverlay") {
                     TextField(model.t("mobile.voices.name_label"),text: $name).accessibilityIdentifier("voices.rename.name")
@@ -96,11 +96,11 @@ struct VoicesView: View {
                         else { try await model.api().rename(entry.id,name: name); model.profiles = try await model.api().profiles() }
                         renamed = nil
                     } } }.studioButton(.primary).disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.busy)
-                }.navigationTitle(model.t("mobile.voices.rename"))
+                }.pageTitle(model.t("mobile.voices.rename"))
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(model.t("common.cancel")) { renamed = nil } } }
             }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
-        .sheet(item: $deleting) { entry in
+        .vsSheet(item: $deleting) { entry in
             DeleteConfirmation(title: model.t("mobile.voices.delete_confirm",["name": entry.name])) {
                 Task { await model.perform(onPhone: entry.phone != nil) {
                     player.clear()
@@ -172,7 +172,7 @@ struct CloneView: View {
                 }.listRowBackground(theme.color("surface"))
             }
         }.scrollContentBackground(.hidden).background(theme.color("canvas").ignoresSafeArea()).keyboardAccessible()
-        .navigationTitle(model.t("mobile.voices.new_clone")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("mobile.voices.new_clone")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: VSTokens.spacingGap) {
             Button { create() } label: {

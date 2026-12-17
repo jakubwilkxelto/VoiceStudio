@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { blankWindowLocales } from './scripts/blank-window-locales';
 import {
   DEFAULT_BACKEND_PORT,
   DEFAULT_ELECTRON_DEV_PORT,
@@ -10,6 +11,7 @@ import {
   PRODUCT_NAME,
 } from '../config/app-config.mjs';
 import { DISTRIBUTION_TARGET } from '../config/distributions.mjs';
+import { MAS_APP_GROUP } from '../config/mac-app-store.mjs';
 import { buildCommit } from '../config/build-commit.mjs';
 import { writeSupermetryConfig } from '../config/supermetry-app.mjs';
 
@@ -24,6 +26,7 @@ const define = {
   __APP_VERSION__: JSON.stringify(frontendPkg.version),
   __BUILD_COMMIT__: JSON.stringify(buildCommit()),
   __DISTRIBUTION_TARGET__: JSON.stringify(DISTRIBUTION_TARGET),
+  __MAS_APP_GROUP__: JSON.stringify(DISTRIBUTION_TARGET === 'mac-app-store' ? MAS_APP_GROUP : ''),
   __WEB_DEPLOYMENT__: false,
 };
 
@@ -36,7 +39,11 @@ const rendererPort =
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
-    define: { ...define, __SUPERMETRY_APP_CONFIG__: JSON.stringify(writeSupermetryConfig()) },
+    define: {
+      ...define,
+      __SUPERMETRY_APP_CONFIG__: JSON.stringify(writeSupermetryConfig()),
+      __BLANK_WINDOW_LOCALES__: blankWindowLocales(__dirname),
+    },
     build: {
       minify: true,
       rollupOptions: {

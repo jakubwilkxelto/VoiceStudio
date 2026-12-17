@@ -129,7 +129,7 @@
   "homeUi": {
     "continueWorking": "繼續工作",
     "startCreating": "開始創作",
-    "subtitle": "你的開源、完全本機執行的 ElevenLabs 替代方案——複製與設計聲音、影片配音、語音輸入、轉錄和有聲書製作，支援 646 種語言。",
+    "subtitle": "你的開源、完全本機執行的語音工作室——複製與設計聲音、影片配音、語音輸入、轉錄和有聲書製作，支援 646 種語言。",
     "all": "全部",
     "allContributors": "所有貢獻者",
     "coreMaintainer": "核心維護者",
@@ -338,7 +338,13 @@
     "scope_voice": "此聲音",
     "voice_pick": "選擇聲音",
     "voices_error": "無法載入你的聲音。",
-    "voice_note": "該聲音說話時,其專屬條目優先於語言詞典。"
+    "voice_note": "該聲音說話時,其專屬條目優先於語言詞典。",
+    "preceded_by": "前接詞（選填）",
+    "preceded_by_placeholder": "前面的詞，例如 have, had",
+    "followed_by": "後接詞（選填）",
+    "followed_by_placeholder": "後面的詞，例如 pipe, yesterday",
+    "context_after": "在 {{words}} 之後",
+    "context_before": "在 {{words}} 之前"
   },
   "preferences": {
     "title": "設定",
@@ -581,7 +587,6 @@
     "synthesizing": "正在綜合... ({{seconds}}s)",
     "drop_audio": "將音訊拖放到此處 - 或單擊。 WAV、MP3、M4A…🎤",
     "record": "記錄",
-    "cleaning": "清潔…",
     "clear": "清晰",
     "production_overrides": "語音控制",
     "denoise": "去噪",
@@ -826,6 +831,8 @@
     "voice_match_per_line_title": "每句都從其自身來源音訊的片段複製。逐句韻律最匹配，但音色可能逐句漂移。",
     "voice_match_consistent": "一致",
     "voice_match_consistent_title": "同一說話者的所有句子都從一個共享參考複製（說話者複製，若沒有則選最佳單一片段）。整段配音的音色更穩定。",
+    "voice_match_source_slice": "來源音訊片段",
+    "voice_match_source_slice_title": "用每句自己的來源音訊片段複製聲音。忽略已指派的聲音，不用其他聲音替代。",
     "timing_lip_sync": "唇形同步",
     "regen_changed": "再生 {{count}} 已更改",
     "install_restart": "已安裝 {{engine}}。重啟後端即可載入。",
@@ -923,6 +930,8 @@
     "guide_pending": "待處理",
     "flow_reselect_srt": "請重新選擇 SRT，將其字幕行匯入此專案。",
     "guide_continue": "繼續",
+    "guide_skip_to_audio": "跳至產生音訊",
+    "guide_skip_to_export": "跳至匯出",
     "guide_source": "準備來源",
     "guide_voice": "語言與聲音",
     "guide_text": "目標文字",
@@ -991,6 +1000,8 @@
     "narration_sources": "{{count}}條來源字幕",
     "audio_only_view": "僅音訊",
     "flow_subtitles": "有 SRT 檔案嗎？",
+    "srt_original_file": "原文 SRT",
+    "srt_translated_file": "譯文 SRT",
     "flow_srt_language": "SRT 語言",
     "flow_summary": "檢查準備內容",
     "flow_no_processing": "選擇檔案不會開始處理。請先選擇選項。",
@@ -1481,7 +1492,7 @@
     "remote_backend_confirm_title": "使用未經驗證的後端？",
     "llmskills_needs_setup": "需要設定",
     "audio_tools_ytdlp_restored": "測試 yt-dlp 已復原 — 重新啟動後端以套用。",
-    "remote_backend_hint": "使用 <1> 在另一台機器上啟動後端OMNIVOICE_API_KEY</1> 設置，透過尾網到達它，然後將此應用程式指向它。",
+    "remote_backend_hint": "在另一台電腦上設定 <1>OMNIVOICE_API_KEY</1> 並啟動後端，透過 Tailscale 私人網路連線，再將本應用程式指向該後端。",
     "audio_tools_manual_hint": "更喜歡您的套件管理器？自行安裝 FFmpeg（macOS：brew install ffmpeg · Debian/Ubuntu：sudo apt install ffmpeg · Windows：winget install ffmpeg）並按使用系統副本。該應用程式從未在系統範圍內安裝任何內容。",
     "review_mode": "複習模式",
     "review_mode_desc": "配音完成後，顯示一則複查提示，列出超出時長的台詞。",
@@ -2374,6 +2385,9 @@
     "mode_sub": "切換：按一次啟動，再按一次停止。按住：按住按鍵時聽寫。",
     "mode_toggle": "切換",
     "mode_hold": "按住不放",
+    "vocabulary_label": "語音辨識詞彙",
+    "vocabulary_sub": "每行輸入一個詞，或用「原詞 -> 新詞」進行修正。",
+    "vocabulary_invalid": "請檢查清單：最多 64 行，每行不超過 160 個字元（總計 4096），更正請寫成 舊 -> 新。",
     "prompt_label": "自訂詞語與寫法",
     "prompt_sub": "把你打算說到的人名、專業術語或寫法列出來。Faster Whisper、MLX Whisper 與相容 OpenAI 的引擎會用到它；相容 OpenAI 的伺服器會連同音訊一起收到這段文字。其餘引擎都不會採用。"
   },
@@ -2540,6 +2554,7 @@
     "hardware_cpu_no_nvidia": "找不到 NVIDIA GPU · CPU 版（下載較小）",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU 版",
     "hardware_cpu_explicit": "CPU 版（由你設定）",
+    "use_detected_build": "改用 GPU 版本",
     "configure_remote": "設定遠端後端",
     "use_other_computer": "改為在另一台電腦上使用 VoiceStudio",
     "help_label": "安裝說明",
@@ -2890,9 +2905,9 @@
   },
   "segment": {
     "time": "時間",
-    "spkr": "斯帕克爾",
+    "spkr": "說話者",
     "text": "文字",
-    "lang": "郎",
+    "lang": "語言",
     "voice": "語音",
     "vol": "卷",
     "vol_title": "音量 (0–200%)",
@@ -3162,9 +3177,9 @@
     "mic_not_found": "找不到麥克風。",
     "mic_busy": "其他應用程式正在使用麥克風。",
     "mic_error": "無法開始錄音：{{message}}",
-    "loaded_raw": "錄音已載入（原始 — 無法降噪）",
     "too_short": "錄音太短",
-    "cleaned_loaded": "錄音已降噪並載入。",
+    "loaded": "錄音已載入。",
+    "limit_reached": "錄音已在語音參考的 {{seconds}} 秒上限處停止。",
     "recorder_unsupported": "此系統無法編碼麥克風音訊。"
   },
   "tts_errors": {
@@ -3315,7 +3330,7 @@
     "block": {
       "clientConfig": "用戶端設定",
       "streamableHttp": "Streamable HTTP",
-      "stdio": "stdio shim",
+      "stdio": "stdio 轉接器",
       "baseUrl": "基礎 URL",
       "speechCurl": "文字轉語音（curl）",
       "transcriptionCurl": "轉錄（curl）",
@@ -3816,7 +3831,7 @@
     "label": "授權",
     "requiredTitle": "需要接受授權",
     "acceptedTitle": "已接受授權",
-    "requiredError": "接受授權之前無法使用此模型。",
+    "requiredError": "接受授權之前無法使用此模型。 ({{models}})",
     "acceptNotice": "VoiceStudio 不是此模型的擁有者或授權方，無法授予你存取權或任何權利。你可以如何使用此模型及其產生的音訊，由權利人的授權決定。使用前請確認你已取得許可，例如僅限非商業用途，或已從權利人取得用於商業用途的個別授權。",
     "accept": "接受授權",
     "acceptChanged": "授權條款已變更。請檢視更新後的條款並重新接受。",
@@ -3896,7 +3911,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "你的開源、完全本機執行的 ElevenLabs 替代方案——複製與設計聲音、影片配音、語音輸入、轉錄和有聲書製作，支援 646 種語言。",
+      "subtitle": "你的開源、完全本機執行的語音工作室——複製與設計聲音、影片配音、語音輸入、轉錄和有聲書製作，支援 646 種語言。",
       "brought_by": "由以下開發者為你呈現"
     },
     "tabs": {
@@ -4484,6 +4499,7 @@
     "support": {
       "donate": "捐贈",
       "other_apps": "其他應用程式",
+      "rate": "為 VoiceStudio 評分",
       "other_apps_intro": "來自我們團隊以及支持 VoiceStudio 的贊助商的專案。",
       "gift_note": "捐贈完全自願，用於支持開發，不會解鎖任何功能、內容或服務。",
       "pro_scope": "Pro 為電腦版 VoiceStudio 增添製作工具。手機應用程式的創作工具仍然免費。",
