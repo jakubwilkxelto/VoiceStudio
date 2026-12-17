@@ -16,33 +16,41 @@ Gdy reguła stąd koliduje z `CLAUDE.md` / `AGENTS.md`, wygrywa ten plik.
     ani bet (`vX.Y.Z-beta.N`).
   - `build` — źródło buildów; dostaje `dev` wyłącznie przez ręczny PR `dev → build`.
   - `feat/*`, `fix/*` — od `dev`, mergowane do `dev`.
-  - `sync/upstream-stable` — robocza gałąź automatu (patrz niżej), nie commituj na nią.
+  - `sync/vX.Y.Z` — ręczny sync: od `dev`, z merge'em tagu upstreamu, PR do `dev`.
 
 ## Synchronizacja z upstreamem
 
-Automat `.github/workflows/xelto-upstream-sync.yml` (codziennie 05:00 UTC lub
-ręcznie, z opcją `dry_run`; pisze sekretem `SYNC_PAT`):
+**Wszystkie workflowy w forku są celowo wyłączone, także nasze `xelto-*`**
+(decyzja z 2026-12-17). Nie włączaj ich bez pytania. Sync robimy ręcznie:
+
+```sh
+git ls-remote --tags upstream 'v*'      # najnowszy tag bez sufiksu
+git fetch --no-tags upstream tag vX.Y.Z
+git checkout dev && git pull && git checkout -b sync/vX.Y.Z
+git merge --no-ff vX.Y.Z
+# ...rozwiąż, dostosuj fork, przetestuj...
+git push -u origin sync/vX.Y.Z          # potem PR do dev
+```
+
+Workflow dodany przez upstream pojawia się w forku jako aktywny. Wyłączone
+Actions w ustawieniach repo (Settings → Actions → General) obejmują też takie.
+
+PR merguj **tylko przez „Create a merge commit”** (squash/rebase = te same
+konflikty przy każdym kolejnym syncu).
+
+Wyłączony automat `.github/workflows/xelto-upstream-sync.yml` (plik zostaje,
+gdyby miał wrócić) robił to samo:
 
 1. wyłącza wszystkie workflowy upstreamu w forku (aktywne zostają tylko `xelto-*`),
 2. przesuwa `main` fast-forwardem na `upstream/main` (tagów do forka nie pushuje),
 3. gdy upstream ma nowszy tag stable niż `dev`, ustawia `sync/upstream-stable` na
    ten tag i otwiera/aktualizuje PR `sync: upstream vX.Y.Z → dev`.
 
-PR merguj **tylko przez „Create a merge commit”** (squash/rebase = te same
-konflikty przy każdym kolejnym syncu). Konflikty rozwiązuj lokalnie:
+Lustro `main` przesuwaj przy okazji synca:
 
 ```sh
-git fetch origin && git checkout dev && git merge origin/sync/upstream-stable
-# ...rozwiąż, przetestuj...
-git push origin dev   # PR zamknie się jako merged
-```
-
-Ręczny odpowiednik awaryjny (gdy automat nie działa):
-
-```sh
-git fetch upstream --tags
+git fetch --no-tags upstream
 git checkout main && git merge --ff-only upstream/main && git push origin main
-git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 ```
 
 - Nie pushuj tagów upstreamu do forka (`git push --tags`) — fork ich nie trzyma.
@@ -62,8 +70,9 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
   — idą za upstreamem.
 - Nie edytuj `CHANGELOG.md` ani `changelog.d/` — zmiany forka opisuj w
   `docs/fork/CHANGES.md`.
-- Nie usuwaj plików upstreamu (np. workflowów) — automat sync wyłącza je przez API.
-  Własne workflowy nazywaj `.github/workflows/xelto-*.yml`, inaczej zostaną wyłączone.
+- Nie usuwaj plików upstreamu (np. workflowów) — są wyłączone w ustawieniach
+  GitHuba, a usunięcie dawałoby konflikty. Własne workflowy nazywaj
+  `.github/workflows/xelto-*.yml`.
 - Każdy punkt zaczepienia w kodzie upstreamu dopisz do rejestru poniżej.
 
 ## Które reguły z CLAUDE.md nie obowiązują w forku
@@ -135,9 +144,9 @@ docker compose --env-file deploy/keycloak/.env.local \
 | `electron/src/renderer/src/features/workflows/use-workflow-library.ts` (`retryCleanup`) | zapis `localStorage` tylko przy niepustym `cleanup` | Workflow bez lagów (fork G1) |
 | `electron/src/renderer/src/features/workflows/use-workflow-library.ts` (koniec hooka) | 2 importy + `useXeltoDebouncedStorage(...)` zamiast efektu zapisu + `useXeltoWorkflowSync(...)` | Workflow bez lagów (`xelto/debounced-storage.ts`) i workflowy na serwerze (fork G1, G3) |
 | `backend/api/routers/dub_core.py` (import, `_transcribe_chunk`, pętla fragmentów, zapis joba, pełny ASR, 3 zdarzenia `final`) | import + `language_probability` w wyniku fragmentu + `_xelto_votes` zamiast „pierwszy fragment” + 2× `_xelto_record_language` + `source_lang_warning` w `final` (A4) | język mówiony z głosowania (`xelto/dub_language.py`, fork A1) |
-| `backend/api/routers/dub_generate.py` (`_run_dub`, `_fingerprint_for_segment`) | 3 importy + `_xelto_clamp_to_media` przed `cue_issues` + `_xelto_check_source_language` przed `_untranslated_track_error` + `engine=_xelto_engine` | fork B1, A2, D1 |
+| `backend/api/routers/dub_generate.py` (`_run_dub`, `_fingerprint_for_segment`) | 3 importy + `_xelto_clamp_to_media` przed `cue_issues` + `_xelto_check_source_language` przed `_untranslated_track_error` + `_xelto_engine = …` tuż przed `_fingerprint_for_segment` + `engine=_xelto_engine` | fork B1, A2, D1 |
 | `backend/services/dub_pipeline.py` (`replace_source_segments`) | import + `_xelto_clamp_to_media(segments, job.get("duration"))` | przycięcie końca segmentu do długości nagrania (`xelto/dub_timing.py`, fork B1) |
-| `backend/services/incremental.py` (`segment_fingerprint`, `plan_incremental`) | import + parametr `engine` + `payload.update(_xelto_engine_payload(engine))` | silnik w odcisku segmentu (`xelto/dub_engine.py`, fork D1) |
+| `backend/services/incremental.py` (`segment_fingerprint`, `plan_incremental`) | import + parametr `engine` + `payload.update(_xelto_engine_payload(engine))` po całym bloku `voice_match` (za `source_window`) | silnik w odcisku segmentu (`xelto/dub_engine.py`, fork D1) |
 | `backend/api/routers/tools.py` (`plan_incremental`) | import + `engine=_xelto_dub_engine_key()` | fork D1 |
 | `electron/src/renderer/src/lib/api/client.ts` (`detailToString`) | import + `\|\| xeltoDubErrorMessage(detail)` | komunikat `dub_source_language_mismatch` (`xelto/dub-errors.ts`, fork A2) |
 | `electron/src/renderer/src/features/dub/dub-session.ts` (narracja) | import + `clampDubBlocksToMedia(...)` wokół `consolidateDubCaptions` | fork B1 (`xelto/dub-media-clamp.ts`) |

@@ -396,9 +396,10 @@ uruchomionym wcześniej:
   (pobiera klip na serwer) jest ADMIN. Upstreamowe `require_admin_diagnostics`
   (logi, ostatnie błędy) nie widzi principala z bramki, więc `install()`
   wpuszcza na nie zalogowanego admina. Instalacja silników z UI
-  (`POST /engines/sidecar/*/install`, `POST /engines/audiocpp/runtime/install`)
-  jest ADMIN: upstreamowe `require_desktop` (tylko loopback) przepuszcza na tych
-  dwóch trasach zalogowanego admina, a trasy statusu zwracają mu
+  (`/engines/sidecar/*/install`, `/engines/audiocpp/runtime/install`, a od
+  v0.6.1 także `/engines/translation/*` z pakietami Argos: instalacja
+  i usuwanie) jest ADMIN: upstreamowe `require_desktop` (tylko loopback)
+  przepuszcza na tych trasach zalogowanego admina, a trasy statusu zwracają mu
   `install_allowed: true` (`xelto/engine_install.py`, fork D3). Każda inna trasa
   z `require_desktop` działa jak w upstreamie, a dubbing SoniTranslate zostaje
   DISABLED. Instalacja ustawia środowisko silnika sama, bez restartu kontenera.

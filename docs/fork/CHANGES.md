@@ -6,6 +6,20 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Upstream v0.6.1 w `dev` (sync ręczny). Pełna lista zmian: `CHANGELOG.md`.
+  Dostosowanie forka:
+  - v0.6.1 (#4749) pozwala instalować i usuwać silniki tylko z desktopu. Admin
+    z Keycloaka nadal robi to z UI, teraz także dla silników tłumaczeń
+    i pakietów Argos (`xelto/engine_install.py`);
+  - zmiana języka interfejsu działa od razu. Wcześniej po przełączeniu teksty
+    upstreamu zostawały po angielsku do odświeżenia strony, bo fork za
+    wcześnie dokładał swoje klucze (`xelto/i18n.ts`);
+  - upstream ma 29 nowych języków interfejsu. Teksty forka są przetłumaczone
+    na czeski i słowacki, w pozostałych 27 pokazują się po angielsku
+    (lista w `xelto/i18n.test.ts`);
+  - tagalog w kroku Tłumaczenie i Dubbing workflowów na serwerze;
+  - odcisk segmentu dubbingu łączy silnik forka (D1) z oknem czasowym nowego
+    trybu dopasowania głosu „source slice”.
 - Projektuj (nowy ekran, `/voice-design`): opisujesz głos swobodnym tekstem
   i opcjonalnymi cechami (płeć, wiek, wysokość, tempo, barwa, charakter,
   akcent), wybierasz silnik, który projektuje głosy (OmniVoice, VoxCPM2…),
