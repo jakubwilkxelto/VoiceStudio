@@ -97,7 +97,7 @@
     "mcp_timeout": "MCPサーバーが時間内に応答しませんでした。",
     "mcp_tool_error": "MCPツールがエラーを返しました。",
     "mcp_arguments": "ツールの引数が有効なJSONオブジェクトではありません。",
-    "mcp_server_missing": "このMCPサーバーはもう存在しません。「サーバーとWebhook」で別のサーバーを選んでください。",
+    "mcp_server_missing": "この MCP サーバーはもうありません。「Webhook と連携」で別のものを選んでください。",
     "agent_llm_unavailable": "エージェントのLLMが準備できていません。設定 → LLM で「ワークフローエージェント」スキルをオンにしてください。",
     "agent_too_many_steps": "エージェントがステップ上限内に終わりませんでした。",
     "agent_timeout": "エージェントが時間内に終わりませんでした。",
@@ -111,7 +111,15 @@
     "mix_missing": "背景ファイルがもうありません。別のファイルを選んでください。",
     "mix_failed": "背景をミックスできませんでした。",
     "ffmpeg_missing": "サーバーで ffmpeg を利用できません。",
-    "document_too_long": "ドキュメントが 1 冊のオーディオブックには長すぎます。"
+    "document_too_long": "ドキュメントが 1 冊のオーディオブックには長すぎます。",
+    "invalid_join": "並列の分岐は終了でのみ合流できます。このステップは 1 つのクリップに 2 つの値を受け取ることになります。",
+    "invalid_llm": "LLM への指示を書いてください。",
+    "invalid_sfx": "効果音を説明してください。",
+    "llm_too_long": "テキストが LLM ステップには長すぎます（最大 100,000 文字）。",
+    "invalid_unready_llm": "LLM の準備ができていません。設定 → LLM でプロバイダーとスキルを設定してください。",
+    "invalid_unready_translate_llm": "LLM の準備ができていません。設定 → LLM でプロバイダーとスキルを設定してください。",
+    "invalid_unready_isolate": "声の分離モデルがダウンロードされていません。管理者がボイスアイソレーターのページでダウンロードできます。",
+    "invalid_unready_sfx": "このサーバーに効果音がインストールされていないか、NVIDIA カードがありません。効果音のページをご覧ください。"
   },
   "engine": {
     "weights_label": "モデルの重みのダウンロード",
@@ -133,24 +141,18 @@
     "source_upload_hint": "または下で録音を追加：ファイルをアップロードするか、数秒間話して録音します。"
   },
   "workflow_server": {
-    "button": "サーバーとWebhook",
-    "button_hint": "このワークフローをサーバーで実行するか、別のアプリからWebhookで開始します",
-    "title": "サーバーで実行",
-    "description": "サーバーは保存済みのワークフローをあなたとして実行します。このページを閉じていても動作し、結果はサーバーに残ります。",
-    "run_heading": "今すぐ実行",
+    "button": "Webhook と連携",
+    "button_hint": "他のアプリからの起動と、ステップの接続先",
+    "title": "Webhook と連携",
+    "description": "このページを閉じていても、Webhook が保存済みワークフローをあなたとして実行します。シークレットと MCP サーバーはすべてのワークフローで共通です。",
     "text_label": "読み上げるテキスト",
-    "text_placeholder": "任意。ワークフローのテキストを置き換えます。区切りは --- だけの行で入れてください",
     "audio_label": "音声ファイル",
-    "run": "サーバーで実行",
-    "runs_heading": "最近の実行",
-    "no_runs": "まだ実行はありません。",
     "status_queued": "待機中",
     "status_running": "実行中",
     "status_done": "完了",
     "status_failed": "失敗",
     "status_cancelled": "キャンセル済み",
     "cancel": "キャンセル",
-    "invalid": "このワークフローはまだ実行できません。ステップの設定を完了してください。",
     "failed": "実行を開始できませんでした。",
     "not_saved": "ワークフローをサーバーに保存できませんでした。もう一度お試しください。",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "吹き替え",
     "step_audiobook": "オーディオブック",
     "step_mix": "背景ミックス",
-    "step_export": "エクスポート"
+    "step_export": "エクスポート",
+    "step_llm": "LLM",
+    "step_isolate": "ボイスアイソレーター",
+    "step_sfx": "効果音"
   },
   "workflow_http": {
     "server_only": "サーバーでのみ実行",
@@ -275,12 +280,13 @@
     "example_speech": "テキストを翻訳して読み上げる",
     "example_dub": "録音を吹き替え、音楽を敷いて保存する",
     "example_book": "ドキュメントをオーディオブックにする",
-    "example_transcript": "録音を文字起こしして翻訳する"
+    "example_transcript": "録音を文字起こしして翻訳する",
+    "refused_join": "並列の分岐は終了でのみ合流できます。このステップは 1 つのクリップに 2 つの値を受け取ることになります。"
   },
   "workflow_history": {
     "button": "履歴",
     "title": "実行履歴",
-    "description": "サーバーでの実行: 「サーバーと Webhook」、Webhook、API から。ブラウザーの「実行」で始めたものは表示されません。",
+    "description": "サーバー上のすべての実行：キャンバス、Webhook、API から。",
     "filter_status": "状態",
     "all_statuses": "すべての状態",
     "filter_workflow": "ワークフロー",
@@ -301,7 +307,8 @@
     "step_running": "実行中",
     "step_done": "完了",
     "step_failed": "失敗",
-    "step_cancelled": "キャンセル"
+    "step_cancelled": "キャンセル",
+    "one_step": "1 ステップ"
   },
   "tts_engine": {
     "label": "エンジン",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "履歴"
+  },
+  "workflow_ai": {
+    "task": "実行内容",
+    "preset_summarize": "要約する",
+    "preset_narrate": "ナレーター用に整える",
+    "preset_correct": "誤りを直す",
+    "preset_custom": "独自の指示",
+    "about_summarize": "テキストと同じ言語で、要点をまとめた短い版。",
+    "about_narrate": "短い文にし、数字や略語は読み方どおりに書き、リストやリンクは除きます。",
+    "about_correct": "文字起こし後などのつづり、文法、句読点を直します。",
+    "about_custom": "LLM は書いたとおりに処理します。",
+    "note": "追加のメモ（任意）",
+    "instruction": "指示",
+    "isolate_hint": "話し声を残し、音楽とノイズを取り除きます。",
+    "sfx_language": "音は英語で説明してください。",
+    "place": "配置",
+    "place_before": "録音の前",
+    "place_after": "録音の後",
+    "place_under": "背景",
+    "seconds": "長さ（秒）",
+    "gain": "効果音の音量（dB）"
+  },
+  "workflow_canvas": {
+    "run_options": "その他の実行方法",
+    "run_all": "すべて再実行",
+    "run_all_hint": "変更のないステップも含む",
+    "run_other": "別の入力で実行",
+    "run_other_hint": "別のテキスト、文書、録音",
+    "run_step": "このステップを実行",
+    "run_from": "ここから実行",
+    "input_title": "何に対して実行しますか？",
+    "input_text": "テキストを入力するか文書を追加します。ワークフロー自体は変わりません。",
+    "input_audio": "録音を追加します。ワークフロー自体は変わりません。",
+    "input_on_run": "実行時に入力",
+    "too_large": "ファイルが大きすぎます。1 回の実行は 50 MB までです。",
+    "clip": "ステップに表示するクリップ",
+    "result": "結果",
+    "results": "結果：{{count}}",
+    "reused": "変更なし",
+    "stale": "古い結果",
+    "stale_hint": "この結果の後に、このステップまたは前のステップが変更されました。",
+    "branch_yes": "進んだ先：はい",
+    "branch_no": "進んだ先：いいえ",
+    "unready": "利用不可",
+    "show_all": "すべて表示",
+    "value_gone": "容量節約のため、この結果は削除されました。ステップを再実行してください。"
+  },
+  "workflow_templates": {
+    "group": "すぐに使えるもの",
+    "dub_many": "複数言語への吹き替え",
+    "dub_many_about": "1 つの録音を 3 言語へ同時に。",
+    "narrate_summary": "読み上げ要約",
+    "narrate_summary_about": "LLM がテキストや文書を短くし、声が読み上げます。",
+    "document_book": "文書からオーディオブック",
+    "document_book_about": "EPUB、PDF、TXT を章付き MP3 にしてプロジェクトに保存。",
+    "from_app": "他のアプリから",
+    "from_app_about": "Webhook がテキストを受け取り、LLM が翻訳し、声が読み上げます。",
+    "clean_transcript": "クリーンな録音と文字起こし",
+    "clean_transcript_about": "音楽とノイズを除いてから、話し声を文字にします。"
   }
 }

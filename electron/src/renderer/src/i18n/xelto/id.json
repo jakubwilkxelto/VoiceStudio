@@ -97,7 +97,7 @@
     "mcp_timeout": "Server MCP tidak menjawab tepat waktu.",
     "mcp_tool_error": "Alat MCP melaporkan galat.",
     "mcp_arguments": "Argumen alat bukan objek JSON yang valid.",
-    "mcp_server_missing": "Server MCP ini sudah tidak ada. Pilih yang lain di Server & webhook.",
+    "mcp_server_missing": "Server MCP ini sudah tidak ada. Pilih yang lain di Webhook & integrasi.",
     "agent_llm_unavailable": "LLM agen belum siap. Aktifkan keterampilan \"Agen alur kerja\" di Pengaturan → LLM.",
     "agent_too_many_steps": "Agen tidak selesai dalam batas langkahnya.",
     "agent_timeout": "Agen tidak selesai tepat waktu.",
@@ -111,7 +111,15 @@
     "mix_missing": "File latar sudah tidak ada. Pilih yang lain.",
     "mix_failed": "Latar tidak dapat dicampurkan.",
     "ffmpeg_missing": "ffmpeg tidak tersedia di server.",
-    "document_too_long": "Dokumen terlalu panjang untuk satu buku audio."
+    "document_too_long": "Dokumen terlalu panjang untuk satu buku audio.",
+    "invalid_join": "Cabang paralel hanya boleh bertemu di akhir: langkah ini akan menerima dua nilai untuk satu klip.",
+    "invalid_llm": "Tulis instruksi untuk LLM.",
+    "invalid_sfx": "Jelaskan efek suaranya.",
+    "llm_too_long": "Teks terlalu panjang untuk langkah LLM (maksimal 100.000 karakter).",
+    "invalid_unready_llm": "LLM belum siap. Atur penyedia dan keterampilannya di Pengaturan → LLM.",
+    "invalid_unready_translate_llm": "LLM belum siap. Atur penyedia dan keterampilannya di Pengaturan → LLM.",
+    "invalid_unready_isolate": "Model pemisah suara belum diunduh. Administrator dapat mengunduhnya di halaman Pemisah Suara.",
+    "invalid_unready_sfx": "Efek suara tidak terpasang di server ini atau tidak ada kartu NVIDIA. Lihat halaman Efek suara."
   },
   "engine": {
     "weights_label": "Unduhan bobot model",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Atau tambahkan rekaman di bawah: unggah berkas atau rekam beberapa detik ucapan."
   },
   "workflow_server": {
-    "button": "Server & webhook",
-    "button_hint": "Jalankan alur kerja ini di server, atau mulai dari aplikasi lain dengan webhook",
-    "title": "Jalankan di server",
-    "description": "Server menjalankan alur kerja yang tersimpan atas nama Anda, bahkan saat halaman ini ditutup. Hasilnya tetap di server.",
-    "run_heading": "Jalankan sekarang",
+    "button": "Webhook & integrasi",
+    "button_hint": "Mulai dari aplikasi lain dan apa yang terhubung dengan langkah-langkahnya",
+    "title": "Webhook & integrasi",
+    "description": "Webhook memulai alur kerja tersimpan atas nama Anda, meski halaman ini ditutup. Rahasia dan server MCP dipakai bersama oleh semua alur kerja Anda.",
     "text_label": "Teks untuk dibacakan",
-    "text_placeholder": "Opsional. Menggantikan teks alur kerja; pisahkan bagian dengan baris yang hanya berisi ---",
     "audio_label": "File audio",
-    "run": "Jalankan di server",
-    "runs_heading": "Proses terbaru",
-    "no_runs": "Belum ada proses.",
     "status_queued": "Menunggu",
     "status_running": "Berjalan",
     "status_done": "Selesai",
     "status_failed": "Gagal",
     "status_cancelled": "Dibatalkan",
     "cancel": "Batal",
-    "invalid": "Alur kerja ini belum bisa dijalankan. Selesaikan pengaturan langkahnya.",
     "failed": "Proses tidak dapat dimulai.",
     "not_saved": "Alur kerja tidak dapat disimpan ke server. Coba lagi.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Sulih suara",
     "step_audiobook": "Buku audio",
     "step_mix": "Campuran latar",
-    "step_export": "Ekspor"
+    "step_export": "Ekspor",
+    "step_llm": "LLM",
+    "step_isolate": "Pemisah Suara",
+    "step_sfx": "Efek suara"
   },
   "workflow_http": {
     "server_only": "Hanya di server",
@@ -275,12 +280,13 @@
     "example_speech": "Terjemahkan teks dan bacakan",
     "example_dub": "Sulih suara rekaman, beri musik latar, lalu simpan",
     "example_book": "Ubah dokumen menjadi buku audio",
-    "example_transcript": "Transkripsikan dan terjemahkan rekaman"
+    "example_transcript": "Transkripsikan dan terjemahkan rekaman",
+    "refused_join": "Cabang paralel hanya boleh bertemu di akhir: langkah ini akan menerima dua nilai untuk satu klip."
   },
   "workflow_history": {
     "button": "Riwayat",
     "title": "Riwayat jalannya",
-    "description": "Jalannya di server: dari Server & webhook, webhook, atau API. Yang dimulai dengan Jalankan di peramban tidak tercantum.",
+    "description": "Semua proses di server: dari kanvas, webhook, atau API.",
     "filter_status": "Status",
     "all_statuses": "Semua status",
     "filter_workflow": "Alur kerja",
@@ -301,7 +307,8 @@
     "step_running": "berjalan",
     "step_done": "selesai",
     "step_failed": "gagal",
-    "step_cancelled": "dibatalkan"
+    "step_cancelled": "dibatalkan",
+    "one_step": "satu langkah"
   },
   "tts_engine": {
     "label": "Mesin",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Riwayat"
+  },
+  "workflow_ai": {
+    "task": "Yang dilakukan",
+    "preset_summarize": "Ringkas",
+    "preset_narrate": "Siapkan untuk narator",
+    "preset_correct": "Perbaiki kesalahan",
+    "preset_custom": "Instruksi sendiri",
+    "about_summarize": "Versi singkat berisi fakta utama, dalam bahasa teks.",
+    "about_narrate": "Kalimat pendek, angka dan singkatan ditulis sesuai cara membacanya, tanpa daftar atau tautan.",
+    "about_correct": "Ejaan, tata bahasa, dan tanda baca, misalnya setelah transkripsi.",
+    "about_custom": "LLM melakukan persis yang Anda tulis.",
+    "note": "Catatan tambahan (opsional)",
+    "instruction": "Instruksi",
+    "isolate_hint": "Mempertahankan ucapan dan menghapus musik serta derau.",
+    "sfx_language": "Jelaskan suaranya dalam bahasa Inggris.",
+    "place": "Letaknya",
+    "place_before": "Sebelum rekaman",
+    "place_after": "Setelah rekaman",
+    "place_under": "Di latar belakang",
+    "seconds": "Durasi (detik)",
+    "gain": "Kenyaringan efek (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Cara menjalankan lainnya",
+    "run_all": "Jalankan semua lagi",
+    "run_all_hint": "Termasuk langkah yang tidak berubah",
+    "run_other": "Jalankan dengan masukan lain",
+    "run_other_hint": "Teks, dokumen, atau rekaman lain",
+    "run_step": "Jalankan langkah ini",
+    "run_from": "Jalankan dari sini",
+    "input_title": "Dijalankan pada apa?",
+    "input_text": "Ketik teks atau tambahkan dokumen. Alur kerjanya sendiri tidak berubah.",
+    "input_audio": "Tambahkan rekaman. Alur kerjanya sendiri tidak berubah.",
+    "input_on_run": "Diminta saat dijalankan",
+    "too_large": "Berkas terlalu besar. Satu proses menerima hingga 50 MB.",
+    "clip": "Klip yang ditampilkan pada langkah",
+    "result": "Hasil",
+    "results": "Hasil: {{count}}",
+    "reused": "Tidak berubah",
+    "stale": "Usang",
+    "stale_hint": "Langkah ini atau sebelumnya telah berubah sejak hasil ini.",
+    "branch_yes": "Lanjut ke: ya",
+    "branch_no": "Lanjut ke: tidak",
+    "unready": "Tidak tersedia",
+    "show_all": "Tampilkan semua",
+    "value_gone": "Hasil ini dihapus untuk menghemat ruang. Jalankan lagi langkahnya."
+  },
+  "workflow_templates": {
+    "group": "Siap dipakai",
+    "dub_many": "Sulih suara ke beberapa bahasa",
+    "dub_many_about": "Satu rekaman, tiga bahasa sekaligus.",
+    "narrate_summary": "Ringkasan bernarasi",
+    "narrate_summary_about": "LLM memendekkan teks atau dokumen, lalu suara membacakannya.",
+    "document_book": "Buku audio dari dokumen",
+    "document_book_about": "EPUB, PDF, atau TXT menjadi MP3 dengan bab, disimpan di Proyek.",
+    "from_app": "Dari aplikasi lain",
+    "from_app_about": "Webhook menerima teks, LLM menerjemahkan, suara membacakan.",
+    "clean_transcript": "Rekaman bersih dan transkrip",
+    "clean_transcript_about": "Menghapus musik dan derau, lalu menuliskan ucapannya."
   }
 }

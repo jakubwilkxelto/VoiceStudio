@@ -25,6 +25,9 @@ import { XeltoHttpIcon, xeltoHttpSummary } from '@/xelto/workflow-http-step'; //
 import { XeltoMcpIcon, xeltoMcpSummary } from '@/xelto/workflow-tool-steps'; // XELTO: fork G2.3
 import { XeltoBookIcon, XeltoDubIcon, XeltoExportIcon, XeltoMixIcon, xeltoMediaSummary } from '@/xelto/workflow-media-steps'; // XELTO: fork G4
 
+import { XeltoIsolateIcon, XeltoLlmIcon, XeltoSfxIcon, xeltoAiSummary } from '@/xelto/workflow-ai-steps'; // XELTO: fork G6.4
+import { XeltoNodeResult } from '@/xelto/workflow-node-result'; // XELTO: fork G6.2
+
 export const STEP_ICONS: Record<StepKind, typeof PlayIcon> = {
   start: PlayIcon,
   agent: BotIcon,
@@ -43,6 +46,7 @@ export const STEP_ICONS: Record<StepKind, typeof PlayIcon> = {
   audiobook: XeltoBookIcon, // XELTO: fork G4
   mix: XeltoMixIcon, // XELTO: fork G4
   export: XeltoExportIcon, // XELTO: fork G4
+  llm: XeltoLlmIcon, isolate: XeltoIsolateIcon, sfx: XeltoSfxIcon, // XELTO: fork G6.4
 };
 
 export type CanvasNode = Node<{
@@ -82,6 +86,10 @@ export function stepSummary(step: WorkflowStep, t: TFunction, voiceName?: string
     case 'mix':
     case 'export':
       return xeltoMediaSummary(step);
+    case 'llm': // XELTO: fork G6.4
+    case 'isolate':
+    case 'sfx':
+      return xeltoAiSummary(step);
     default:
       return step.text || t('workflows.add_details');
   }
@@ -112,6 +120,7 @@ export function StepCard({ data, selected }: NodeProps<CanvasNode>) {
         ) : (
           data.summary && <span className="workflow-node__summary">{data.summary}</span>
         )}
+        <XeltoNodeResult step={data.step} /> {/* XELTO: fork G6.2 */}
       </span>
       {data.step.kind === 'condition' ? (
         <>

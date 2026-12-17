@@ -97,7 +97,7 @@
     "mcp_timeout": "MCP-servern svarade inte i tid.",
     "mcp_tool_error": "MCP-verktyget rapporterade ett fel.",
     "mcp_arguments": "Verktygets argument är inte ett giltigt JSON-objekt.",
-    "mcp_server_missing": "MCP-servern finns inte längre. Välj en annan under Server och webhook.",
+    "mcp_server_missing": "Den här MCP-servern finns inte längre. Välj en annan under Webhook och integrationer.",
     "agent_llm_unavailable": "Agentens LLM är inte redo. Slå på förmågan ”Arbetsflödesagent” under Inställningar → LLM.",
     "agent_too_many_steps": "Agenten blev inte klar inom sin stegbegränsning.",
     "agent_timeout": "Agenten blev inte klar i tid.",
@@ -111,7 +111,15 @@
     "mix_missing": "Bakgrundsfilen finns inte längre. Välj en annan.",
     "mix_failed": "Bakgrunden kunde inte mixas in.",
     "ffmpeg_missing": "ffmpeg finns inte på servern.",
-    "document_too_long": "Dokumentet är för långt för en ljudbok."
+    "document_too_long": "Dokumentet är för långt för en ljudbok.",
+    "invalid_join": "Parallella grenar får bara mötas i slutet: steget skulle få två värden för ett klipp.",
+    "invalid_llm": "Skriv instruktionen till LLM:en.",
+    "invalid_sfx": "Beskriv ljudeffekten.",
+    "llm_too_long": "Texten är för lång för LLM-steget (högst 100 000 tecken).",
+    "invalid_unready_llm": "LLM:en är inte redo. Ställ in en leverantör och dess färdighet i Inställningar → LLM.",
+    "invalid_unready_translate_llm": "LLM:en är inte redo. Ställ in en leverantör och dess färdighet i Inställningar → LLM.",
+    "invalid_unready_isolate": "Modellen för röstseparering är inte nedladdad. En administratör kan ladda ner den på sidan Röstisolering.",
+    "invalid_unready_sfx": "Ljudeffekter är inte installerade på servern, eller så saknar den NVIDIA-kort. Se sidan Ljudeffekter."
   },
   "engine": {
     "weights_label": "Nedladdning av modellvikter",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Eller lägg till en inspelning nedan: ladda upp en fil eller spela in några sekunders tal."
   },
   "workflow_server": {
-    "button": "Server och webhook",
-    "button_hint": "Kör det här arbetsflödet på servern eller starta det från en annan app med en webhook",
-    "title": "Kör på servern",
-    "description": "Servern kör det sparade arbetsflödet åt dig, även när sidan är stängd. Resultaten stannar på servern.",
-    "run_heading": "Kör nu",
+    "button": "Webhook och integrationer",
+    "button_hint": "Start från en annan app och vad stegen ansluter till",
+    "title": "Webhook och integrationer",
+    "description": "En webhook startar det sparade arbetsflödet i ditt namn, även när sidan är stängd. Hemligheter och MCP-servrar delas av alla dina arbetsflöden.",
     "text_label": "Text att läsa upp",
-    "text_placeholder": "Valfritt. Ersätter arbetsflödets text; skilj delar åt med en rad som bara innehåller ---",
     "audio_label": "Ljudfiler",
-    "run": "Kör på servern",
-    "runs_heading": "Senaste körningar",
-    "no_runs": "Inga körningar än.",
     "status_queued": "Väntar",
     "status_running": "Pågår",
     "status_done": "Klar",
     "status_failed": "Misslyckades",
     "status_cancelled": "Avbruten",
     "cancel": "Avbryt",
-    "invalid": "Arbetsflödet kan inte köras än. Gör klart inställningarna för stegen.",
     "failed": "Körningen kunde inte startas.",
     "not_saved": "Arbetsflödet kunde inte sparas på servern. Försök igen.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Dubbning",
     "step_audiobook": "Ljudbok",
     "step_mix": "Bakgrundsmix",
-    "step_export": "Export"
+    "step_export": "Export",
+    "step_llm": "LLM",
+    "step_isolate": "Röstisolering",
+    "step_sfx": "Ljudeffekt"
   },
   "workflow_http": {
     "server_only": "Körs bara på servern",
@@ -275,12 +280,13 @@
     "example_speech": "Översätt en text och läs upp den",
     "example_dub": "Dubba en inspelning, lägg musik under och spara",
     "example_book": "Gör ett dokument till en ljudbok",
-    "example_transcript": "Transkribera och översätt en inspelning"
+    "example_transcript": "Transkribera och översätt en inspelning",
+    "refused_join": "Parallella grenar får bara mötas i slutet: steget skulle få två värden för ett klipp."
   },
   "workflow_history": {
     "button": "Historik",
     "title": "Körningshistorik",
-    "description": "Körningar på servern: från Server och webhook, en webhook eller API:t. Körningar med Kör i webbläsaren visas inte.",
+    "description": "Alla körningar på servern: från arbetsytan, en webhook eller API:et.",
     "filter_status": "Status",
     "all_statuses": "Alla statusar",
     "filter_workflow": "Arbetsflöde",
@@ -301,7 +307,8 @@
     "step_running": "pågår",
     "step_done": "klar",
     "step_failed": "fel",
-    "step_cancelled": "avbruten"
+    "step_cancelled": "avbruten",
+    "one_step": "ett steg"
   },
   "tts_engine": {
     "label": "Motor",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Historik"
+  },
+  "workflow_ai": {
+    "task": "Vad som ska göras",
+    "preset_summarize": "Sammanfatta",
+    "preset_narrate": "Förbered för uppläsning",
+    "preset_correct": "Rätta fel",
+    "preset_custom": "Egen instruktion",
+    "about_summarize": "En kort version med de viktigaste fakta, på textens språk.",
+    "about_narrate": "Korta meningar, tal och förkortningar skrivna som de uttalas, utan listor och länkar.",
+    "about_correct": "Stavning, grammatik och skiljetecken, till exempel efter transkribering.",
+    "about_custom": "LLM:en gör exakt det du skriver.",
+    "note": "Ytterligare anvisningar (valfritt)",
+    "instruction": "Instruktion",
+    "isolate_hint": "Behåller talet och tar bort musik och brus.",
+    "sfx_language": "Beskriv ljudet på engelska.",
+    "place": "Placering",
+    "place_before": "Före inspelningen",
+    "place_after": "Efter inspelningen",
+    "place_under": "I bakgrunden",
+    "seconds": "Längd (sekunder)",
+    "gain": "Effektens volym (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Fler sätt att köra",
+    "run_all": "Kör allt igen",
+    "run_all_hint": "Även steg som inte har ändrats",
+    "run_other": "Kör med annan indata",
+    "run_other_hint": "En annan text, ett annat dokument eller en annan inspelning",
+    "run_step": "Kör det här steget",
+    "run_from": "Kör härifrån",
+    "input_title": "Vad ska det köras på?",
+    "input_text": "Skriv en text eller lägg till dokument. Själva arbetsflödet ändras inte.",
+    "input_audio": "Lägg till inspelningar. Själva arbetsflödet ändras inte.",
+    "input_on_run": "Efterfrågas vid körning",
+    "too_large": "Filerna är för stora. En körning tar emot högst 50 MB.",
+    "clip": "Klipp som visas på stegen",
+    "result": "Resultat",
+    "results": "Resultat: {{count}}",
+    "reused": "Oförändrat",
+    "stale": "Inaktuellt",
+    "stale_hint": "Det här steget eller ett tidigare har ändrats sedan resultatet.",
+    "branch_yes": "Gick vidare: ja",
+    "branch_no": "Gick vidare: nej",
+    "unready": "Inte tillgängligt",
+    "show_all": "Visa allt",
+    "value_gone": "Resultatet togs bort för att spara plats. Kör steget igen."
+  },
+  "workflow_templates": {
+    "group": "Färdiga att använda",
+    "dub_many": "Dubbning till flera språk",
+    "dub_many_about": "En inspelning, tre språk samtidigt.",
+    "narrate_summary": "Uppläst sammanfattning",
+    "narrate_summary_about": "En LLM kortar en text eller ett dokument och en röst läser upp.",
+    "document_book": "Ljudbok från ett dokument",
+    "document_book_about": "EPUB, PDF eller TXT som MP3 med kapitel, sparad i Projekt.",
+    "from_app": "Från en annan app",
+    "from_app_about": "En webhook tar emot text, LLM:en översätter och en röst läser.",
+    "clean_transcript": "Ren inspelning och transkription",
+    "clean_transcript_about": "Tar bort musik och brus och skriver sedan ner talet."
   }
 }

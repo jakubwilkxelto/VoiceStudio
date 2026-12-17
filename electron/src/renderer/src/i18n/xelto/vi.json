@@ -97,7 +97,7 @@
     "mcp_timeout": "Máy chủ MCP không trả lời kịp.",
     "mcp_tool_error": "Công cụ MCP báo lỗi.",
     "mcp_arguments": "Tham số của công cụ không phải đối tượng JSON hợp lệ.",
-    "mcp_server_missing": "Máy chủ MCP này không còn tồn tại. Chọn máy chủ khác trong Máy chủ và webhook.",
+    "mcp_server_missing": "Máy chủ MCP này không còn nữa. Chọn máy chủ khác trong Webhook và tích hợp.",
     "agent_llm_unavailable": "LLM của tác tử chưa sẵn sàng. Bật kỹ năng \"Tác tử quy trình\" trong Cài đặt → LLM.",
     "agent_too_many_steps": "Tác tử chưa xong trong giới hạn bước.",
     "agent_timeout": "Tác tử chưa xong kịp thời gian.",
@@ -111,7 +111,15 @@
     "mix_missing": "Tệp nền không còn tồn tại. Hãy chọn tệp khác.",
     "mix_failed": "Không thể trộn nền.",
     "ffmpeg_missing": "Máy chủ không có ffmpeg.",
-    "document_too_long": "Tài liệu quá dài cho một cuốn sách nói."
+    "document_too_long": "Tài liệu quá dài cho một cuốn sách nói.",
+    "invalid_join": "Các nhánh song song chỉ được gặp nhau ở bước kết thúc: bước này sẽ nhận hai giá trị cho một clip.",
+    "invalid_llm": "Viết chỉ dẫn cho LLM.",
+    "invalid_sfx": "Mô tả hiệu ứng âm thanh.",
+    "llm_too_long": "Văn bản quá dài cho bước LLM (tối đa 100.000 ký tự).",
+    "invalid_unready_llm": "LLM chưa sẵn sàng. Thiết lập nhà cung cấp và kỹ năng trong Cài đặt → LLM.",
+    "invalid_unready_translate_llm": "LLM chưa sẵn sàng. Thiết lập nhà cung cấp và kỹ năng trong Cài đặt → LLM.",
+    "invalid_unready_isolate": "Mô hình tách giọng chưa được tải. Quản trị viên có thể tải ở trang Tách giọng nói.",
+    "invalid_unready_sfx": "Hiệu ứng âm thanh chưa được cài trên máy chủ này hoặc máy không có card NVIDIA. Xem trang Hiệu ứng âm thanh."
   },
   "engine": {
     "weights_label": "Tải trọng số mô hình",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Hoặc thêm bản ghi bên dưới: tải tệp lên hoặc ghi vài giây giọng nói."
   },
   "workflow_server": {
-    "button": "Máy chủ và webhook",
-    "button_hint": "Chạy quy trình này trên máy chủ, hoặc khởi động từ ứng dụng khác bằng webhook",
-    "title": "Chạy trên máy chủ",
-    "description": "Máy chủ chạy quy trình đã lưu thay bạn, kể cả khi trang này đã đóng. Kết quả được giữ trên máy chủ.",
-    "run_heading": "Chạy ngay",
+    "button": "Webhook và tích hợp",
+    "button_hint": "Khởi chạy từ ứng dụng khác và những gì các bước kết nối tới",
+    "title": "Webhook và tích hợp",
+    "description": "Webhook chạy quy trình đã lưu thay bạn, kể cả khi trang này đã đóng. Khóa bí mật và máy chủ MCP dùng chung cho mọi quy trình của bạn.",
     "text_label": "Văn bản cần đọc",
-    "text_placeholder": "Không bắt buộc. Thay cho văn bản của quy trình; tách các đoạn bằng một dòng chỉ chứa ---",
     "audio_label": "Tệp âm thanh",
-    "run": "Chạy trên máy chủ",
-    "runs_heading": "Lần chạy gần đây",
-    "no_runs": "Chưa có lần chạy nào.",
     "status_queued": "Đang chờ",
     "status_running": "Đang chạy",
     "status_done": "Xong",
     "status_failed": "Thất bại",
     "status_cancelled": "Đã hủy",
     "cancel": "Hủy",
-    "invalid": "Quy trình này chưa chạy được. Hãy hoàn tất thiết lập các bước.",
     "failed": "Không thể bắt đầu lần chạy.",
     "not_saved": "Không thể lưu quy trình lên máy chủ. Hãy thử lại.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Lồng tiếng",
     "step_audiobook": "Sách nói",
     "step_mix": "Trộn nền",
-    "step_export": "Xuất"
+    "step_export": "Xuất",
+    "step_llm": "LLM",
+    "step_isolate": "Tách giọng nói",
+    "step_sfx": "Hiệu ứng âm thanh"
   },
   "workflow_http": {
     "server_only": "Chỉ chạy trên máy chủ",
@@ -275,12 +280,13 @@
     "example_speech": "Dịch một văn bản và đọc to",
     "example_dub": "Lồng tiếng bản ghi, thêm nhạc nền và lưu",
     "example_book": "Biến tài liệu thành sách nói",
-    "example_transcript": "Phiên âm và dịch bản ghi âm"
+    "example_transcript": "Phiên âm và dịch bản ghi âm",
+    "refused_join": "Các nhánh song song chỉ được gặp nhau ở bước kết thúc: bước này sẽ nhận hai giá trị cho một clip."
   },
   "workflow_history": {
     "button": "Lịch sử",
     "title": "Lịch sử chạy",
-    "description": "Các lần chạy trên máy chủ: từ Máy chủ và webhook, một webhook hoặc API. Lần chạy bằng nút Chạy trong trình duyệt không có ở đây.",
+    "description": "Mọi lần chạy trên máy chủ: từ khung vẽ, webhook hoặc API.",
     "filter_status": "Trạng thái",
     "all_statuses": "Mọi trạng thái",
     "filter_workflow": "Quy trình",
@@ -301,7 +307,8 @@
     "step_running": "đang chạy",
     "step_done": "xong",
     "step_failed": "lỗi",
-    "step_cancelled": "đã hủy"
+    "step_cancelled": "đã hủy",
+    "one_step": "một bước"
   },
   "tts_engine": {
     "label": "Công cụ",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Lịch sử"
+  },
+  "workflow_ai": {
+    "task": "Việc cần làm",
+    "preset_summarize": "Tóm tắt",
+    "preset_narrate": "Chuẩn bị cho người đọc",
+    "preset_correct": "Sửa lỗi",
+    "preset_custom": "Chỉ dẫn riêng",
+    "about_summarize": "Bản ngắn gọn với các ý chính, bằng ngôn ngữ của văn bản.",
+    "about_narrate": "Câu ngắn, số và chữ viết tắt ghi theo cách đọc, không danh sách hay liên kết.",
+    "about_correct": "Chính tả, ngữ pháp và dấu câu, ví dụ sau khi chép lời.",
+    "about_custom": "LLM làm đúng những gì bạn viết.",
+    "note": "Ghi chú thêm (không bắt buộc)",
+    "instruction": "Chỉ dẫn",
+    "isolate_hint": "Giữ lời nói, loại bỏ nhạc và tạp âm.",
+    "sfx_language": "Mô tả âm thanh bằng tiếng Anh.",
+    "place": "Vị trí",
+    "place_before": "Trước bản ghi",
+    "place_after": "Sau bản ghi",
+    "place_under": "Làm nền",
+    "seconds": "Độ dài (giây)",
+    "gain": "Âm lượng hiệu ứng (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Cách chạy khác",
+    "run_all": "Chạy lại tất cả",
+    "run_all_hint": "Kể cả các bước không thay đổi",
+    "run_other": "Chạy với đầu vào khác",
+    "run_other_hint": "Văn bản, tài liệu hoặc bản ghi khác",
+    "run_step": "Chạy bước này",
+    "run_from": "Chạy từ đây",
+    "input_title": "Chạy với nội dung nào?",
+    "input_text": "Nhập văn bản hoặc thêm tài liệu. Bản thân quy trình không đổi.",
+    "input_audio": "Thêm bản ghi. Bản thân quy trình không đổi.",
+    "input_on_run": "Sẽ hỏi khi chạy",
+    "too_large": "Tệp quá lớn. Mỗi lần chạy nhận tối đa 50 MB.",
+    "clip": "Clip hiển thị trên các bước",
+    "result": "Kết quả",
+    "results": "Kết quả: {{count}}",
+    "reused": "Không đổi",
+    "stale": "Đã cũ",
+    "stale_hint": "Bước này hoặc bước trước đã thay đổi kể từ kết quả này.",
+    "branch_yes": "Đi theo: có",
+    "branch_no": "Đi theo: không",
+    "unready": "Không khả dụng",
+    "show_all": "Hiện tất cả",
+    "value_gone": "Kết quả này đã bị xóa để tiết kiệm dung lượng. Hãy chạy lại bước."
+  },
+  "workflow_templates": {
+    "group": "Dùng được ngay",
+    "dub_many": "Lồng tiếng nhiều ngôn ngữ",
+    "dub_many_about": "Một bản ghi, ba ngôn ngữ cùng lúc.",
+    "narrate_summary": "Bản tóm tắt có giọng đọc",
+    "narrate_summary_about": "LLM rút gọn văn bản hoặc tài liệu, giọng nói đọc lên.",
+    "document_book": "Sách nói từ tài liệu",
+    "document_book_about": "EPUB, PDF hoặc TXT thành MP3 có chương, lưu trong Dự án.",
+    "from_app": "Từ ứng dụng khác",
+    "from_app_about": "Webhook nhận văn bản, LLM dịch, giọng nói đọc.",
+    "clean_transcript": "Bản ghi sạch và bản chép lời",
+    "clean_transcript_about": "Loại bỏ nhạc và tạp âm rồi chép lại lời nói."
   }
 }

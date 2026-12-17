@@ -48,6 +48,7 @@ import { FitWorkflowOnOpen, workflowFitPadding, useWorkflowMinZoom } from './wor
 import { XeltoWorkflowsGate } from '@/xelto/workflow-sync'; // XELTO: fork G3
 import { useXeltoConnectionRules } from '@/xelto/workflow-connection-rules'; // XELTO: fork G5.2
 import { XeltoWorkflowHeaderActions } from '@/xelto/workflow-header-actions'; // XELTO: fork G5.2, G5.3
+import { XeltoCanvasRunProvider, XeltoCanvasStatus } from '@/xelto/workflow-canvas-run'; // XELTO: fork G6.2
 
 function WorkflowCanvas({
   onCalls,
@@ -180,6 +181,7 @@ function WorkflowCanvas({
   const deleting = library.documents.find((item) => item.id === deletingId) ?? null;
 
   return (
+    <XeltoCanvasRunProvider document={document}> {/* XELTO: runs on the server, fork G6.2 */}
     <div className="workflow-page">
       <WorkspaceHeader>
         <WorkflowIcon size={17} aria-hidden="true" />
@@ -383,6 +385,7 @@ function WorkflowCanvas({
               size={1.2}
             />
             <FitWorkflowOnOpen />
+            <XeltoCanvasStatus /> {/* XELTO: fork G6.2 */}
             <Controls showInteractive={false} fitViewOptions={{ padding: workflowFitPadding }} />
             <MiniMap
               pannable
@@ -435,6 +438,7 @@ function WorkflowCanvas({
         }}
       />
     </div>
+    </XeltoCanvasRunProvider>
   );
 }
 

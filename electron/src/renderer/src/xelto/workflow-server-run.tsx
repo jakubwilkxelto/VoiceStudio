@@ -1,13 +1,11 @@
-// XELTO fork (G2): run the open workflow on the server, follow its runs, and
-// manage its webhook. Multi-user mode only: outside it there is no server
-// copy of the workflow (xelto/workflow-sync.tsx) and this renders nothing.
-//
-// The server runs the saved copy, so the panel saves first. Runs and their
-// outputs live on the server (backend/xelto/workflows); nothing here touches
-// the editor's own browser-side runs.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// XELTO fork (G2, G6.2): the open workflow's webhook, and the secrets and MCP
+// servers its steps connect with. Multi-user mode only: outside it there is no
+// server copy of the workflow (xelto/workflow-sync.tsx) and this renders nothing.
+// Runs start from the canvas (xelto/workflow-canvas-run.tsx); they and their
+// outputs live on the server (backend/xelto/workflows).
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckIcon, CopyIcon, ServerIcon } from 'lucide-react';
+import { CheckIcon, CopyIcon, WebhookIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,8 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { ApiError, absoluteApiBase, apiFetch, apiJson, apiPath } from '@/lib/api/client';
+import { ApiError, absoluteApiBase, apiFetch, apiJson } from '@/lib/api/client';
 import { useXt } from './i18n';
 import { useXeltoWorkflowServer } from './workflow-sync';
 import { XeltoOutboundOff } from './workflow-http-step';
@@ -45,7 +42,6 @@ interface HookState {
   created_at: number | null;
 }
 
-const LIVE = new Set(['queued', 'running']);
 const base = (id: string) => `/api/xelto/workflows/${encodeURIComponent(id)}`;
 
 /** A full URL for a path the server returned, for curl and copy. */
@@ -88,10 +84,22 @@ export function RunError({ error }: { error: string }) {
   return <span>{error.startsWith('workflowRun.') && i18n.exists(error) ? t(error) : error}</span>;
 }
 
+const OPEN_PANEL = 'xelto:webhook-panel';
+
+/** Opens the panel once the workflow being made is the open one (fork G6.5). */
+export function openXeltoWebhookPanel(): void {
+  window.setTimeout(() => window.dispatchEvent(new Event(OPEN_PANEL)), 300);
+}
+
 export function XeltoServerRunButton() {
   const server = useXeltoWorkflowServer();
   const xt = useXt();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_PANEL, show);
+    return () => window.removeEventListener(OPEN_PANEL, show);
+  }, []);
   if (!server?.document) return null;
   return (
     <>
@@ -102,7 +110,7 @@ export function XeltoServerRunButton() {
         title={xt('workflow_server.button_hint')}
         onClick={() => setOpen(true)}
       >
-        <ServerIcon aria-hidden="true" />
+        <WebhookIcon aria-hidden="true" />
         {xt('workflow_server.button')}
       </Button>
       {open && (
@@ -130,80 +138,17 @@ function ServerRunDialog({
   const steps = Array.isArray(document.steps) ? (document.steps as { kind?: string }[]) : [];
   const takesAudio = steps.some((step) => step.kind === 'audio');
   const makesBook = steps.some((step) => step.kind === 'audiobook');
-  const [text, setText] = useState('');
-  const [files, setFiles] = useState<File[]>([]);
-  const [documents, setDocuments] = useState<File[]>([]);
-  const documentInput = useRef<HTMLInputElement>(null);
-  const [runs, setRuns] = useState<ServerRun[]>([]);
   const [hook, setHook] = useState<HookState | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [signing, setSigning] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      const listed = await apiJson<{ runs: ServerRun[] }>(`${base(id)}/runs`);
-      setRuns(listed.runs);
-    } catch {
-      // The next poll tries again; the dialog stays usable.
-    }
-  }, [id]);
 
   useEffect(() => {
-    void refresh();
     apiJson<HookState>(`${base(id)}/hook`).then(setHook, () => setHook(null));
-  }, [id, refresh]);
-
-  const live = runs.some((run) => LIVE.has(run.status));
-  useEffect(() => {
-    if (!live) return;
-    const timer = window.setInterval(() => void refresh(), POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [live, refresh]);
+  }, [id]);
 
   const fail = (error: unknown) => {
     const detail = error instanceof ApiError ? error.detail : String(error);
-    toast.error(
-      detail.startsWith('workflowRun.') ? xt('workflow_server.invalid') : detail || xt('workflow_server.failed'),
-    );
-  };
-
-  const start = async () => {
-    setBusy(true);
-    try {
-      if (!(await flush())) throw new Error(xt('workflow_server.not_saved'));
-      let body: BodyInit;
-      if (takesAudio) {
-        const form = new FormData();
-        for (const file of files) form.append('audio', file, file.name);
-        body = form;
-      } else if (documents.length) {
-        const form = new FormData();
-        for (const file of documents) form.append('document', file, file.name);
-        body = form;
-      } else body = JSON.stringify(text.trim() ? { text } : {});
-      await apiJson(`${base(id)}/run`, { method: 'POST', body });
-      setText('');
-      setFiles([]);
-      setDocuments([]);
-      if (fileInput.current) fileInput.current.value = '';
-      if (documentInput.current) documentInput.current.value = '';
-      await refresh();
-    } catch (error) {
-      fail(error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const cancel = async (run: ServerRun) => {
-    try {
-      await apiJson(`/api/xelto/runs/${run.id}/cancel`, { method: 'POST' });
-      await refresh();
-    } catch (error) {
-      fail(error);
-    }
+    toast.error(detail || xt('workflow_server.failed'));
   };
 
   const issue = async () => {
@@ -239,93 +184,6 @@ function ServerRunDialog({
           <DialogTitle>{xt('workflow_server.title')}</DialogTitle>
           <DialogDescription>{xt('workflow_server.description')}</DialogDescription>
         </DialogHeader>
-
-        <section className="grid gap-2" aria-label={xt('workflow_server.run_heading')}>
-          <h3 className="text-sm font-medium">{xt('workflow_server.run_heading')}</h3>
-          {takesAudio ? (
-            <input
-              ref={fileInput}
-              type="file"
-              accept="audio/*,video/*"
-              multiple
-              aria-label={xt('workflow_server.audio_label')}
-              onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
-            />
-          ) : (
-            <>
-              <Textarea
-                value={text}
-                rows={3}
-                disabled={documents.length > 0}
-                aria-label={xt('workflow_server.text_label')}
-                placeholder={xt('workflow_server.text_placeholder')}
-                onChange={(event) => setText(event.target.value)}
-              />
-              <label className="grid gap-1 text-sm">
-                {xt('workflow_media.documents_label')}
-                <input
-                  ref={documentInput}
-                  type="file"
-                  accept=".txt,.md,.epub,.pdf"
-                  multiple
-                  onChange={(event) => setDocuments(Array.from(event.target.files ?? []))}
-                />
-              </label>
-            </>
-          )}
-          <div>
-            <Button
-              type="button"
-              size="sm"
-              disabled={busy || (takesAudio && !files.length)}
-              onClick={() => void start()}
-            >
-              {xt('workflow_server.run')}
-            </Button>
-          </div>
-        </section>
-
-        <section className="grid gap-2" aria-label={xt('workflow_server.runs_heading')}>
-          <h3 className="text-sm font-medium">{xt('workflow_server.runs_heading')}</h3>
-          {!runs.length && (
-            <p className="text-sm text-muted-foreground">{xt('workflow_server.no_runs')}</p>
-          )}
-          <ul className="grid gap-2">
-            {runs.map((run) => (
-              <li key={run.id} className="rounded-md border p-2 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <span>
-                    {new Date(run.created_at * 1000).toLocaleString()} ·{' '}
-                    {xt(`workflow_server.status_${run.status}`)}
-                  </span>
-                  {LIVE.has(run.status) && (
-                    <Button type="button" size="xs" variant="ghost" onClick={() => void cancel(run)}>
-                      {xt('workflow_server.cancel')}
-                    </Button>
-                  )}
-                </div>
-                {run.error && (
-                  <p className="text-destructive">
-                    <RunError error={run.error} />
-                  </p>
-                )}
-                {run.items.map((item, index) => (
-                  <div key={index} className="mt-1 grid gap-1">
-                    <span className="text-muted-foreground">
-                      {item.name} · {xt(`workflow_server.status_${item.state === 'ready' ? 'queued' : item.state}`)}
-                    </span>
-                    {item.output?.kind === 'audio' && (
-                      <audio controls preload="none" src={apiPath(item.output.url)} />
-                    )}
-                    {item.output?.kind === 'text' && (
-                      <p className="whitespace-pre-wrap">{item.output.text}</p>
-                    )}
-                  </div>
-                ))}
-              </li>
-            ))}
-          </ul>
-        </section>
 
         <section className="grid gap-2" aria-label={xt('workflow_server.hook_heading')}>
           <h3 className="text-sm font-medium">{xt('workflow_server.hook_heading')}</h3>

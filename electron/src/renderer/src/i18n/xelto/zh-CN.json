@@ -97,7 +97,7 @@
     "mcp_timeout": "MCP 服务器未及时响应。",
     "mcp_tool_error": "MCP 工具报告了错误。",
     "mcp_arguments": "工具参数不是有效的 JSON 对象。",
-    "mcp_server_missing": "此 MCP 服务器已不存在。请在“服务器与 Webhook”中选择其他服务器。",
+    "mcp_server_missing": "此 MCP 服务器已不存在。请在“Webhook 与集成”中选择其他服务器。",
     "agent_llm_unavailable": "智能体的 LLM 尚未就绪。请在 设置 → LLM 中开启“工作流智能体”技能。",
     "agent_too_many_steps": "智能体未能在步骤上限内完成。",
     "agent_timeout": "智能体未能及时完成。",
@@ -111,7 +111,15 @@
     "mix_missing": "背景文件已不存在，请另选一个。",
     "mix_failed": "无法混入背景。",
     "ffmpeg_missing": "服务器上没有 ffmpeg。",
-    "document_too_long": "文档太长，无法生成一本有声书。"
+    "document_too_long": "文档太长，无法生成一本有声书。",
+    "invalid_join": "并行分支只能在结束处汇合：否则此步骤会为一个片段收到两个值。",
+    "invalid_llm": "请编写给 LLM 的指令。",
+    "invalid_sfx": "请描述音效。",
+    "llm_too_long": "文本对 LLM 步骤来说太长（最多 100,000 个字符）。",
+    "invalid_unready_llm": "LLM 尚未就绪。请在“设置 → LLM”中配置提供商及其技能。",
+    "invalid_unready_translate_llm": "LLM 尚未就绪。请在“设置 → LLM”中配置提供商及其技能。",
+    "invalid_unready_isolate": "人声分离模型尚未下载。管理员可在“人声分离”页面下载。",
+    "invalid_unready_sfx": "此服务器未安装音效，或没有 NVIDIA 显卡。请查看“音效”页面。"
   },
   "engine": {
     "weights_label": "模型权重下载",
@@ -133,24 +141,18 @@
     "source_upload_hint": "或在下方添加录音：上传文件或录制几秒钟语音。"
   },
   "workflow_server": {
-    "button": "服务器与 Webhook",
-    "button_hint": "在服务器上运行此工作流，或通过 Webhook 从其他应用启动",
-    "title": "在服务器上运行",
-    "description": "服务器会以你的身份运行已保存的工作流，即使关闭此页面也会继续。结果保存在服务器上。",
-    "run_heading": "立即运行",
+    "button": "Webhook 与集成",
+    "button_hint": "从其他应用启动，以及各步骤连接的对象",
+    "title": "Webhook 与集成",
+    "description": "即使关闭此页面，Webhook 也会以你的身份启动已保存的工作流。密钥和 MCP 服务器由你的所有工作流共用。",
     "text_label": "要朗读的文本",
-    "text_placeholder": "可选。替换工作流的文本；用只包含 --- 的一行分隔各段",
     "audio_label": "音频文件",
-    "run": "在服务器上运行",
-    "runs_heading": "最近的运行",
-    "no_runs": "还没有运行记录。",
     "status_queued": "等待中",
     "status_running": "运行中",
     "status_done": "完成",
     "status_failed": "失败",
     "status_cancelled": "已取消",
     "cancel": "取消",
-    "invalid": "此工作流暂时无法运行。请先完成各步骤的设置。",
     "failed": "无法开始运行。",
     "not_saved": "无法将工作流保存到服务器。请重试。",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "配音",
     "step_audiobook": "有声书",
     "step_mix": "背景混音",
-    "step_export": "导出"
+    "step_export": "导出",
+    "step_llm": "LLM",
+    "step_isolate": "人声分离",
+    "step_sfx": "音效"
   },
   "workflow_http": {
     "server_only": "仅在服务器上运行",
@@ -275,12 +280,13 @@
     "example_speech": "翻译文本并朗读",
     "example_dub": "为录音配音、垫上音乐并保存",
     "example_book": "把文档变成有声书",
-    "example_transcript": "转写并翻译录音"
+    "example_transcript": "转写并翻译录音",
+    "refused_join": "并行分支只能在结束处汇合：否则此步骤会为一个片段收到两个值。"
   },
   "workflow_history": {
     "button": "历史",
     "title": "运行历史",
-    "description": "服务器上的运行：来自“服务器与 Webhook”、Webhook 或 API。浏览器中用“运行”启动的不在此列。",
+    "description": "服务器上的所有运行：来自画布、Webhook 或 API。",
     "filter_status": "状态",
     "all_statuses": "所有状态",
     "filter_workflow": "工作流",
@@ -301,7 +307,8 @@
     "step_running": "运行中",
     "step_done": "完成",
     "step_failed": "失败",
-    "step_cancelled": "已取消"
+    "step_cancelled": "已取消",
+    "one_step": "单个步骤"
   },
   "tts_engine": {
     "label": "引擎",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "历史记录"
+  },
+  "workflow_ai": {
+    "task": "要做什么",
+    "preset_summarize": "总结",
+    "preset_narrate": "为旁白整理",
+    "preset_correct": "纠正错误",
+    "preset_custom": "自定义指令",
+    "about_summarize": "以原文语言写成、包含主要事实的简短版本。",
+    "about_narrate": "短句，数字和缩写按读法书写，不含列表和链接。",
+    "about_correct": "拼写、语法和标点，例如用于转写之后。",
+    "about_custom": "LLM 会完全按你写的去做。",
+    "note": "补充说明（可选）",
+    "instruction": "指令",
+    "isolate_hint": "保留语音，去除音乐和噪声。",
+    "sfx_language": "请用英语描述声音。",
+    "place": "放在哪里",
+    "place_before": "录音之前",
+    "place_after": "录音之后",
+    "place_under": "作为背景",
+    "seconds": "时长（秒）",
+    "gain": "音效音量（dB）"
+  },
+  "workflow_canvas": {
+    "run_options": "其他运行方式",
+    "run_all": "全部重新运行",
+    "run_all_hint": "包括未更改的步骤",
+    "run_other": "使用其他输入运行",
+    "run_other_hint": "其他文本、文档或录音",
+    "run_step": "运行此步骤",
+    "run_from": "从这里运行",
+    "input_title": "用什么来运行？",
+    "input_text": "输入文本或添加文档。工作流本身不会改变。",
+    "input_audio": "添加录音。工作流本身不会改变。",
+    "input_on_run": "运行时填写",
+    "too_large": "文件太大。一次运行最多接受 50 MB。",
+    "clip": "步骤上显示的片段",
+    "result": "结果",
+    "results": "结果：{{count}}",
+    "reused": "未更改",
+    "stale": "已过时",
+    "stale_hint": "自此结果之后，此步骤或之前的步骤已更改。",
+    "branch_yes": "走向：是",
+    "branch_no": "走向：否",
+    "unready": "不可用",
+    "show_all": "显示全部",
+    "value_gone": "为节省空间，此结果已被清除。请重新运行该步骤。"
+  },
+  "workflow_templates": {
+    "group": "开箱即用",
+    "dub_many": "配音为多种语言",
+    "dub_many_about": "一份录音，同时生成三种语言。",
+    "narrate_summary": "朗读摘要",
+    "narrate_summary_about": "LLM 缩短文本或文档，再由声音朗读。",
+    "document_book": "由文档生成有声书",
+    "document_book_about": "将 EPUB、PDF 或 TXT 转为带章节的 MP3，保存到项目。",
+    "from_app": "来自其他应用",
+    "from_app_about": "Webhook 接收文本，LLM 翻译，声音朗读。",
+    "clean_transcript": "干净的录音与文字稿",
+    "clean_transcript_about": "去除音乐和噪声，再将语音转为文字。"
   }
 }

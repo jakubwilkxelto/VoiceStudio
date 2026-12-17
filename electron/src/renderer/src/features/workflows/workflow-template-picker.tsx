@@ -22,6 +22,8 @@ import {
   type WorkflowDocument,
 } from './workflow-model';
 
+import { useXeltoWorkflowTemplates } from '@/xelto/workflow-templates'; // XELTO: fork G6.5
+
 interface Template {
   id: string;
   name: string;
@@ -104,6 +106,7 @@ export function WorkflowTemplatePicker({
   onPick(document: WorkflowDocument, selectIndex: number): void;
 }) {
   const { t } = useTranslation();
+  const xeltoTemplates = useXeltoWorkflowTemplates(); // XELTO: fork G6.5
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" style={{ background: 'var(--popover)' }}>
@@ -112,7 +115,7 @@ export function WorkflowTemplatePicker({
           <DialogDescription>{t('workflows.template_hint')}</DialogDescription>
         </DialogHeader>
         <div className="workflow-template-groups studio-scrollbar">
-          {workflowTemplates(t).map(({ group, items }) => (
+          {[...xeltoTemplates, ...workflowTemplates(t)].map(({ group, items }) => (
             <section key={group} aria-label={group}>
               <h3>{group}</h3>
               <div className="workflow-template-grid">

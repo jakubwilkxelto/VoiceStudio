@@ -1,5 +1,16 @@
 # Workflowy: praca na canvasie, równoległe gałęzie, nowe kroki (fork G6)
 
+> **Stan (2026-12-17): wszystkie etapy napisane**, testy automatyczne przechodzą.
+> Zostało sprawdzenie ręczne w Dockerze (koniec dokumentu). Różnice względem planu:
+> - wyniki do ponownego użycia są szukane w ostatnich 20 uruchomieniach
+>   workflowu, a nie tylko w jednym; `base_run` wskazuje tylko wejście;
+> - API właściciela też przyjmuje tryby (domyślnie `all`), webhook nigdy;
+> - uruchomienia jednego kroku mają osobny limit (10 na workflow), żeby próby na
+>   canvasie nie wypychały pełnych wyników;
+> - krok niegotowy na serwerze blokuje też uruchomienie z webhooka i API (422
+>   `unready_…`), poza Agentem, który jak dotąd zgłasza to w trakcie;
+> - „Uruchom stąd” wymaga kompletnego workflowu, „Uruchom ten krok” nie.
+
 ## Context
 
 Batch i UI w stylu ElevenLabs są już w `dev`. Następny etap z roadmapy to Workflowy. Porównanie z ElevenLabs Flows i przegląd kodu pokazały trzy braki:

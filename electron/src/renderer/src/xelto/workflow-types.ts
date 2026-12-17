@@ -32,6 +32,9 @@ export const STEP_TYPES: Record<StepKind, StepTypes> = {
   audiobook: { accepts: ['text'], output: 'book', where: 'server' },
   mix: { accepts: AUDIO, output: 'same', where: 'server' },
   export: { accepts: VALUE_TYPES, output: 'same', where: 'server' },
+  llm: { accepts: ['text'], output: 'text', where: 'server' },
+  isolate: { accepts: AUDIO, output: 'same', where: 'server' },
+  sfx: { accepts: AUDIO, output: 'same', where: 'server' },
   end: { accepts: VALUE_TYPES, output: null, where: 'both' },
 };
 
@@ -73,6 +76,36 @@ export function outputTypes(document: WorkflowDocument): Map<string, ValueType |
   for (const step of document.steps)
     if (!result.has(step.id)) result.set(step.id, produced(step.kind, null));
   return result;
+}
+
+/**
+ * Whether `source` → `target` would make parallel branches meet before an end
+ * (fork G6.3): that step would get two values for one clip. Branches of a
+ * condition may rejoin, as a clip takes only one (compile.py `_check_joins`).
+ */
+export function createsJoin(document: WorkflowDocument, source: string, target: string): boolean {
+  const kind = new Map(document.steps.map((step) => [step.id, step.kind]));
+  const edges = [...document.connections, { source, target }];
+  const after = (id: string) => [
+    ...new Set(edges.filter((edge) => edge.source === id).map((edge) => edge.target)),
+  ];
+  const reach = (id: string) => {
+    const found = new Set([id]);
+    const waiting = [id];
+    while (waiting.length)
+      for (const next of after(waiting.pop()!))
+        if (!found.has(next)) {
+          found.add(next);
+          waiting.push(next);
+        }
+    return [...found].filter((step) => kind.get(step) !== 'end');
+  };
+  return document.steps.some((step) => {
+    const targets = after(step.id);
+    if (step.kind === 'condition' || targets.length < 2) return false;
+    const steps = targets.flatMap(reach);
+    return new Set(steps).size !== steps.length;
+  });
 }
 
 export interface ConnectionProblem {

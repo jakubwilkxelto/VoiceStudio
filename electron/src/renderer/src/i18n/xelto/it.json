@@ -97,7 +97,7 @@
     "mcp_timeout": "Il server MCP non ha risposto in tempo.",
     "mcp_tool_error": "Lo strumento MCP ha segnalato un errore.",
     "mcp_arguments": "Gli argomenti dello strumento non sono un oggetto JSON valido.",
-    "mcp_server_missing": "Questo server MCP non esiste più. Scegline un altro in Server e webhook.",
+    "mcp_server_missing": "Questo server MCP non esiste più. Scegline un altro in Webhook e integrazioni.",
     "agent_llm_unavailable": "L'LLM dell'agente non è pronto. Attiva la capacità «Agente workflow» in Impostazioni → LLM.",
     "agent_too_many_steps": "L'agente non ha finito entro il limite di passaggi.",
     "agent_timeout": "L'agente non ha finito in tempo.",
@@ -111,7 +111,15 @@
     "mix_missing": "Il file di sottofondo non esiste più. Scegline un altro.",
     "mix_failed": "Non è stato possibile mixare il sottofondo.",
     "ffmpeg_missing": "ffmpeg non è disponibile sul server.",
-    "document_too_long": "Il documento è troppo lungo per un audiolibro."
+    "document_too_long": "Il documento è troppo lungo per un audiolibro.",
+    "invalid_join": "I rami paralleli possono incontrarsi solo alla fine: questo passaggio riceverebbe due valori per un clip.",
+    "invalid_llm": "Scrivi l’istruzione per l’LLM.",
+    "invalid_sfx": "Descrivi l’effetto sonoro.",
+    "llm_too_long": "Il testo è troppo lungo per il passaggio LLM (al massimo 100.000 caratteri).",
+    "invalid_unready_llm": "L’LLM non è pronto. Configura un provider e la sua abilità in Impostazioni → LLM.",
+    "invalid_unready_translate_llm": "L’LLM non è pronto. Configura un provider e la sua abilità in Impostazioni → LLM.",
+    "invalid_unready_isolate": "Il modello di separazione della voce non è scaricato. Un amministratore può scaricarlo nella pagina Isolatore vocale.",
+    "invalid_unready_sfx": "Gli effetti sonori non sono installati su questo server o manca una scheda NVIDIA. Vedi la pagina Effetti sonori."
   },
   "engine": {
     "weights_label": "Download dei pesi del modello",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Oppure aggiungi una registrazione qui sotto: carica un file o registra qualche secondo di parlato."
   },
   "workflow_server": {
-    "button": "Server e webhook",
-    "button_hint": "Esegui questo workflow sul server o avvialo da un'altra app con un webhook",
-    "title": "Esegui sul server",
-    "description": "Il server esegue il workflow salvato a tuo nome, anche con questa pagina chiusa. I risultati restano sul server.",
-    "run_heading": "Esegui ora",
+    "button": "Webhook e integrazioni",
+    "button_hint": "Avvio da un’altra app e ciò a cui si collegano i passaggi",
+    "title": "Webhook e integrazioni",
+    "description": "Un webhook avvia il workflow salvato a tuo nome, anche con questa pagina chiusa. Segreti e server MCP sono comuni a tutti i tuoi workflow.",
     "text_label": "Testo da leggere",
-    "text_placeholder": "Facoltativo. Sostituisce il testo del workflow; separa le parti con una riga che contiene solo ---",
     "audio_label": "File audio",
-    "run": "Esegui sul server",
-    "runs_heading": "Esecuzioni recenti",
-    "no_runs": "Ancora nessuna esecuzione.",
     "status_queued": "In attesa",
     "status_running": "In corso",
     "status_done": "Fatto",
     "status_failed": "Non riuscito",
     "status_cancelled": "Annullato",
     "cancel": "Annulla",
-    "invalid": "Questo workflow non può ancora essere eseguito. Completa la configurazione dei passaggi.",
     "failed": "Impossibile avviare l'esecuzione.",
     "not_saved": "Impossibile salvare il workflow sul server. Riprova.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Doppiaggio",
     "step_audiobook": "Audiolibro",
     "step_mix": "Mix con sottofondo",
-    "step_export": "Esporta"
+    "step_export": "Esporta",
+    "step_llm": "LLM",
+    "step_isolate": "Isolatore vocale",
+    "step_sfx": "Effetto sonoro"
   },
   "workflow_http": {
     "server_only": "Solo sul server",
@@ -275,12 +280,13 @@
     "example_speech": "Tradurre un testo e leggerlo",
     "example_dub": "Doppiare una registrazione, aggiungere musica e salvarla",
     "example_book": "Trasformare un documento in audiolibro",
-    "example_transcript": "Trascrivere e tradurre una registrazione"
+    "example_transcript": "Trascrivere e tradurre una registrazione",
+    "refused_join": "I rami paralleli possono incontrarsi solo alla fine: questo passaggio riceverebbe due valori per un clip."
   },
   "workflow_history": {
     "button": "Cronologia",
     "title": "Cronologia delle esecuzioni",
-    "description": "Esecuzioni sul server: da Server e webhook, un webhook o l’API. Quelle avviate con Esegui nel browser non sono elencate.",
+    "description": "Tutte le esecuzioni sul server: dall’area di lavoro, da un webhook o dall’API.",
     "filter_status": "Stato",
     "all_statuses": "Tutti gli stati",
     "filter_workflow": "Workflow",
@@ -301,7 +307,8 @@
     "step_running": "in corso",
     "step_done": "fatto",
     "step_failed": "errore",
-    "step_cancelled": "annullato"
+    "step_cancelled": "annullato",
+    "one_step": "un passaggio"
   },
   "tts_engine": {
     "label": "Motore",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Cronologia"
+  },
+  "workflow_ai": {
+    "task": "Cosa fare",
+    "preset_summarize": "Riassumi",
+    "preset_narrate": "Prepara per un narratore",
+    "preset_correct": "Correggi gli errori",
+    "preset_custom": "Istruzione personale",
+    "about_summarize": "Una versione breve con i fatti principali, nella lingua del testo.",
+    "about_narrate": "Frasi brevi, numeri e abbreviazioni scritti come si leggono, senza elenchi né link.",
+    "about_correct": "Ortografia, grammatica e punteggiatura, ad esempio dopo una trascrizione.",
+    "about_custom": "L’LLM fa esattamente ciò che scrivi.",
+    "note": "Indicazioni aggiuntive (facoltative)",
+    "instruction": "Istruzione",
+    "isolate_hint": "Mantiene il parlato e rimuove musica e rumore.",
+    "sfx_language": "Descrivi il suono in inglese.",
+    "place": "Dove metterlo",
+    "place_before": "Prima della registrazione",
+    "place_after": "Dopo la registrazione",
+    "place_under": "In sottofondo",
+    "seconds": "Durata (secondi)",
+    "gain": "Volume dell’effetto (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Altri modi di eseguire",
+    "run_all": "Esegui tutto di nuovo",
+    "run_all_hint": "Anche i passaggi non modificati",
+    "run_other": "Esegui con un altro input",
+    "run_other_hint": "Un altro testo, documento o registrazione",
+    "run_step": "Esegui questo passaggio",
+    "run_from": "Esegui da qui",
+    "input_title": "Su cosa eseguirlo?",
+    "input_text": "Scrivi un testo o aggiungi documenti. Il workflow in sé non cambia.",
+    "input_audio": "Aggiungi registrazioni. Il workflow in sé non cambia.",
+    "input_on_run": "Richiesto all’esecuzione",
+    "too_large": "I file sono troppo grandi. Un’esecuzione accetta fino a 50 MB.",
+    "clip": "Clip mostrato nei passaggi",
+    "result": "Risultato",
+    "results": "Risultati: {{count}}",
+    "reused": "Invariato",
+    "stale": "Non aggiornato",
+    "stale_hint": "Questo passaggio o uno precedente è cambiato dopo questo risultato.",
+    "branch_yes": "Proseguito: sì",
+    "branch_no": "Proseguito: no",
+    "unready": "Non disponibile",
+    "show_all": "Mostra tutto",
+    "value_gone": "Questo risultato è stato eliminato per liberare spazio. Esegui di nuovo il passaggio."
+  },
+  "workflow_templates": {
+    "group": "Pronti all’uso",
+    "dub_many": "Doppiaggio in più lingue",
+    "dub_many_about": "Una registrazione, tre lingue insieme.",
+    "narrate_summary": "Riassunto narrato",
+    "narrate_summary_about": "Un LLM accorcia un testo o documento e una voce lo legge.",
+    "document_book": "Audiolibro da un documento",
+    "document_book_about": "EPUB, PDF o TXT come MP3 con capitoli, salvato in Progetti.",
+    "from_app": "Da un’altra app",
+    "from_app_about": "Un webhook riceve un testo, l’LLM lo traduce e una voce lo legge.",
+    "clean_transcript": "Registrazione pulita e trascrizione",
+    "clean_transcript_about": "Rimuove musica e rumore, poi trascrive il parlato."
   }
 }

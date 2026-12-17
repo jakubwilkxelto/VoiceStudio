@@ -97,7 +97,7 @@
     "mcp_timeout": "MCP sunucusu zamanında yanıt vermedi.",
     "mcp_tool_error": "MCP aracı bir hata bildirdi.",
     "mcp_arguments": "Araç bağımsız değişkenleri geçerli bir JSON nesnesi değil.",
-    "mcp_server_missing": "Bu MCP sunucusu artık yok. Sunucu ve webhook bölümünden başka birini seçin.",
+    "mcp_server_missing": "Bu MCP sunucusu artık yok. Webhook ve entegrasyonlar bölümünden başka birini seçin.",
     "agent_llm_unavailable": "Ajanın LLM'i hazır değil. Ayarlar → LLM'de \"İş akışı ajanı\" becerisini açın.",
     "agent_too_many_steps": "Ajan adım sınırı içinde bitiremedi.",
     "agent_timeout": "Ajan zamanında bitiremedi.",
@@ -111,7 +111,15 @@
     "mix_missing": "Arka plan dosyası artık yok. Başka birini seçin.",
     "mix_failed": "Arka plan miksiye eklenemedi.",
     "ffmpeg_missing": "Sunucuda ffmpeg yok.",
-    "document_too_long": "Belge tek bir sesli kitap için çok uzun."
+    "document_too_long": "Belge tek bir sesli kitap için çok uzun.",
+    "invalid_join": "Paralel dallar yalnızca sonda birleşebilir: bu adım bir klip için iki değer alırdı.",
+    "invalid_llm": "LLM için talimatı yazın.",
+    "invalid_sfx": "Ses efektini tarif edin.",
+    "llm_too_long": "Metin LLM adımı için çok uzun (en fazla 100.000 karakter).",
+    "invalid_unready_llm": "LLM hazır değil. Ayarlar → LLM bölümünde bir sağlayıcı ve becerisini ayarlayın.",
+    "invalid_unready_translate_llm": "LLM hazır değil. Ayarlar → LLM bölümünde bir sağlayıcı ve becerisini ayarlayın.",
+    "invalid_unready_isolate": "Ses ayırma modeli indirilmemiş. Bir yönetici Ses Ayırıcı sayfasından indirebilir.",
+    "invalid_unready_sfx": "Ses efektleri bu sunucuda kurulu değil veya NVIDIA kartı yok. Ses efektleri sayfasına bakın."
   },
   "engine": {
     "weights_label": "Model ağırlıkları indiriliyor",
@@ -133,24 +141,18 @@
     "source_upload_hint": "Ya da aşağıya bir kayıt ekleyin: dosya yükleyin veya birkaç saniye konuşma kaydedin."
   },
   "workflow_server": {
-    "button": "Sunucu ve webhook",
-    "button_hint": "Bu iş akışını sunucuda çalıştırın veya başka bir uygulamadan webhook ile başlatın",
-    "title": "Sunucuda çalıştır",
-    "description": "Sunucu, kayıtlı iş akışını sizin adınıza, bu sayfa kapalıyken bile çalıştırır. Sonuçlar sunucuda kalır.",
-    "run_heading": "Şimdi çalıştır",
+    "button": "Webhook ve entegrasyonlar",
+    "button_hint": "Başka bir uygulamadan başlatma ve adımların bağlandığı yerler",
+    "title": "Webhook ve entegrasyonlar",
+    "description": "Webhook, bu sayfa kapalıyken bile kayıtlı iş akışını sizin adınıza başlatır. Gizli anahtarlar ve MCP sunucuları tüm iş akışlarınızda ortaktır.",
     "text_label": "Okunacak metin",
-    "text_placeholder": "İsteğe bağlı. İş akışının metninin yerine geçer; parçaları yalnızca --- içeren bir satırla ayırın",
     "audio_label": "Ses dosyaları",
-    "run": "Sunucuda çalıştır",
-    "runs_heading": "Son çalıştırmalar",
-    "no_runs": "Henüz çalıştırma yok.",
     "status_queued": "Bekliyor",
     "status_running": "Çalışıyor",
     "status_done": "Tamamlandı",
     "status_failed": "Başarısız",
     "status_cancelled": "İptal edildi",
     "cancel": "İptal",
-    "invalid": "Bu iş akışı henüz çalıştırılamaz. Adımlarının kurulumunu tamamlayın.",
     "failed": "Çalıştırma başlatılamadı.",
     "not_saved": "İş akışı sunucuya kaydedilemedi. Tekrar deneyin.",
     "hook_heading": "Webhook",
@@ -189,7 +191,10 @@
     "step_dub": "Seslendirme",
     "step_audiobook": "Sesli kitap",
     "step_mix": "Arka plan miksi",
-    "step_export": "Dışa aktar"
+    "step_export": "Dışa aktar",
+    "step_llm": "LLM",
+    "step_isolate": "Ses Ayırıcı",
+    "step_sfx": "Ses efekti"
   },
   "workflow_http": {
     "server_only": "Yalnızca sunucuda çalışır",
@@ -275,12 +280,13 @@
     "example_speech": "Bir metni çevir ve sesli oku",
     "example_dub": "Bir kaydı seslendir, altına müzik koy ve kaydet",
     "example_book": "Bir belgeyi sesli kitaba dönüştür",
-    "example_transcript": "Bir kaydı yazıya dök ve çevir"
+    "example_transcript": "Bir kaydı yazıya dök ve çevir",
+    "refused_join": "Paralel dallar yalnızca sonda birleşebilir: bu adım bir klip için iki değer alırdı."
   },
   "workflow_history": {
     "button": "Geçmiş",
     "title": "Çalıştırma geçmişi",
-    "description": "Sunucudaki çalıştırmalar: Sunucu ve webhook panelinden, bir webhook'tan veya API'den. Tarayıcıda Çalıştır ile başlatılanlar burada yok.",
+    "description": "Sunucudaki tüm çalıştırmalar: tuvalden, webhook ile veya API ile.",
     "filter_status": "Durum",
     "all_statuses": "Tüm durumlar",
     "filter_workflow": "İş akışı",
@@ -301,7 +307,8 @@
     "step_running": "sürüyor",
     "step_done": "bitti",
     "step_failed": "hata",
-    "step_cancelled": "iptal edildi"
+    "step_cancelled": "iptal edildi",
+    "one_step": "tek adım"
   },
   "tts_engine": {
     "label": "Motor",
@@ -444,5 +451,64 @@
   },
   "tts_panel": {
     "history": "Geçmiş"
+  },
+  "workflow_ai": {
+    "task": "Yapılacak iş",
+    "preset_summarize": "Özetle",
+    "preset_narrate": "Anlatıcı için hazırla",
+    "preset_correct": "Hataları düzelt",
+    "preset_custom": "Kendi talimatım",
+    "about_summarize": "Metnin dilinde, ana bilgileri içeren kısa bir sürüm.",
+    "about_narrate": "Kısa cümleler, okunduğu gibi yazılmış sayılar ve kısaltmalar; liste ve bağlantı yok.",
+    "about_correct": "Yazım, dil bilgisi ve noktalama; örneğin yazıya dökme sonrası.",
+    "about_custom": "LLM tam olarak yazdığınızı yapar.",
+    "note": "Ek notlar (isteğe bağlı)",
+    "instruction": "Talimat",
+    "isolate_hint": "Konuşmayı korur, müziği ve gürültüyü kaldırır.",
+    "sfx_language": "Sesi İngilizce tarif edin.",
+    "place": "Nereye konsun",
+    "place_before": "Kayıttan önce",
+    "place_after": "Kayıttan sonra",
+    "place_under": "Arka planda",
+    "seconds": "Süre (saniye)",
+    "gain": "Efektin ses düzeyi (dB)"
+  },
+  "workflow_canvas": {
+    "run_options": "Diğer çalıştırma yolları",
+    "run_all": "Her şeyi yeniden çalıştır",
+    "run_all_hint": "Değişmeyen adımlar dahil",
+    "run_other": "Başka girdiyle çalıştır",
+    "run_other_hint": "Başka bir metin, belge veya kayıt",
+    "run_step": "Bu adımı çalıştır",
+    "run_from": "Buradan çalıştır",
+    "input_title": "Neyle çalışsın?",
+    "input_text": "Bir metin yazın veya belge ekleyin. İş akışının kendisi değişmez.",
+    "input_audio": "Kayıt ekleyin. İş akışının kendisi değişmez.",
+    "input_on_run": "Çalıştırırken sorulur",
+    "too_large": "Dosyalar çok büyük. Bir çalıştırma en fazla 50 MB alır.",
+    "clip": "Adımlarda gösterilen klip",
+    "result": "Sonuç",
+    "results": "Sonuçlar: {{count}}",
+    "reused": "Değişmedi",
+    "stale": "Güncel değil",
+    "stale_hint": "Bu sonuçtan sonra bu adım veya önceki bir adım değişti.",
+    "branch_yes": "Devam: evet",
+    "branch_no": "Devam: hayır",
+    "unready": "Kullanılamıyor",
+    "show_all": "Tümünü göster",
+    "value_gone": "Bu sonuç yer açmak için silindi. Adımı yeniden çalıştırın."
+  },
+  "workflow_templates": {
+    "group": "Kullanıma hazır",
+    "dub_many": "Birkaç dile dublaj",
+    "dub_many_about": "Tek kayıt, aynı anda üç dil.",
+    "narrate_summary": "Seslendirilmiş özet",
+    "narrate_summary_about": "LLM metni veya belgeyi kısaltır, bir ses okur.",
+    "document_book": "Belgeden sesli kitap",
+    "document_book_about": "EPUB, PDF veya TXT; bölümlü MP3 olarak Projeler’e kaydedilir.",
+    "from_app": "Başka bir uygulamadan",
+    "from_app_about": "Webhook metni alır, LLM çevirir, bir ses okur.",
+    "clean_transcript": "Temiz kayıt ve döküm",
+    "clean_transcript_about": "Müziği ve gürültüyü kaldırır, sonra konuşmayı yazıya döker."
   }
 }
