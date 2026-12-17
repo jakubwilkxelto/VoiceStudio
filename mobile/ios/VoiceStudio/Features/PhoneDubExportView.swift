@@ -29,13 +29,13 @@ struct PhoneDubExportView: View {
             else if kind != "ass" { Text(model.t("mobile.dub_advanced.export_limit")).font(.caption) }
             if busy { ProgressView(); Button(model.t("common.cancel"),systemImage: "stop") { work?.cancel() }.studioButton(.tertiary) }
         }
-        .navigationTitle(model.t("mobile.dub_advanced.exports")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("mobile.dub_advanced.exports")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t("mobile.speak.share"),systemImage: "square.and.arrow.up") { export() }.studioButton(.primary).disabled(busy || target.isEmpty).padding(.horizontal,Theme.compactInset).padding(.vertical,VSTokens.spacingGap/2)
         }
         .onAppear { leaving = false; if target.isEmpty { target = initialTarget.isEmpty ? record.request.targets.first?.code ?? "" : initialTarget } }
         .onDisappear { leaving = true; if let work { work.cancel() } else { try? FileManager.default.removeItem(at: workspace) } }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
     }
     private func export() {
         let selected = target, mode = kind, subtitleStyle = style

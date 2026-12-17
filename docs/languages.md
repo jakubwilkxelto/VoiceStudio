@@ -1,5 +1,7 @@
 # Supported Languages
 
+To change menus and labels, use the [interface language menu](electron-language-picker.md#change-the-interface-language).
+
 VoiceStudio supports **646 languages** with a total of **581k hours** of training data.
 
 This catalog describes the OmniVoice model. Other engines have their own language
@@ -33,6 +35,15 @@ the active engine; engines that do not declare it reject it. It is also a dub
 and batch-dub translation target: NLLB-200 (`uig_Arab`), Google and LLM
 translation support it; Argos needs an installed Uyghur package. Whisper cannot
 transcribe Uyghur, so it is not offered as a dub source language.
+
+## Tagalog (Filipino)
+
+Tagalog (`tl`) is a dub source and translation target (#4733). Whisper
+transcribes it; NLLB-200 (`tgl_Latn`), Google and LLM translation write it; and
+OmniVoice speaks it as Filipino (`fil`, listed below), so `tl`, `tgl`, `fil`,
+"Tagalog" and "Filipino" all resolve to the same voice language. A dub with an
+engine that does not declare it is rejected before it starts; a batch dub is not
+checked up front, so its lines with such an engine become silence with a warning.
 
 ## Right-to-left text
 

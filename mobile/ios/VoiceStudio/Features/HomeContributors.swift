@@ -76,7 +76,7 @@ struct ContributorCluster: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: shown)
         .accessibilityElement(children: .contain).accessibilityLabel(model.t("homeUi.allContributors"))
         .onAppear { shown = true }
-        .sheet(item: $selected) { item in MaintainerProfile(login: item.id, card: item.card) }
+        .vsSheet(item: $selected) { item in MaintainerProfile(login: item.id, card: item.card) }
     }
 
     private func contributorLink(_ login: String) -> some View {
@@ -145,7 +145,7 @@ private struct MaintainerProfile: View {
             }
             .background(theme.color("canvas"))
             .foregroundStyle(theme.color("text"))
-            .navigationTitle("@" + login).navigationBarTitleDisplayMode(.inline)
+            .pageTitle("@" + login).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.t("common.close")) { dismiss() }

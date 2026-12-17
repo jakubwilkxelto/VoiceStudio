@@ -22,14 +22,19 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 import sqlite3
-from api.dependencies import require_admin, require_consumer
+from api.dependencies import (
+    require_admin,
+    require_consumer,
+    require_consumer_credential,
+    require_generated_render_tier,
+)
 from core.db import db_conn, ensure_schema
 from core.config import OUTPUTS_DIR, VOICES_DIR
 from core.path_security import contained_join
 import functools
 from services.model_manager import (
     get_model, run_on_gpu_pool_guarded, GpuJobTimeoutError,
-    GpuPoolBusyError,
+    GpuPoolBusyError, CompiledInferenceAbandoned,
 )
 from services.generation_audio import save_generation_wav
 # Compatibility export used by archetype previews and the gallery renderer.
@@ -61,7 +66,10 @@ _ogg_state_lock = threading.Lock()
 _ogg_encode_locks = weakref.WeakValueDictionary()
 
 
-@router.get('/audio/{audio_id}/quality')
+@router.get(
+    '/audio/{audio_id}/quality',
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def generated_audio_quality(audio_id: str):
     """Analyze a generated WAV locally, off the async event loop."""
     from services.audio_quality import analyze_audio
@@ -116,12 +124,12 @@ async def _static_output_fallback(request: Request, name: str):
 
 @router.get(
     "/audio/{audio_id}.ogg",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/ogg"),
 )
 @router.get(
     "/audio/{audio_id}.opus",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/ogg"),
 )
 async def generated_ogg_opus(audio_id: str, request: Request):
@@ -218,7 +226,7 @@ async def audio_peaks(name: str, buckets: int = Query(2000, ge=1, le=20000)):
 
 @router.get(
     "/audio/{audio_id}.mp3",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/mpeg"),
 )
 async def generated_mp3(audio_id: str, request: Request):
@@ -667,8 +675,8 @@ def _trim_output_edges(audio_out, sample_rate):
 
     Engines pad every render with near-silence at both ends, so a plain
     Generate used to start and end with an audible blank. Same helper and
-    floor as the dub path (50 ms of context kept; internal pauses and dead
-    renders untouched). Non-tensor output passes through unchanged.
+    floor as the dub path (50 ms lead-in and 150 ms tail kept; internal pauses
+    and dead renders untouched). Non-tensor output passes through unchanged.
     """
     import torch
     from services.audio_dsp import trim_speech_padding
@@ -684,14 +692,30 @@ def _wants_edge_trim(effect_preset, duration=None):
     return (effect_preset or "broadcast") != "raw" and not duration
 
 
+def _absorb_span_margins(items, edge_silence_samples):
+    """Shorten each ('s', n) pause by the silence its neighbouring spans keep."""
+    out = []
+    for i, (kind, value) in enumerate(items):
+        if kind == "s":
+            if i > 0 and items[i - 1][0] == "a":
+                value -= edge_silence_samples(items[i - 1][1])[1]
+            if i + 1 < len(items) and items[i + 1][0] == "a":
+                value -= edge_silence_samples(items[i + 1][1])[0]
+            if value <= 0:
+                continue
+        out.append((kind, value))
+    return out
+
+
 def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
                         max_chunk_chars=0, crossfade_ms=0, dropped_sink=None,
                         pause_fill=None, trim_chunks=False):
     """Synthesize ``[(text, pause_ms), ...]`` spans and stitch silence between
     them (issue #276).
 
-    ``trim_spans`` strips each span's engine padding first, so a requested
-    pause is the pause the user hears, not pause + the engine's own silence.
+    ``trim_spans`` strips each span's engine padding first and counts the
+    short lead-in and tail a trim keeps toward the pause, so a requested
+    pause is the silence the user hears between speech.
 
     ``gen_span(text) -> torch.Tensor`` synthesizes one text span (raw model
     output). A silence buffer of ``pause_ms`` is inserted after a span when
@@ -765,7 +789,13 @@ def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
         total = sum(n for kind, n in items if kind == "s") or 1
         return torch.zeros(total, dtype=torch.float32)
 
-    from services.audio_dsp import fill_gaps
+    from services.audio_dsp import edge_silence_samples, fill_gaps
+
+    if trim_spans:
+        # A trimmed span keeps a short lead-in and its word's decay (#4711);
+        # count that silence toward the pause so the gap the user hears
+        # between speech is the pause they asked for.
+        items = _absorb_span_margins(items, edge_silence_samples)
 
     # Digital silence or room tone, per Settings (#3611).
     return torch.cat(fill_gaps(items, sample_rate, pause_fill), dim=-1)
@@ -1140,10 +1170,27 @@ def _legacy_nvidia_note() -> str:
     return ""
 
 
+def _abandoned_render_refusal() -> HTTPException:
+    """Not this request's failure: an abandoned render still holds the compile
+    thread (#4705). Owned wait/restart remedy, retryable, not a 500 report."""
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    logger.warning("Generate refused: an abandoned render still holds the model")
+    return HTTPException(
+        status_code=503, detail=COMPILED_INFERENCE_ABANDONED_MESSAGE,
+        headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
+    )
+
+
 def _oom_friendly_reraise(e):
     """Best-effort cache flush + the user-facing OOM hint shared by both
     inference paths."""
-    if isinstance(e, GpuPoolBusyError):
+    # Neither is an engine fault: the pool is full, or an abandoned render
+    # still holds the compile thread (#4705). Each has its own owned reply.
+    # By name too: model_manager can load under two module names (two classes).
+    from core.failure import is_compiled_inference_abandoned
+
+    if isinstance(e, GpuPoolBusyError) or is_compiled_inference_abandoned(e):
         raise e
 
     import gc
@@ -3016,6 +3063,8 @@ async def generate_speech(
             status_code=503, detail=str(e),
             headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
         ) from e
+    except CompiledInferenceAbandoned as e:
+        raise _abandoned_render_refusal() from e
     except InvalidBinaryError as e:
         # #1172 class: a managed engine binary is a placeholder / corrupt /
         # refused by the OS. The message carries the repair hint — surface it
@@ -3051,6 +3100,12 @@ async def generate_speech(
             raise HTTPException(status_code=400, detail=_classified) from e
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
+        from core.failure import is_compiled_inference_abandoned
+
+        # The class check above misses a CompiledInferenceAbandoned raised from
+        # model_manager loaded under its other module name; match by name.
+        if is_compiled_inference_abandoned(e):
+            raise _abandoned_render_refusal() from e
         tb = traceback.format_exc()
         logger.error("Inference failed: %s\n%s", e, tb)
         raise HTTPException(
@@ -3200,7 +3255,10 @@ def _history_item(row, text_limit: Optional[int] = None) -> dict:
     return item
 
 
-@router.get("/history", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/history",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def list_history(
     text_limit: Annotated[Optional[int], Query(ge=1, le=100_000)] = None,
 ):
@@ -3240,7 +3298,10 @@ def list_history(
     return alive
 
 
-@router.get("/history/{history_id}", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/history/{history_id}",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def get_history_item(history_id: str):
     """One take with its full text (the list may clip it, see ``text_limit``)."""
     with db_conn() as conn:

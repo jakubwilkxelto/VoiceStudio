@@ -87,7 +87,7 @@ struct VoiceToolsView: View {
             }
             if player.file != nil { AudioPlayerView(player: player) }
         }
-        .navigationTitle(model.t("tools.title")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("tools.title")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t(mode == "convert" ? "convert.convert" : "compare.compare_btn"),systemImage: "waveform") { start() }
                 .studioButton(.primary).disabled(!ready).padding(.horizontal,Theme.compactInset).padding(.vertical,VSTokens.spacingGap/2)
@@ -97,7 +97,7 @@ struct VoiceToolsView: View {
         .fileImporter(isPresented: $importing,allowedContentTypes: [.audio]) { result in
             switch result { case .success(let url): source = SelectedMedia(url: url); case .failure: model.error = ClientError("mobile.errors.file") }
         }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .contentReportSheet($reporting)
         .onChange(of: recorder.seconds) { _,seconds in if seconds >= 29 && recorder.recording { recorder.stop(); source = recorder.file.map { SelectedMedia(url: $0) } } }
         .onChange(of: phase) { _,value in if value != .active {

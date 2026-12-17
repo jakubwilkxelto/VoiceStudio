@@ -46,7 +46,7 @@ struct DubEditorView: View {
                 }
             }.disabled(saving || previewing)
         }
-        .navigationTitle(model.t("nav.dub")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("nav.dub")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t("dub.generate_dub"),systemImage: "waveform") { save() }.studioButton(.primary).disabled(saving || segments.isEmpty)
                 .padding(.horizontal,Theme.compactInset).padding(.vertical,VSTokens.spacingGap/2)
@@ -61,7 +61,7 @@ struct DubEditorView: View {
             Button(model.t("mobile.editing.replace"),role: .destructive) { if let draft = pendingImport { rememberEdit(); segments = draft.segments; voices = draft.voices; pendingImport = nil } }
             Button(model.t("common.cancel"),role: .cancel) { pendingImport = nil }
         } message: { Text(model.t("mobile.editing.replace_subtitles_detail")) }
-        .sheet(item: $exported) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $exported) { ShareSheet(items: [$0.url]) }
     }
     private func segmentCard(_ index: Int,_ segment: PhoneDubSegment) -> some View {
         let id = segment.id ?? "legacy-\(index)"

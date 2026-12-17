@@ -65,6 +65,15 @@ Clients read the same answer from `GET /engines/tts`: each engine carries
 `instruct` steers a cloned voice: CosyVoice 3, VoxCPM2) or `none`, and `tags`
 lists the reaction tags its tokenizer renders.
 
+Clients can also discover the Generate dialect in `features.inline_tags`
+on `GET /v1/audio/capabilities` and `GET /.well-known/voicestudio-speech`.
+`common` lists the shared syntax and `speed_multipliers` describes its prosody.
+`native_reactions_by_engine` adds adapter-specific reaction tags; a missing
+engine has no declared reactions. This describes syntax, not whether an
+engine is installed or available. Unrecognized tags are passed through to
+the engine and may be spoken. The descriptor covers `/generate` and MCP
+`generate_speech`, not the OpenAI-compatible synthesis endpoint.
+
 ### Every engine
 
 - **`[pause Nms]` markers** — `[pause]` (350 ms default), `[pause 500ms]`,
@@ -118,6 +127,17 @@ fields are `paragraph_gap_ms` (0–5000 ms) and `trim_engine_silence` on
 **Per-voice dictionaries.** In **Settings → Pronunciation dictionary**, the scope switch (**Language** | **This voice**) picks which dictionary you edit, export or import. A voice's own entries apply only when that saved voice speaks, and win over the language dictionary: global, then language, then the voice, then the voice for one language, with the most specific entry winning. Saved dictionaries apply in Generate, OpenAI-compatible speech, streaming TTS, Dub renders and previews, batch dubbing, and transcript-based voice conversion. OpenAI-compatible requests can select a saved voice by ID or name. Voices never see each other's entries, existing dictionaries stay as they were, and deleting a voice deletes its dictionary. Over the API, `profile_id` on `GET /pronunciation`, `/pronunciation/export`, `/pronunciation/import` and `/pronunciation/test` selects a voice (without it they act on the language dictionary only, and `replace: true` clears only that scope). Audiobook chapters still use the project lexicon only.
 
 **PLS lexicons.** **Export PLS** saves the dictionary's enabled entries as a W3C Pronunciation Lexicon (`.pls`); a lexicon holds one language, so a dictionary with entries for several languages must be exported as JSON. A deletion override (empty replacement) exports as an empty `<alias/>`. **Import** also takes `.pls` and `.xml` lexicons, so pronunciation dictionaries made for ElevenLabs, Azure or Google speech carry over. `<alias>` becomes a respelling, an IPA `<phoneme>` an IPA entry, and a CMU ARPABET `<phoneme>` (`x-cmu`, `cmu-arpabet`) a CMU entry; when a word has several readings, the one marked `prefer="true"` wins across aliases and phonemes, otherwise the first usable one. Entries take the lexicon's `xml:lang` as their language. Phonemes in other alphabets, such as X-SAMPA, or that the dictionary would reject give way to the word's next reading or are left out, and the import says how many. A lexicon with a DOCTYPE or entity declarations is refused. Over the API, `GET /pronunciation/export?format=pls` returns the lexicon, and `POST /pronunciation/parse-pls` with `{"text": ...}` returns entries for `/pronunciation/import` without saving anything.
+
+**Contextual homograph rules.** Words spelled identically can still be pronounced differently depending on neighboring words — for example:
+
+| Word | Before (flat dictionary) | After (`preceded_by` / `followed_by`) |
+|---|---|---|
+| `read` | One rule forces `"red"` or `"reed"` everywhere | `"I have **read** it"` (`preceded_by`: `have, has, had` → `red`) vs `"I will **read** it"` (`preceded_by`: `will, to, can` → `reed`) |
+| `lead` | Forces either `"leed"` or `"led"` in both senses | `"a **lead** pipe"` (`followed_by`: `pipe, paint, weight` → `led`) vs `"the team **lead**"` (keeps `leed`) |
+| `St.` | Ambiguous between street suffixes and saints | `"Main **St.**"` (`preceded_by`: `Main, Elm, Oak` → `Street`) vs `"**St.** Louis"` (`followed_by`: `Louis, Paul, Patrick` → `Saint`) |
+| `live` | Misreads adjective vs verb | `"**live** concert"` (`followed_by`: `concert, show, broadcast` → `lyve`) vs `"**live** here"` (`liv`) |
+
+Both fields are optional, accept comma-, pipe-, or newline-separated phrases, apply across all languages (LTR, RTL, and no-space CJK/Thai scripts), check strict word and clause boundaries so neighbors never match inside unrelated words (`"into read"` never matches `to`, `"lead piper"` never matches `pipe`) or bleed across sentence punctuation (`"all I had. Read page two."`), and beat unconditional entries in the same scope regardless of entry order (two-sided and longer phrases win ties). Dictionaries without context constraints keep the flat matcher with zero overhead, inline `[[…]]` overrides still take precedence per occurrence, and contextual rules round-trip cleanly in JSON exports and as `vs:preceded-by` / `vs:followed-by` attributes (`xmlns:vs="https://voicestudio.sh/ns/pls"`) in W3C PLS exports.
 
 The dictionary file picker supports UTF-8 and UTF-16 with a byte-order mark.
 

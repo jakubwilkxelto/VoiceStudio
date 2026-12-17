@@ -5,6 +5,7 @@ from fastapi import Depends, Request
 from api.dependencies import require_admin, require_desktop
 from core.auth import is_loopback
 from xelto import install
+from xelto.engine_install import ADMIN_INSTALL_ROUTES
 from xelto.policy import RouteClass, classify
 
 from .conftest import CSRF, build_app, new_client, sign_in
@@ -33,6 +34,27 @@ def _engine_app():
     def audiocpp_status(request: Request):
         return {"state": "idle",
                 "install_allowed": bool(request.client and is_loopback(request.client.host))}
+
+    # Desktop-only since upstream v0.6.1 (#4749).
+    @app.delete("/engines/sidecar/{engine_id}/install",
+                dependencies=[Depends(require_admin), Depends(require_desktop)])
+    def uninstall_sidecar(engine_id: str):
+        return {"status": "removed"}
+
+    @app.post("/engines/translation/argos/packs/install",
+              dependencies=[Depends(require_admin), Depends(require_desktop)])
+    def install_argos():
+        return {"status": "started"}
+
+    @app.post("/engines/translation/{engine_id}/install",
+              dependencies=[Depends(require_admin), Depends(require_desktop)])
+    def install_translator(engine_id: str):
+        return {"status": "started"}
+
+    @app.delete("/engines/translation/{engine_id}",
+                dependencies=[Depends(require_admin), Depends(require_desktop)])
+    def uninstall_translator(engine_id: str):
+        return {"status": "removed"}
 
     # Another desktop-only route: the override must not open it.
     @app.post("/cloud-sync/push", dependencies=[Depends(require_admin), Depends(require_desktop)])
@@ -83,6 +105,33 @@ def test_user_cannot_install(signed_in, idp):
     res = alice.post("/engines/sidecar/cosyvoice/install", headers=CSRF)
     assert res.status_code == 403
     assert res.json() == {"detail": "admin role required"}
+
+
+V061_ROUTES = [
+    ("DELETE", "/engines/sidecar/cosyvoice/install"),
+    ("POST", "/engines/translation/argos/packs/install"),
+    ("POST", "/engines/translation/argos/install"),
+    ("DELETE", "/engines/translation/argos"),
+]
+
+
+@pytest.mark.parametrize("method,path", V061_ROUTES)
+def test_only_an_admin_manages_engines_upstream_made_desktop_only(signed_in, idp, method, path):
+    assert signed_in(idp.admin).request(method, path, headers=CSRF).status_code == 200
+    res = signed_in(idp.alice).request(method, path, headers=CSRF)
+    assert res.status_code == 403
+    assert res.json() == {"detail": "admin role required"}
+
+
+def test_every_upstream_desktop_only_engine_route_is_reviewed():
+    """A new desktop-only /engines route must be admitted here on purpose."""
+    from api.routers.engines import router
+
+    gated = {
+        route.path for route in router.routes
+        if any(dep.dependency is require_desktop for dep in getattr(route, "dependencies", []))
+    }
+    assert gated == ADMIN_INSTALL_ROUTES
 
 
 def test_status_reports_install_allowed_to_admin(signed_in, idp):

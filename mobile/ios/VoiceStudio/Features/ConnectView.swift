@@ -35,8 +35,8 @@ struct ConnectView: View {
                     Button(model.t("mobile.connect.forget"), role: .destructive) { Task { await model.perform(connectionChange: true) { try await model.connection.forget(host) } } }
                 }
             }
-        }.navigationTitle(model.t("mobile.connect.title")).navigationBarTitleDisplayMode(.large)
-        .fullScreenCover(isPresented: $scanning) {
+        }.pageTitle(model.t("mobile.connect.title")).navigationBarTitleDisplayMode(.large)
+        .vsFullScreenCover(isPresented: $scanning) {
             QRScanner(onCode: { code in
                 scanning = false
                 do { let address = try PairingAddress(code, qr: true); url = address.baseURL.absoluteString; pin = address.pin ?? ""; Task { await connect() } }

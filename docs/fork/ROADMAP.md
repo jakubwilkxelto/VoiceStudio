@@ -4,33 +4,29 @@ Jedno miejsce na stan prac forka: co jest zrobione i co zostało. Szczegóły
 zmian z punktu widzenia użytkownika są w [`CHANGES.md`](CHANGES.md), a szczegóły
 techniczne w planach i opisach, do których prowadzą odnośniki.
 
-Stan na 2026-12-17. Gałąź `dev` ma upstream v0.6.0, najnowszy stable upstreamu
-to v0.6.1.
+Stan na 2026-12-17. Upstream v0.6.1 (najnowszy stable) jest na gałęzi
+`sync/v0.6.1` i czeka na merge do `dev`.
 
 ## Zrobione
 
 | Obszar | Zakres | Gdzie opisane |
 |---|---|---|
 | Reguły forka | model pracy, gałęzie, automat syncu `xelto-upstream-sync`, rejestr haków `XELTO:` | `CLAUDE.local.md` |
-| Sync z upstreamem | v0.5.8 i v0.6.0 w `dev`, z dostosowaniem polityki tras multiuser | [`CHANGES.md`](CHANGES.md) |
+| Sync z upstreamem | v0.5.8, v0.6.0 i v0.6.1, z dostosowaniem polityki tras multiuser | [`CHANGES.md`](CHANGES.md) |
 | Multiuser P0–P4 | Keycloak (OIDC, role), izolacja danych w SQLite, pliki, zadania i zdarzenia per user, tryb `strict`, wdrożenie Docker z Caddy, motyw logowania, jeden motyw w aplikacji, ukryte Pro | [`multiuser.md`](multiuser.md), `PLAN-26-10-2026.md` |
 | Silnik Wilga TTS | PL/EN, 10 głosów, CPU, bramka licencji CC BY-NC | [`wilga.md`](wilga.md) |
 | Poprawki UI i backendu (A–H) | język źródłowy dubbingu, skrypt narracji i blokada planu, tłumaczenie LLM, silnik głosu (odcisk, wybór, instalacja przez admina, postęp wag), Klonuj i Projektuj, multiuser (start serwera, wylogowanie), panel boczny | [`plans/app-ui-fixes.md`](plans/app-ui-fixes.md) |
 | Workflow na serwerze (G1–G3) | płynny canvas, workflowy na serwerze per user, uruchomienie na serwerze, webhook, `callback_url`, `audio_url`, kroki HTTP i MCP, wykonywalny Agent, sekrety | [`plans/app-ui-fixes.md`](plans/app-ui-fixes.md) (G1–G3), [`multiuser.md`](multiuser.md) |
 | Kroki media (G4) | Dubbing, Audiobook (także EPUB/PDF/TXT), Miks z tłem, Eksport; dubbing audio bez obrazu w Batch | [`plans/workflow-media-steps.md`](plans/workflow-media-steps.md) |
+| Sekcja „Głos”, etap 1 (V1–V4) | wybór silnika w Mowie z tekstu, „Moje głosy”, warianty językowe głosu, nowe Projektuj | [`plans/voice-engines.md`](plans/voice-engines.md) |
 | Użyteczność Workflow (G5) | mapa kroków, kontrola połączeń, paleta w 2 kolumnach, historia runów | [`plans/workflow-usability.md`](plans/workflow-usability.md) |
 
 ## Do zrobienia
 
-### 1. Merge `feat/voice-tts-screen` → `dev`
+### 1. Merge `sync/v0.6.1` → `dev`
 
-Na tej gałęzi jest etap 1 sekcji „Głos” (V1–V4, 11 commitów ponad `dev`).
-Najlepiej po przeglądzie z punktu 2, zrobionym na tej gałęzi. Przed merge'em:
-
-```sh
-uv run pytest tests/xelto_fork -q
-bun run test && bun run typecheck
-```
+PR do `dev`, tylko przez „Create a merge commit”. Po merge'u przebudować obraz
+(migracja upstreamu `0020` dla słownika wymowy).
 
 ### 2. Przegląd ręczny ekranów
 
@@ -90,7 +86,7 @@ Bearer dla API działają od P1 (sprawdzone na prawdziwym Keycloaku). Zostało:
 ### 4. Sekcja „Głos” niezależna od silnika
 
 Plan: [`plans/voice-engines.md`](plans/voice-engines.md). Etap 1 (V1–V4) jest
-gotowy i czeka na merge (punkt 1). Zostało:
+gotowy i jest w `dev`. Zostało:
 - warianty językowe głosu w Audiobooku i Batch (na razie mówią z nagrania
   głównego);
 - etap 2 (silniki), niezaczęty:
@@ -102,8 +98,8 @@ gotowy i czeka na merge (punkt 1). Zostało:
 
 ### 5. Porządki
 
-- Upstream v0.6.1 → `dev`: po punkcie 1, ręcznie według `CLAUDE.local.md`
-  (automat nie działa, patrz niżej), potem testy obszarów z haków.
-- Automat `xelto-upstream-sync`: jest wyłączony w GitHubie, a jego ostatnie
-  uruchomienia (20–22.11.2026) skończyły się `startup_failure`. Znaleźć
-  przyczynę i włączyć go z powrotem.
+- Workflowy GitHuba są celowo wyłączone, także nasz `xelto-upstream-sync`.
+  Kolejne stable upstreamu sprawdzamy i mergujemy ręcznie według
+  `CLAUDE.local.md` → *Synchronizacja z upstreamem*.
+- Teksty forka w 27 językach z v0.6.1, które na razie są po angielsku
+  (lista `ENGLISH_FALLBACK` w `xelto/i18n.test.ts`), jeśli będą potrzebne.

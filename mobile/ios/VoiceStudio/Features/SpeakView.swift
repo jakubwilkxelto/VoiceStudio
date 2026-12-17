@@ -70,7 +70,7 @@ struct SpeakView: View {
                 }
             }
             recentGenerations.disabled(exporting)
-        }.navigationTitle(model.t("mobile.tabs.speak")).navigationBarTitleDisplayMode(.inline)
+        }.pageTitle(model.t("mobile.tabs.speak")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Group {
                 if route == .download {
@@ -82,8 +82,8 @@ struct SpeakView: View {
         .onChange(of: model.profiles.map(\.id)) { _, _ in selection.reconcile(inventory: model.inventory, profiles: model.profiles) }
         .refreshable { if model.connection.client != nil { await model.perform { try await model.refresh() } }; await model.phone.refresh(); selection.reconcile(inventory: model.inventory, profiles: model.profiles) }
         .contentReportSheet($reporting)
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
-        .sheet(item: $deleting) { item in
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $deleting) { item in
             DeleteConfirmation(title: model.t("mobile.ios.delete_generation")) {
                 Task { await model.perform { try await model.api().deleteHistory(item.id); model.history = try await model.api().history() } }
             }

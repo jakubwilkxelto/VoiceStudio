@@ -34,7 +34,7 @@ Czy aplikacja jest zrobiona pod OmniVoice? Częściowo. Projekt wyrósł z „Om
 - nowe tabele sklasyfikowane w `USER_TABLES`/`GLOBAL_TABLES` (`backend/xelto/db_views.py`, test `tests/xelto_fork/test_table_classification.py`);
 - każdy krok to osobna gałąź `feat/*` od `dev`.
 
-Stan: plan zatwierdzony 2026-12-15 (pozycja w `docs/fork/ROADMAP.md`). Etap 1 (V1–V4) wdrożony na `feat/voice-tts-screen`.
+Stan: plan zatwierdzony 2026-12-15 (pozycja w `docs/fork/ROADMAP.md`). Etap 1 (V1–V4) wdrożony, w `dev`.
 
 **Zmiany względem planu przy wdrożeniu:**
 - V3: warianty nie są w tabeli, tylko w plikach obok nagrań profilu (`VOICES_DIR/{id}.variants.json` i `{id}-var-{lang}-{hex}.ext`). Łańcuch migracji forka działa tylko w multiuser, a kolumna w `voice_profiles` wymagałaby migracji upstreamu. Prefiks `{id}` daje w multiuser właściciela profilu (file guard, resolver `_profile`). Sprzątanie po usunięciu profilu: owinięcie `core.event_bus.emit` (`profiles`/`deleted`). Wariant działa w `/generate`, `/convert`, dubbingu (render i podgląd), `/v1/audio/speech` i `/ws/tts`. Audiobook i Batch na razie mówią z nagrania głównego.

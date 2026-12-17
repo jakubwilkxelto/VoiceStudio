@@ -3,7 +3,13 @@ import { localDataIdentity } from './local-data-identity';
 import { decideMissingRuntime, runtimeWasInstalled } from './runtime-repair';
 import { windowsRocmInstalled, windowsRocmRequested } from './runtime-windows-rocm';
 import { runtimeProjectReady } from './runtime-readiness';
-import { cpuSetupOffered, rememberTorchVariant, saveTorchVariant } from './torch-choice';
+import {
+  cpuSetupOffered,
+  forgetSavedCpuChoice,
+  rememberTorchVariant,
+  saveTorchVariant,
+  savedCpuChoiceActive,
+} from './torch-choice';
 import { runRuntimeProbe } from './runtime-probe';
 import {
   needsManagedRuntime,
@@ -901,10 +907,21 @@ export function spawnFailureMessage(
 /** Waits before each retry of a launch the OS timed out (#4035). */
 export const SPAWN_RETRY_DELAYS_MS = [2_000, 5_000];
 
-function runtimeFailureMessage(error: unknown): string {
-  return error instanceof RuntimeLaunchRefusedError
-    ? spawnFailureMessage(error.program, error.cause)
-    : errorMessage(error);
+/** A launch that failed before the backend ran. Any raw spawn error is named
+ *  by its program too, not only refusals the runtime probes catch: a bare
+ *  `spawn UNKNOWN` tells the user nothing (#4596). */
+export function runtimeFailureMessage(error: unknown): string {
+  if (error instanceof RuntimeLaunchRefusedError)
+    return spawnFailureMessage(error.program, error.cause);
+  const spawnError = error as NodeJS.ErrnoException | undefined;
+  if (
+    typeof spawnError?.syscall === 'string' &&
+    spawnError.syscall.startsWith('spawn') &&
+    typeof spawnError.path === 'string' &&
+    spawnError.path
+  )
+    return spawnFailureMessage(spawnError.path, error);
+  return errorMessage(error);
 }
 
 /** A backend that Windows stopped from loading one of its files names who did
@@ -1549,6 +1566,7 @@ export class BackendSupervisor extends EventEmitter<{
         status.smartAppControlWarning = true;
     }
     if (this.cpuSetupAvailable()) status.cpuSetupAvailable = true;
+    if (this.detectedBuildAvailable()) status.detectedBuildAvailable = true;
     if (this.cpuRestartAvailable()) status.cpuRestartAvailable = true;
     if (this.stage === 'crashed' && this.autoRestartAt !== undefined)
       status.autoRestartAt = this.autoRestartAt;
@@ -2097,6 +2115,38 @@ export class BackendSupervisor extends EventEmitter<{
       choice: resolveTorchVariant(),
       cpuApplies: cpuTorchApplies(process.platform, process.arch),
     });
+  }
+
+  /**
+   * A CPU choice saved by an earlier setup outlives an uninstall, and the setup
+   * screen then showed "CPU build (set by you)" with no way back (#4730). Offer the
+   * build this host would get without it, before an install starts.
+   */
+  private detectedBuildAvailable(): boolean {
+    if (this.stage !== 'setup_required' || this.setupIssue) return false;
+    if (!app.isPackaged || !runtimeSetupSupported() || !savedCpuChoiceActive()) return false;
+    const { OMNIVOICE_TORCH_VARIANT: _saved, ...unpinned } = process.env;
+    // Only CPU versus GPU matters here. The legacy-card check behind cu126 runs
+    // nvidia-smi synchronously, which must not block the status getter; the
+    // setup hardware probe primes it once the saved choice is gone.
+    const choice = resolveTorchVariant(
+      unpinned,
+      process.platform,
+      process.arch,
+      undefined,
+      () => false,
+    );
+    return choice.variant !== 'cpu';
+  }
+
+  /** Forget the saved CPU choice; setup then names and installs the detected build. */
+  useDetectedBuild(): void {
+    if (!this.detectedBuildAvailable()) return;
+    if (!forgetSavedCpuChoice()) return;
+    this.setupHardware = undefined;
+    this.setupHardwareProbed = false;
+    this.setupHardwareGeneration += 1;
+    this.emitStatus();
   }
 
   /** Give up on the CUDA download, even a stuck one, and install the smaller CPU build. */
