@@ -5,6 +5,8 @@ import { xeltoCloneUsable } from '@/xelto/use-in-clone'; // XELTO: fork E5
 import { useXeltoTtsScope } from '@/xelto/tts-engine-choice'; // XELTO: fork V1
 import { useXeltoNavLabel } from '@/xelto/nav-hints'; // XELTO: fork V1
 import { useXeltoAddVoiceRequest } from '@/xelto/add-voice-request'; // XELTO: fork V2
+import { XeltoTtsPanelButtons, XeltoTtsSidePanel } from '@/xelto/tts-side-panel'; // XELTO: fork N3
+import { useXeltoQuickStart } from '@/xelto/quick-start'; // XELTO: fork N4
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
 import { useReferenceTranscript } from '@/hooks/use-reference-transcript';
@@ -52,14 +54,13 @@ export function ClonePage() {
   const titleInset = usePageTitleInset();
   const navigate = useNavigate();
   const selectedTake = useSelectedTake();
-  const { generate, isGenerating } = useGenerateClone();
+  const { generate, isGenerating, cloneBlocker } = useGenerateClone(); // XELTO: cloneBlocker (fork N4)
   const demo = useCloneDemo();
   // One setup for the notice and the composer: choosing a voice swaps one for
   // the other, and a download must keep its progress and Cancel across that.
   const setup = useEngineSetup('clone');
   const { panel, editingProfileId, libraryTab } = useWorkspace();
   const setPanel = (panel: 'voice' | null) => setWorkspace({ panel });
-  const setLibraryTab = (libraryTab: 'voices' | 'takes') => setWorkspace({ libraryTab });
   useEffect(() => {
     if (selectedTake) setWorkspace({ panel: null });
   }, [selectedTake]);
@@ -79,6 +80,7 @@ export function ClonePage() {
   const hasVoice = selectedId ? Boolean(selectedVoice) : Boolean(reference.file?.size);
   const [changingVoice, setChangingVoice] = useState(false);
   useXeltoAddVoiceRequest(() => setChangingVoice(true)); // XELTO: fork V2 (Gallery → New voice → Clone)
+  useXeltoQuickStart(hasVoice && !demo && cloneBlocker === null, generate); // XELTO: fork N4 (Home → Generate)
   const [showDemoCoachmark, setShowDemoCoachmark] = useState(false);
   const [skippedFile, setSkippedFile] = useState<File | null>(null);
   const savingUpload =
@@ -197,18 +199,13 @@ export function ClonePage() {
                 <CaptionsIcon data-icon="inline-start" />
                 <span className="@max-lg/clone-header:sr-only">{t('dub.import_srt')}</span>
               </Link>
-              <Button
-                variant="ghost"
-                size="sm"
-                title={t('clone.history_title')}
-                onClick={() => {
-                  setLibraryTab('takes');
-                  setWorkspace({ libraryOpen: true });
+              {/* XELTO: fork N3 — Settings and History open the side panel, not the library */}
+              <XeltoTtsPanelButtons
+                onOpen={() => {
+                  openTake(null);
+                  setWorkspace({ panel: null, editingProfileId: null });
                 }}
-              >
-                <HistoryIcon data-icon="inline-start" />
-                <span className="@max-lg/clone-header:sr-only">{t('clone.history_title')}</span>
-              </Button>
+              />
             </div>
           </header>
           <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-5 overflow-y-auto px-6 pt-6 pb-4">
@@ -324,6 +321,10 @@ export function ClonePage() {
           >
             <ReferencePanel transcription={transcription} />
           </WorkspacePane>
+        )}
+        {/* XELTO: fork N3 — steps aside while another pane is open */}
+        {!editingProfile && !selectedTake && !(panel && !choosingVoice && !savingUpload) && (
+          <XeltoTtsSidePanel disabled={isGenerating} />
         )}
       </div>
       <div className="sr-only" role="status" aria-live="polite">

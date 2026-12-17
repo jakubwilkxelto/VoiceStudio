@@ -4,8 +4,7 @@ Jedno miejsce na stan prac forka: co jest zrobione i co zostało. Szczegóły
 zmian z punktu widzenia użytkownika są w [`CHANGES.md`](CHANGES.md), a szczegóły
 techniczne w planach i opisach, do których prowadzą odnośniki.
 
-Stan na 2026-12-17. Upstream v0.6.1 (najnowszy stable) jest na gałęzi
-`sync/v0.6.1` i czeka na merge do `dev`.
+Stan na 2026-12-17. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 
 ## Zrobione
 
@@ -20,13 +19,23 @@ Stan na 2026-12-17. Upstream v0.6.1 (najnowszy stable) jest na gałęzi
 | Kroki media (G4) | Dubbing, Audiobook (także EPUB/PDF/TXT), Miks z tłem, Eksport; dubbing audio bez obrazu w Batch | [`plans/workflow-media-steps.md`](plans/workflow-media-steps.md) |
 | Sekcja „Głos”, etap 1 (V1–V4) | wybór silnika w Mowie z tekstu, „Moje głosy”, warianty językowe głosu, nowe Projektuj | [`plans/voice-engines.md`](plans/voice-engines.md) |
 | Użyteczność Workflow (G5) | mapa kroków, kontrola połączeń, paleta w 2 kolumnach, historia runów | [`plans/workflow-usability.md`](plans/workflow-usability.md) |
+| Batch na poziomie Dubbingu (B5) i UI bliżej ElevenLabs (N1–N4) | język mówiony, warianty głosu, dopasowanie długich fraz i jakość tłumaczenia w Batch; grupa „Audio”, Izolator głosu, panel w Mowie z tekstu, szybki start | [`plans/batch-and-elevenlabs-ui.md`](plans/batch-and-elevenlabs-ui.md); gałęzie `feat/batch-parity` i `feat/elevenlabs-ui`, jeszcze nie w `dev` |
 
 ## Do zrobienia
 
-### 1. Merge `sync/v0.6.1` → `dev`
+### 1. Merge Batch i UI → `dev`, potem następny etap
 
-PR do `dev`, tylko przez „Create a merge commit”. Po merge'u przebudować obraz
-(migracja upstreamu `0020` dla słownika wymowy).
+- Sprawdzić w Dockerze scenariusze z planu
+  ([`batch-and-elevenlabs-ui.md`](plans/batch-and-elevenlabs-ui.md) →
+  Weryfikacja) na prawdziwych modelach i zmergować obie gałęzie do `dev`.
+  Przy przebudowie obrazu wejdzie też migracja upstreamu `0020`.
+- **Następny etap:** Workflowy oraz większa baza LLM i silników instalowanych
+  z UI (punkt 4, etap 2).
+- Odłożone z tego planu:
+  - Batch: osobny głos dla każdego mówcy i oddzielenie oryginalnej mowy od tła
+    (przy „Zachowaj tło” pod dubbingiem dalej słychać oryginalny głos);
+  - obserwowany folder (tylko desktop) nie wysyła nowych ustawień Batch:
+    wysyła je natywny helper w Ruście (`native/desktop-bridge`).
 
 ### 2. Przegląd ręczny ekranów
 

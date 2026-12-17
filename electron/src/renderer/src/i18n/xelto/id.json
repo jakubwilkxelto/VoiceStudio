@@ -407,13 +407,42 @@
     "lock_failed": "Suara disimpan, tetapi varian yang dipilih tidak dapat dipertahankan sebagai sampelnya: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Tambah video atau audio",
+    "drop_media": "Jatuhkan beberapa rekaman di sini untuk menambahkannya ke antrean.",
+    "warnings": "Baris yang perlu diperiksa: {{count}}",
+    "language_needed": "Bahasa yang diucapkan tidak dapat dikenali dengan pasti. Pilih bahasanya lalu jalankan lagi.",
+    "language_retry": "Atur bahasa dan coba lagi",
+    "quality_needs_llm": "Autofit dan Cinematic memerlukan penyedia LLM.",
+    "watch_note": "Folder yang dipantau belum memakai pengaturan ini.",
+    "all_languages": "Semua bahasa"
+  },
+  "upstream_nav": {
+    "stories": "Naskah"
+  },
+  "upstream_home": {
+    "tools": "Bandingkan suara dan periksa apakah baris muat dalam waktunya."
+  },
+  "upstream_nav_new": {
+    "studio": "Studio",
+    "audio": "Audio",
+    "voice_changer": "Pengubah Suara",
+    "voice_isolator": "Pemisah Suara"
+  },
+  "isolator": {
+    "hint": "Mempertahankan ucapan dalam rekaman dan menghapus musik serta derau. Hingga {{minutes}} menit.",
+    "drop": "Jatuhkan audio atau video di sini, atau klik untuk memilih",
+    "run": "Pisahkan suara",
+    "running": "Memisahkan suara…",
+    "download_and_run": "Unduh model dan pisahkan suara",
+    "model_needed": "Model pemisahan belum diunduh. Model diunduh sekali saat Anda memulai.",
+    "ask_admin": "Administrator harus mengunduh model pemisahan terlebih dahulu.",
+    "unavailable": "Pemisahan suara tidak ada dalam instalasi ini.",
+    "result": "Suara saja"
+  },
+  "home": {
+    "quick_text": "Ketik teks dan dengarkan dengan suara Anda"
+  },
+  "tts_panel": {
+    "history": "Riwayat"
   }
 }

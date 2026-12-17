@@ -1,0 +1,11 @@
+/* XELTO fork N1: icon colours of the Audio group. */
+.workspace-nav-icon[data-tone='audio'],
+.workspace-nav-icon[data-tone='voice-changer'] {
+  --workspace-icon-accent: var(--color-indigo-500);
+}
+.workspace-nav-icon[data-tone='voice-isolator'] {
+  --workspace-icon-accent: var(--color-cyan-500);
+}
+.workspace-nav-icon[data-tone='sound-effects'] {
+  --workspace-icon-accent: var(--color-amber-500);
+}

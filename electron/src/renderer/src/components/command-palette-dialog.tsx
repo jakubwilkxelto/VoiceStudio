@@ -24,6 +24,7 @@ import { formatRelative } from '@/features/clone/format';
 import { matchingCommands, recentTakes, takeLength, type CommandItem } from './command-palette-items';
 import { useXeltoCommands } from '@/xelto/admin-visibility'; // XELTO: hide admin commands
 import { useXeltoNavLabel } from '@/xelto/nav-hints'; // XELTO: fork V1
+import { useXeltoAudioCommands } from '@/xelto/audio-nav'; // XELTO: fork N1
 import { CommandPaletteSearchStatus } from './command-palette-search-status';
 import {
   AudioLinesIcon,
@@ -91,6 +92,7 @@ export function CommandPaletteDialog({
   const profiles = useProfiles();
   const generation = useGenerateClone();
   const xeltoCloneLabel = useXeltoNavLabel('/clone'); // XELTO: fork V1
+  const xeltoAudioCommands = useXeltoAudioCommands(t('nav.workspaces')); // XELTO: fork N1
   useEffect(() => {
     setQuery('');
     setActiveId(undefined);
@@ -216,6 +218,7 @@ export function CommandPaletteDialog({
       keywords: ['tools', 'compare', 'convert'],
       run: () => navigate({ to: '/tools' }),
     },
+    ...xeltoAudioCommands, // XELTO: fork N1
     {
       id: 'integrations',
       label: t('integrationCatalog.title'),

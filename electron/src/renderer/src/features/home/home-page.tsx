@@ -44,6 +44,7 @@ import {
 import { ArrowRightIcon, AudioLinesIcon, LibraryIcon, FolderOpenIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useXeltoNavHint, useXeltoNavLabel } from '@/xelto/nav-hints'; // XELTO: fork E5, V1
+import { XeltoHomeQuickStart } from '@/xelto/home-quick-start'; // XELTO: fork N4
 
 interface Destination {
   to: string;
@@ -335,6 +336,7 @@ export function HomePage() {
       </WorkspaceHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="home-content mx-auto w-full max-w-6xl">
+          <XeltoHomeQuickStart /> {/* XELTO: fork N4 */}
           <div className="home-launcher" data-returning={Boolean(featured)}>
             {featured && (
               <section aria-labelledby="home-continue" className="home-launcher-column">

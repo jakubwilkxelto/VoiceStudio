@@ -26,6 +26,16 @@ export const UPSTREAM_GROUPS: Record<string, string> = {
   workflow_steps: 'workflows', // fork G2.2: workflows.step_http
   settings_skills: 'settings', // fork G2.3: settings.llmskills_workflow_agent_*
   gallery_zones: 'gallery', // fork V2: gallery.zone_mine
+  upstream_nav_new: 'nav', // fork N1: nav.audio, nav.voice_changer…
+};
+
+/**
+ * Fork groups that replace upstream's own text, where a name is used in too many
+ * places for a hook in each (fork N1: Stories is "Script" inside "Studio").
+ */
+export const UPSTREAM_OVERRIDES: Record<string, string> = {
+  upstream_nav: 'nav',
+  upstream_home: 'homeUi',
 };
 
 /**
@@ -41,6 +51,12 @@ function fillUpstreamGroups(locale: string) {
       .map(([group, target]) => [target, catalog[group]]),
   );
   i18next.addResourceBundle(locale, 'translation', upstream, true, false);
+  const replaced = Object.fromEntries(
+    Object.entries(UPSTREAM_OVERRIDES)
+      .filter(([group]) => catalog[group])
+      .map(([group, target]) => [target, catalog[group]]),
+  );
+  i18next.addResourceBundle(locale, 'translation', replaced, true, true);
 }
 
 let filling = false;

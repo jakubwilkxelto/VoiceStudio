@@ -415,5 +415,34 @@
     "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
     "watch_note": "The watch folder does not use these settings yet.",
     "all_languages": "All languages"
+  },
+  "upstream_nav": {
+    "stories": "Script"
+  },
+  "upstream_home": {
+    "tools": "Compare voices and check how lines fit."
+  },
+  "upstream_nav_new": {
+    "studio": "Studio",
+    "audio": "Audio",
+    "voice_changer": "Voice Changer",
+    "voice_isolator": "Voice Isolator"
+  },
+  "isolator": {
+    "hint": "Keeps the speech of a recording and removes music and noise. Up to {{minutes}} minutes.",
+    "drop": "Drop audio or video here, or click to choose",
+    "run": "Isolate voice",
+    "running": "Separating the voice…",
+    "download_and_run": "Download model and isolate voice",
+    "model_needed": "The separation model is not downloaded yet. It is fetched once, when you start.",
+    "ask_admin": "An administrator has to download the separation model first.",
+    "unavailable": "Voice isolation is missing from this install.",
+    "result": "Voice only"
+  },
+  "home": {
+    "quick_text": "Type a text and hear it in your voice"
+  },
+  "tts_panel": {
+    "history": "History"
   }
 }

@@ -407,13 +407,42 @@
     "lock_failed": "La voix a été enregistrée, mais la variante choisie n’a pas pu être conservée comme échantillon : {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Ajouter une vidéo ou un audio",
+    "drop_media": "Déposez ici plusieurs enregistrements pour les ajouter à la file.",
+    "warnings": "Lignes à vérifier : {{count}}",
+    "language_needed": "La langue parlée n’a pas pu être reconnue avec certitude. Choisissez-la et relancez la tâche.",
+    "language_retry": "Définir la langue et réessayer",
+    "quality_needs_llm": "Autofit et Cinematic nécessitent un fournisseur LLM.",
+    "watch_note": "Le dossier surveillé n’utilise pas encore ces réglages.",
+    "all_languages": "Toutes les langues"
+  },
+  "upstream_nav": {
+    "stories": "Script"
+  },
+  "upstream_home": {
+    "tools": "Comparez des voix et vérifiez si les lignes tiennent dans leur durée."
+  },
+  "upstream_nav_new": {
+    "studio": "Studio",
+    "audio": "Audio",
+    "voice_changer": "Changeur de voix",
+    "voice_isolator": "Isolateur de voix"
+  },
+  "isolator": {
+    "hint": "Garde la parole d’un enregistrement et retire la musique et le bruit. Jusqu’à {{minutes}} minutes.",
+    "drop": "Déposez un audio ou une vidéo ici, ou cliquez pour choisir",
+    "run": "Isoler la voix",
+    "running": "Séparation de la voix…",
+    "download_and_run": "Télécharger le modèle et isoler la voix",
+    "model_needed": "Le modèle de séparation n’est pas encore téléchargé. Il l’est une seule fois, au lancement.",
+    "ask_admin": "Un administrateur doit d’abord télécharger le modèle de séparation.",
+    "unavailable": "L’isolation de la voix manque dans cette installation.",
+    "result": "Voix seule"
+  },
+  "home": {
+    "quick_text": "Saisissez un texte et écoutez-le avec votre voix"
+  },
+  "tts_panel": {
+    "history": "Historique"
   }
 }

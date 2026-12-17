@@ -407,13 +407,42 @@
     "lock_failed": "De stem is opgeslagen, maar de gekozen variant kon niet als fragment worden bewaard: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Video of audio toevoegen",
+    "drop_media": "Sleep meerdere opnamen hierheen om ze in de wachtrij te zetten.",
+    "warnings": "Te controleren regels: {{count}}",
+    "language_needed": "De gesproken taal kon niet betrouwbaar worden herkend. Kies de taal en start de taak opnieuw.",
+    "language_retry": "Taal instellen en opnieuw proberen",
+    "quality_needs_llm": "Autofit en Cinematic hebben een LLM-provider nodig.",
+    "watch_note": "De bewaakte map gebruikt deze instellingen nog niet.",
+    "all_languages": "Alle talen"
+  },
+  "upstream_nav": {
+    "stories": "Script"
+  },
+  "upstream_home": {
+    "tools": "Vergelijk stemmen en controleer of regels binnen de tijd passen."
+  },
+  "upstream_nav_new": {
+    "studio": "Studio",
+    "audio": "Audio",
+    "voice_changer": "Stemwisselaar",
+    "voice_isolator": "Stemisolator"
+  },
+  "isolator": {
+    "hint": "Behoudt de spraak van een opname en verwijdert muziek en ruis. Tot {{minutes}} minuten.",
+    "drop": "Sleep audio of video hierheen, of klik om te kiezen",
+    "run": "Stem isoleren",
+    "running": "Stem wordt gescheiden…",
+    "download_and_run": "Model downloaden en stem isoleren",
+    "model_needed": "Het scheidingsmodel is nog niet gedownload. Dat gebeurt eenmalig bij het starten.",
+    "ask_admin": "Een beheerder moet eerst het scheidingsmodel downloaden.",
+    "unavailable": "Stemisolatie ontbreekt in deze installatie.",
+    "result": "Alleen stem"
+  },
+  "home": {
+    "quick_text": "Typ een tekst en hoor hem in jouw stem"
+  },
+  "tts_panel": {
+    "history": "Geschiedenis"
   }
 }

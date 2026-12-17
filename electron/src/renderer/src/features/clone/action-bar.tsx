@@ -58,6 +58,7 @@ import { useCloneDemo } from '@/hooks/use-clone-demo';
 import { useEngines } from '@/hooks/use-engines'; // XELTO: fork V1
 import { xeltoSliderApplies } from '@/xelto/tts-engine-choice'; // XELTO: fork V1
 import { XeltoTtsEnginePicker } from '@/xelto/tts-engine-picker'; // XELTO: fork V1
+import { useXeltoTtsPanelShown } from '@/xelto/tts-panel-state'; // XELTO: fork N3
 
 const SLIDERS: SliderSpec[] = [
   {
@@ -249,6 +250,7 @@ export function VoiceControls({ size = 'icon-lg' }: { size?: 'icon-sm' | 'icon-l
 export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
   const { t } = useTranslation();
   const demo = useCloneDemo();
+  const xeltoPanel = useXeltoTtsPanelShown(); // XELTO: fork N3 (the side panel holds these controls)
   const mac = isMac();
   const readinessId = useId();
   const {
@@ -310,14 +312,14 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
         />
       )}
       {/* XELTO: fork V1 — per-take engine, on its own row above the controls */}
-      <XeltoTtsEnginePicker disabled={isGenerating} />
+      {!xeltoPanel && <XeltoTtsEnginePicker disabled={isGenerating} />} {/* XELTO: fork N3 */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-0.5">
           <EngineLanguagePicker />
           <PresetVoicePicker />
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
           <QualityControls />
-          <VoiceControls />
+          {!xeltoPanel && <VoiceControls />} {/* XELTO: fork N3 */}
           <EmotionControls />
           {!demo && !isGenerating && <ExpressionTip />}
         </div>

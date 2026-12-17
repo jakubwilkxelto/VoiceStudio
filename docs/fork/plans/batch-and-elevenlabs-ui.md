@@ -1,5 +1,15 @@
 # Batch Dubbing na poziomie Dubbingu i UI bliżej ElevenLabs
 
+> **Stan (2026-12-17): wszystkie etapy napisane**, testy automatyczne przechodzą.
+> Zostało sprawdzenie ręczne w Dockerze (koniec dokumentu). Różnice względem planu:
+> - język mówiony jest głosowany przed pełną transkrypcją, więc nagranie jest
+>   transkrybowane raz, a nie dwa razy;
+> - wariant głosu jest kopiowany do katalogu zadania zamiast trzymania `lease`,
+>   bo usunięcie wariantu nie sprawdza `lease`;
+> - obserwowany folder nie dostał nowych opcji (natywny helper w Ruście);
+> - nazwę „Scenariusz” ustawia podmiana tekstu upstreamu (`UPSTREAM_OVERRIDES`
+>   w `xelto/i18n.ts`), więc działa wszędzie bez haków na każdym ekranie.
+
 ## Context
 
 - **Batch** ma osobny pipeline (`backend/api/routers/batch.py`) i nie dostał większości poprawek forka z Dubbingu. Krok „Dubbing” w Workflow używa tej samej kolejki, więc ma te same braki. Trzeba to naprawić przed etapem Workflow.

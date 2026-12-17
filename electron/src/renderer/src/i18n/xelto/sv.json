@@ -407,13 +407,42 @@
     "lock_failed": "Rösten sparades, men den valda varianten kunde inte behållas som dess prov: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Lägg till video eller ljud",
+    "drop_media": "Släpp flera inspelningar här för att lägga dem i kön.",
+    "warnings": "Rader att kontrollera: {{count}}",
+    "language_needed": "Det talade språket kunde inte kännas igen säkert. Välj det och kör jobbet igen.",
+    "language_retry": "Ange språk och försök igen",
+    "quality_needs_llm": "Autofit och Cinematic kräver en LLM-leverantör.",
+    "watch_note": "Den bevakade mappen använder inte de här inställningarna ännu.",
+    "all_languages": "Alla språk"
+  },
+  "upstream_nav": {
+    "stories": "Manus"
+  },
+  "upstream_home": {
+    "tools": "Jämför röster och kontrollera om raderna ryms i tiden."
+  },
+  "upstream_nav_new": {
+    "studio": "Studio",
+    "audio": "Ljud",
+    "voice_changer": "Röständrare",
+    "voice_isolator": "Röstisolering"
+  },
+  "isolator": {
+    "hint": "Behåller talet i en inspelning och tar bort musik och brus. Upp till {{minutes}} minuter.",
+    "drop": "Släpp ljud eller video här, eller klicka för att välja",
+    "run": "Isolera rösten",
+    "running": "Separerar rösten…",
+    "download_and_run": "Ladda ner modellen och isolera rösten",
+    "model_needed": "Separationsmodellen är inte nedladdad ännu. Den hämtas en gång, när du startar.",
+    "ask_admin": "En administratör måste först ladda ner separationsmodellen.",
+    "unavailable": "Röstisolering saknas i den här installationen.",
+    "result": "Endast röst"
+  },
+  "home": {
+    "quick_text": "Skriv en text och hör den med din röst"
+  },
+  "tts_panel": {
+    "history": "Historik"
   }
 }

@@ -407,13 +407,42 @@
     "lock_failed": "บันทึกเสียงแล้ว แต่ไม่สามารถเก็บตัวเลือกที่เลือกไว้เป็นตัวอย่างได้: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "เพิ่มวิดีโอหรือเสียง",
+    "drop_media": "วางไฟล์บันทึกหลายไฟล์ที่นี่เพื่อเพิ่มลงในคิว",
+    "warnings": "บรรทัดที่ควรตรวจสอบ: {{count}}",
+    "language_needed": "ไม่สามารถระบุภาษาที่พูดได้อย่างแน่ชัด เลือกภาษาแล้วเรียกใช้งานอีกครั้ง",
+    "language_retry": "ตั้งค่าภาษาแล้วลองใหม่",
+    "quality_needs_llm": "Autofit และ Cinematic ต้องมีผู้ให้บริการ LLM",
+    "watch_note": "โฟลเดอร์ที่เฝ้าดูยังไม่ใช้การตั้งค่าเหล่านี้",
+    "all_languages": "ทุกภาษา"
+  },
+  "upstream_nav": {
+    "stories": "บท"
+  },
+  "upstream_home": {
+    "tools": "เปรียบเทียบเสียงและตรวจสอบว่าบรรทัดพอดีกับเวลาหรือไม่"
+  },
+  "upstream_nav_new": {
+    "studio": "สตูดิโอ",
+    "audio": "เสียง",
+    "voice_changer": "เปลี่ยนเสียง",
+    "voice_isolator": "แยกเสียงพูด"
+  },
+  "isolator": {
+    "hint": "เก็บเสียงพูดในไฟล์บันทึกและลบดนตรีกับเสียงรบกวน สูงสุด {{minutes}} นาที",
+    "drop": "วางไฟล์เสียงหรือวิดีโอที่นี่ หรือคลิกเพื่อเลือก",
+    "run": "แยกเสียงพูด",
+    "running": "กำลังแยกเสียงพูด…",
+    "download_and_run": "ดาวน์โหลดโมเดลและแยกเสียงพูด",
+    "model_needed": "ยังไม่ได้ดาวน์โหลดโมเดลแยกเสียง ระบบจะดาวน์โหลดครั้งเดียวเมื่อคุณเริ่ม",
+    "ask_admin": "ผู้ดูแลระบบต้องดาวน์โหลดโมเดลแยกเสียงก่อน",
+    "unavailable": "การติดตั้งนี้ไม่มีการแยกเสียงพูด",
+    "result": "เฉพาะเสียงพูด"
+  },
+  "home": {
+    "quick_text": "พิมพ์ข้อความแล้วฟังด้วยเสียงของคุณ"
+  },
+  "tts_panel": {
+    "history": "ประวัติ"
   }
 }

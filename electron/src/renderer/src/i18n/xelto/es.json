@@ -407,13 +407,42 @@
     "lock_failed": "La voz se guardó, pero no se pudo conservar la variante elegida como su muestra: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Añadir vídeo o audio",
+    "drop_media": "Suelta aquí varias grabaciones para añadirlas a la cola.",
+    "warnings": "Líneas por revisar: {{count}}",
+    "language_needed": "No se pudo reconocer con seguridad el idioma hablado. Elígelo y vuelve a ejecutar el trabajo.",
+    "language_retry": "Definir idioma y reintentar",
+    "quality_needs_llm": "Autofit y Cinematic necesitan un proveedor de LLM.",
+    "watch_note": "La carpeta vigilada todavía no usa estos ajustes.",
+    "all_languages": "Todos los idiomas"
+  },
+  "upstream_nav": {
+    "stories": "Guion"
+  },
+  "upstream_home": {
+    "tools": "Compara voces y comprueba si las líneas caben en su tiempo."
+  },
+  "upstream_nav_new": {
+    "studio": "Estudio",
+    "audio": "Audio",
+    "voice_changer": "Cambiador de voz",
+    "voice_isolator": "Aislador de voz"
+  },
+  "isolator": {
+    "hint": "Conserva el habla de una grabación y elimina la música y el ruido. Hasta {{minutes}} minutos.",
+    "drop": "Suelta audio o vídeo aquí, o haz clic para elegir",
+    "run": "Aislar voz",
+    "running": "Separando la voz…",
+    "download_and_run": "Descargar modelo y aislar voz",
+    "model_needed": "El modelo de separación aún no está descargado. Se descarga una sola vez, al empezar.",
+    "ask_admin": "Primero un administrador debe descargar el modelo de separación.",
+    "unavailable": "A esta instalación le falta el aislamiento de voz.",
+    "result": "Solo voz"
+  },
+  "home": {
+    "quick_text": "Escribe un texto y escúchalo con tu voz"
+  },
+  "tts_panel": {
+    "history": "Historial"
   }
 }

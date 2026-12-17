@@ -71,6 +71,7 @@ GET /archetypes/previews/status
 GET /archetypes/{archetype_id}
 GET /archetypes/{archetype_id}/preview
 GET /archetypes/{archetype_id}/preview/state
+GET /audio-isolation/status
 GET /audio-peaks/{name}
 GET /audio/{audio_id}.mp3
 GET /audio/{audio_id}.ogg
@@ -252,6 +253,7 @@ POST /api/settings/storage/temp/clear
 POST /api/sfx/generate
 POST /archetypes/previews/check
 POST /archetypes/{archetype_id}/use
+POST /audio-isolation
 POST /audiobook
 POST /audiobook/cover
 POST /audiobook/import

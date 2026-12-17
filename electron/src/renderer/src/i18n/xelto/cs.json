@@ -407,13 +407,42 @@
     "lock_failed": "Hlas byl uložen, ale vybranou variantu se nepodařilo zachovat jako jeho ukázku: {{error}}"
   },
   "batch": {
-    "add_media": "Add video or audio",
-    "drop_media": "Drop several recordings here to add them to the queue.",
-    "warnings": "Lines to check: {{count}}",
-    "language_needed": "The spoken language could not be recognized reliably. Choose it and run the job again.",
-    "language_retry": "Set language and retry",
-    "quality_needs_llm": "Autofit and Cinematic need an LLM provider.",
-    "watch_note": "The watch folder does not use these settings yet.",
-    "all_languages": "All languages"
+    "add_media": "Přidat video nebo audio",
+    "drop_media": "Přetáhněte sem nahrávky a přidejte je do fronty.",
+    "warnings": "Řádky ke kontrole: {{count}}",
+    "language_needed": "Mluvený jazyk se nepodařilo spolehlivě rozpoznat. Vyberte ho a spusťte úlohu znovu.",
+    "language_retry": "Nastavit jazyk a zopakovat",
+    "quality_needs_llm": "Autofit a Cinematic vyžadují poskytovatele LLM.",
+    "watch_note": "Sledovaná složka tato nastavení zatím nepoužívá.",
+    "all_languages": "Všechny jazyky"
+  },
+  "upstream_nav": {
+    "stories": "Scénář"
+  },
+  "upstream_home": {
+    "tools": "Porovnejte hlasy a ověřte, zda se řádky vejdou do času."
+  },
+  "upstream_nav_new": {
+    "studio": "Studio",
+    "audio": "Audio",
+    "voice_changer": "Měnič hlasu",
+    "voice_isolator": "Izolátor hlasu"
+  },
+  "isolator": {
+    "hint": "Ponechá řeč z nahrávky a odstraní hudbu a šum. Až {{minutes}} minut.",
+    "drop": "Přetáhněte sem audio nebo video, nebo klikněte a vyberte",
+    "run": "Oddělit hlas",
+    "running": "Oddělování hlasu…",
+    "download_and_run": "Stáhnout model a oddělit hlas",
+    "model_needed": "Model pro separaci ještě není stažený. Stáhne se jednou, po spuštění.",
+    "ask_admin": "Model pro separaci musí nejdřív stáhnout správce.",
+    "unavailable": "V této instalaci chybí izolace hlasu.",
+    "result": "Pouze hlas"
+  },
+  "home": {
+    "quick_text": "Napište text a poslechněte si ho svým hlasem"
+  },
+  "tts_panel": {
+    "history": "Historie"
   }
 }

@@ -522,7 +522,8 @@ interface RecentTakesProps {
   scrollRef: RefObject<HTMLDivElement | null>;
 }
 
-function RecentTakes({ scrollRef }: RecentTakesProps) {
+// XELTO: exported for the Text to Speech side panel (fork N3)
+export function RecentTakes({ scrollRef }: RecentTakesProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const history = useHistory();

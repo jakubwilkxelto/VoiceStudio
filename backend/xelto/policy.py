@@ -133,6 +133,7 @@ RULES: list[tuple[str, str, RouteClass]] = [
         "/audiobook*", "/longform/*", "/stories/*", "/personas*", "/dictation/*",
         "/tasks/*", "/jobs*", "/tools/*", "/watermark/*", "/v1/*", "/ws/*",
         "/api/sfx/*", "/audio-peaks/*",
+        "/audio-isolation*",  # voice isolator (fork N2); the model download is the admin's
     )),
 ]
 

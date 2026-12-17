@@ -12,6 +12,10 @@ const XeltoVoiceDesignPage = lazyRouteComponent(
   () => import('@/xelto/voice-design/voice-design-page'),
   'XeltoVoiceDesignPage',
 );
+// XELTO: fork N1, N2 — Voice Changer, Voice Isolator, Sound Effects
+const XeltoVoiceChangerPage = lazyRouteComponent(() => import('@/xelto/audio-pages'), 'XeltoVoiceChangerPage');
+const XeltoVoiceIsolatorPage = lazyRouteComponent(() => import('@/xelto/audio-pages'), 'XeltoVoiceIsolatorPage');
+const XeltoSoundEffectsPage = lazyRouteComponent(() => import('@/xelto/audio-pages'), 'XeltoSoundEffectsPage');
 const DubPage = lazyRouteComponent(() => import('@/features/dub/dub-page'), 'DubPage');
 const BatchPage = lazyRouteComponent(() => import('@/features/batch/batch-page'), 'BatchPage');
 const GalleryPage = lazyRouteComponent(
@@ -75,6 +79,7 @@ export const PAGES = [
   AudiobookPage,
   DesignPage,
   XeltoVoiceDesignPage, // XELTO: fork V4
+  XeltoVoiceChangerPage, XeltoVoiceIsolatorPage, XeltoSoundEffectsPage, // XELTO: fork N1, N2
   SavedVoicesPage,
   TranscriptionsPage,
   ProjectsPage,
@@ -192,6 +197,23 @@ export const xeltoVoiceDesignRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/voice-design',
   component: XeltoVoiceDesignPage,
+});
+
+// XELTO: fork N1, N2
+export const xeltoVoiceChangerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/voice-changer',
+  component: XeltoVoiceChangerPage,
+});
+export const xeltoVoiceIsolatorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/voice-isolator',
+  component: XeltoVoiceIsolatorPage,
+});
+export const xeltoSoundEffectsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sound-effects',
+  component: XeltoSoundEffectsPage,
 });
 
 export const dubRoute = createRoute({
@@ -392,6 +414,7 @@ export const routeTree = rootRoute.addChildren([
   dubRoute,
   designRoute,
   xeltoVoiceDesignRoute, // XELTO: fork V4
+  xeltoVoiceChangerRoute, xeltoVoiceIsolatorRoute, xeltoSoundEffectsRoute, // XELTO: fork N1, N2
   transcriptionsRoute,
   settingsRoute,
   appearanceRoute,
