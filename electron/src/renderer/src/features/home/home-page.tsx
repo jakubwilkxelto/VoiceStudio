@@ -43,7 +43,7 @@ import {
 } from '@/features/design/design-draft';
 import { ArrowRightIcon, AudioLinesIcon, LibraryIcon, FolderOpenIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useXeltoNavHint } from '@/xelto/nav-hints'; // XELTO: fork E5
+import { useXeltoNavHint, useXeltoNavLabel } from '@/xelto/nav-hints'; // XELTO: fork E5, V1
 
 interface Destination {
   to: string;
@@ -101,14 +101,15 @@ export function HomePage() {
   const { data: history = [] } = useHistory();
   const cloneHint = useXeltoNavHint('/clone'); // XELTO: fork E5
   const designHint = useXeltoNavHint('/design'); // XELTO: fork E5
+  const cloneLabel = useXeltoNavLabel('/clone'); // XELTO: fork V1
   const destinations: Destination[] = [
     {
       to: '/clone',
-      label: t('nav.clone'),
+      label: cloneLabel ?? t('nav.clone'), // XELTO: fork V1
       description: cloneHint ?? t('clone.reference_hint'), // XELTO: fork E5
     },
     {
-      to: '/design',
+      to: '/voice-design', // XELTO: fork V4
       label: t('designWorkspace.title'),
       description: designHint ?? t('homeUi.design'), // XELTO: fork E5
     },

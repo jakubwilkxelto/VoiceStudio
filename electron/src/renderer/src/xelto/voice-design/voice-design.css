@@ -1,0 +1,4 @@
+/* XELTO fork V4: the Design entry points at /voice-design; keep upstream's Design colour. */
+.workspace-nav-icon[data-tone='voice-design'] {
+  --workspace-icon-accent: var(--color-pink-500);
+}

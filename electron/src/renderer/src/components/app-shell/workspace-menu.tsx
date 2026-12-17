@@ -24,7 +24,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import './workspace-menu.css';
-import { useXeltoNavHint } from '@/xelto/nav-hints'; // XELTO: fork E5
+import { useXeltoNavHint, useXeltoNavT } from '@/xelto/nav-hints'; // XELTO: fork E5, V1
 
 type Destination = readonly [
   to:
@@ -38,6 +38,7 @@ type Destination = readonly [
     | '/gallery'
     | '/dub'
     | '/design'
+    | '/voice-design' // XELTO: fork V4
     | '/transcriptions'
     | '/personas'
     | '/workflows'
@@ -52,7 +53,7 @@ const openSaved = () => setWorkspace({ libraryOpen: true, libraryTab: 'voices' }
 
 const voiceDestinations: Destination[] = [
   ['/clone', 'nav.clone_short', FingerprintIcon, openSaved],
-  ['/design', 'designWorkspace.title', WandSparklesIcon],
+  ['/voice-design', 'designWorkspace.title', WandSparklesIcon], // XELTO: fork V4 (engine-agnostic Design; traits page stays at /design)
   ['/personas', 'nav.saved', UsersRoundIcon, openSaved],
   ['/gallery', 'nav.gallery', LibraryIcon],
 ];
@@ -88,6 +89,7 @@ const iconMotion: Record<Destination[0], string> = {
   '/': 'lift',
   '/clone': 'pulse',
   '/design': 'tilt',
+  '/voice-design': 'tilt', // XELTO: fork V4
   '/personas': 'nudge',
   '/gallery': 'lift',
   '/stories': 'wave',
@@ -115,7 +117,7 @@ function NavigationLink({
   flyout?: boolean;
   onCurrentRoute?: () => void;
 }) {
-  const { t } = useTranslation();
+  const t = useXeltoNavT(to); // XELTO: fork V1 ("Text to Speech" for /clone)
   const hint = useXeltoNavHint(to); // XELTO: fork E5
   const link = (
     <Link

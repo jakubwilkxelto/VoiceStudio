@@ -55,6 +55,9 @@ import { ExpressionTip } from './expression-tip';
 import { GenerationQueue } from './generation-queue';
 import { CloneDemoAction } from './clone-demo';
 import { useCloneDemo } from '@/hooks/use-clone-demo';
+import { useEngines } from '@/hooks/use-engines'; // XELTO: fork V1
+import { xeltoSliderApplies } from '@/xelto/tts-engine-choice'; // XELTO: fork V1
+import { XeltoTtsEnginePicker } from '@/xelto/tts-engine-picker'; // XELTO: fork V1
 
 const SLIDERS: SliderSpec[] = [
   {
@@ -114,6 +117,7 @@ interface OverridesProps {
 
 function Overrides({ settings }: OverridesProps) {
   const { t } = useTranslation();
+  const xeltoEngine = useEngines().activeTts; // XELTO: fork V1 (OmniVoice-only sliders)
   const durationId = useId();
   return (
     <div className="flex flex-col">
@@ -164,7 +168,9 @@ function Overrides({ settings }: OverridesProps) {
         </summary>
         <p className="mt-2 px-1 text-[11px] text-muted-foreground">{t('voiceControls.hint')}</p>
         <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
-          {SLIDERS.filter((spec) => spec.key !== 'speed').map((spec) => (
+          {SLIDERS.filter(
+            (spec) => spec.key !== 'speed' && xeltoSliderApplies(spec.key, xeltoEngine), // XELTO: fork V1
+          ).map((spec) => (
             <SliderRow key={spec.key} spec={spec} value={settings[spec.key]} />
           ))}
         </div>
@@ -303,6 +309,8 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           onDismiss={clearError}
         />
       )}
+      {/* XELTO: fork V1 — per-take engine, on its own row above the controls */}
+      <XeltoTtsEnginePicker disabled={isGenerating} />
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-0.5">
           <EngineLanguagePicker />
@@ -314,7 +322,8 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           {!demo && !isGenerating && <ExpressionTip />}
         </div>
 
-        <div className="relative ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-2">
+        {/* XELTO: fork V1 — full-width actions in a narrow composer */}
+        <div className="relative ms-auto flex w-full max-w-full min-w-0 flex-wrap justify-end gap-2 @md/composer:w-auto">
           {demo ? (
             <CloneDemoAction />
           ) : needsSetup ? (
@@ -326,7 +335,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           ) : (
             <Button
               size="lg"
-              className="h-10 w-60 max-w-full min-w-0 gap-3 justify-between overflow-hidden rounded-lg ps-4 pe-2.5 shadow-sm transition-colors"
+              className="h-10 w-60 max-w-full min-w-0 flex-1 gap-3 justify-between overflow-hidden rounded-lg ps-4 pe-2.5 shadow-sm transition-colors @md/composer:flex-none" // XELTO: fork V1 (flex-1 … flex-none)
               onClick={() => void generate()}
               disabled={isGenerating || blocker !== null}
               aria-describedby={blocker ? readinessId : undefined}

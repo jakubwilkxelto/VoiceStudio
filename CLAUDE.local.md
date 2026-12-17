@@ -85,6 +85,26 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 - Jakość poprawek: przyczyna źródłowa + test regresyjny.
 - Electron to jedyne UI desktop/web; mobile — wspólny kontrakt `mobile/contract/SPEC.md`.
 
+## Uruchomienie w Dockerze
+
+Fork uruchamiamy **zawsze** przez compose multiuser z Keycloakiem — buduje obraz
+z tej kopii roboczej. Nie podawaj `deploy/docker-compose.yml` z profilami
+`cpu`/`gpu`: to compose upstreamu, pobiera gotowy obraz bez kodu forka.
+
+Lokalnie (http://studio.localhost, logowanie na http://auth.localhost), Git Bash,
+z katalogu `VoiceStudio/`:
+
+```sh
+docker compose --env-file deploy/keycloak/.env.local \
+  -f deploy/docker-compose.keycloak.yml \
+  -f deploy/keycloak/docker-compose.local.yml up -d --build
+```
+
+- Pierwszy raz: `cp deploy/keycloak/.env.local.example deploy/keycloak/.env.local` i uzupełnij.
+- Logi: ta sama komenda z `logs -f` zamiast `up -d --build`; stop: `down`.
+- Produkcja (TLS, prawdziwe domeny): `--env-file deploy/keycloak/.env` i tylko
+  `-f deploy/docker-compose.keycloak.yml`. Szczegóły: `docs/fork/multiuser.md`.
+
 ## Rejestr punktów zaczepienia w kodzie upstreamu
 
 | Plik | Co dodano | Funkcja forka |
@@ -171,3 +191,24 @@ git checkout dev && git merge vX.Y.Z   # najnowszy tag stable
 | `electron/src/renderer/src/features/projects/project-actions.ts` (`reveal`) | import + `if (xeltoDownloadExport(record)) return;` | eksport z workflowu pobierany zamiast „Pokaż w folderze” (fork G4.4) |
 | `electron/src/renderer/src/features/projects/project-library-rows.tsx` (przycisk eksportu) | import + `<XeltoExportLabel record>` wokół ikony i etykiety | „Pobierz” dla eksportu z workflowu (fork G4.4) |
 | `electron/src/renderer/src/features/workflows/workflows-page.tsx` (`WorkflowCanvas`) | 2 importy + `useXeltoConnectionRules(document)` + `{...xeltoRules}` na `<ReactFlow>` + `<XeltoWorkflowHeaderActions … />` w `WorkspaceHeader` | kontrola połączeń, „Mapa kroków”, „Historia” (fork G5) |
+| `electron/src/renderer/src/hooks/use-engines.ts` (`useEngines`) | import + `const data = useXeltoEnginesView(query.data)` zamiast `query.data` w wyniku | silnik wybrany na ekranie Mowa z tekstu jako aktywny (`xelto/tts-engine-choice.ts`, fork V1) |
+| `electron/src/renderer/src/hooks/use-generate.ts` (`engineId`) | import + `xeltoPinnedEngine(...) ??` na początku wyboru silnika ujęcia | fork V1: ujęcie przypięte do wybranego silnika |
+| `electron/src/renderer/src/features/clone/clone-page.tsx` (`ClonePage`) | 2 importy + `useXeltoTtsScope()` + `xeltoTitle ?? t('clone.title')` w `<h1>` | fork V1: zakres wyboru silnika, tytuł „Mowa z tekstu” |
+| `electron/src/renderer/src/features/clone/action-bar.tsx` (`Overrides`, `ActionBar`) | 3 importy + `useEngines().activeTts` + `xeltoSliderApplies(...)` w filtrze suwaków „Zaawansowane” + `<XeltoTtsEnginePicker>` w osobnym wierszu nad wierszem kontrolek + `w-full … @md/composer:w-auto` na kontenerze akcji + `flex-1 … @md/composer:flex-none` na przycisku Synthesize | fork V1: wybór silnika (`xelto/tts-engine-picker.tsx`), suwaki OmniVoice tylko dla OmniVoice |
+| `electron/src/renderer/src/components/app-shell/workspace-menu.tsx` (`NavigationLink`) | `useXeltoNavT(to)` zamiast `useTranslation()` | fork V1: nazwa „Mowa z tekstu” dla `/clone` (`xelto/nav-hints.ts`) |
+| `electron/src/renderer/src/features/home/home-page.tsx` | `useXeltoNavLabel('/clone')` + `cloneLabel ??` w etykiecie karty | fork V1 |
+| `electron/src/renderer/src/components/command-palette-dialog.tsx` | import + `useXeltoNavLabel('/clone')` + `xeltoCloneLabel ??` w etykiecie + słowo `'tts'` | fork V1 |
+| `electron/src/renderer/src/features/gallery/gallery-page.tsx` (`GalleryPage`) | 2 importy + `useState<XeltoGalleryZone>(xeltoInitialZone)` + `xeltoGalleryZones([...])` + `<XeltoNewVoiceMenu>` w nagłówku + gałąź `zone === 'mine' ? <XeltoMyVoices />` | „Moje głosy” i „Nowy głos” w Galerii (`xelto/my-voices.tsx`, `xelto/new-voice-menu.tsx`, fork V2) |
+| `electron/src/renderer/src/features/clone/voices-sidebar.tsx` (`SavedVoices`, wiersz biblioteki) | import + `{library && <XeltoVoiceReach profile />}` pod datą | plakietka „działa w” i języki wariantów (`xelto/voice-reach.tsx`, fork V2/V3) |
+| `electron/src/renderer/src/features/clone/clone-page.tsx` (`ClonePage`) | import + `useXeltoAddVoiceRequest(() => setChangingVoice(true))` | „Nowy głos → Sklonuj z nagrania” otwiera wybór głosu (`xelto/add-voice-request.ts`, fork V2) |
+| `electron/src/renderer/src/features/clone/edit-profile.tsx` | import + `<XeltoVoiceLanguages>` po polu języka | warianty językowe głosu (`xelto/voice-languages.tsx`, fork V3) |
+| `electron/src/renderer/src/features/clone/edit-profile-replace.test.tsx` | `vi.mock('@/xelto/voice-languages', …)` | fork V3: sekcja ma własne zapytania |
+| `backend/api/routers/generation.py` (`_resolve_profile_conditioning`, koniec) | import + `return _xelto_variant(row, out)` | wariant językowy zamiast referencji bazowej (`xelto/profile_variants.py`, fork V3) |
+| `backend/api/routers/dub_generate.py` (import, `_gen` w `_run_dub`, `preview_segment`) | import + 2× `ref_audio, ref_text = _xelto_variant_ref(…)` | fork V3: wariant w dubbingu i podglądzie segmentu |
+| `backend/api/routers/openai_compat.py` (`create_speech`) | import + `_xelto_variant(row["id"], kw)` | fork V3: wariant w `/v1/audio/speech` |
+| `backend/api/routers/tts_stream.py` (`build_stream_kwargs`) | import + `_xelto_variant(row["id"], kw)` | fork V3: wariant w `/ws/tts` i telefonii |
+| `tests/fixtures/api_routes.txt` | 5 linii tras wariantów (`/profiles/{profile_id}/variants…`, `/profiles-variants`) | fork V3; przy konflikcie: `uv run python scripts/dump_api_routes.py`, potem LF |
+| `electron/src/renderer/src/routes/index.ts` | `XeltoVoiceDesignPage` (lazy) + wpis w `PAGES` + `xeltoVoiceDesignRoute` (`/voice-design`) + wpis w `addChildren` | nowe Projektuj (`xelto/voice-design/`, fork V4) |
+| `electron/src/renderer/src/components/app-shell/workspace-menu.tsx` (`Destination`, `voiceDestinations`, `iconMotion`) | `'/voice-design'` w typie + destynacja „Projektuj” na `/voice-design` + wpis `iconMotion` | fork V4 (kolor ikony w `xelto/voice-design/voice-design.css`) |
+| `electron/src/renderer/src/features/home/home-page.tsx` (karta Projektuj) | `to: '/voice-design'` | fork V4 |
+| `electron/src/renderer/src/features/home/home-page.test.tsx` (`separates three primary creation actions…`) | `'/voice-design'` zamiast `'/design'` w oczekiwanych linkach | fork V4: nowe zachowanie |

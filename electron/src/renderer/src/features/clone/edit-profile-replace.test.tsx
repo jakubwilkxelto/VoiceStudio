@@ -47,6 +47,7 @@ vi.mock('./reference-input', () => ({
 vi.mock('./profile-consent', () => ({ ProfileConsent: () => null }));
 vi.mock('./profile-preview', () => ({ ProfilePreview: () => null }));
 vi.mock('./profile-usage', () => ({ ProfileUsagePanel: () => null }));
+vi.mock('@/xelto/voice-languages', () => ({ XeltoVoiceLanguages: () => null })); // XELTO: fork V3 (own requests)
 vi.mock('./language-picker', () => ({ LanguagePicker: () => null }));
 vi.mock('./persona-export', () => ({ PersonaExport: () => null }));
 vi.mock('./profile-image-editor', () => ({ ProfileImageEditor: () => null }));

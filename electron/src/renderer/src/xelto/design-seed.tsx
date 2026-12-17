@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { estimateSpeechSeconds } from '@/features/dub/dub-review';
 import { pickDesignSeed } from '@shared/utils/seed';
 import { useXt } from './i18n';
+import { useXeltoNavLabel } from './nav-hints';
 
 const KEEP_KEY = 'xelto_design_keep_seed';
 /** Above this many seconds of speech Voice Design tends to drift (seen with OmniVoice). */
@@ -99,11 +100,12 @@ export function isLongDesignText(text: string): boolean {
 export function XeltoLongTextHint({ text }: { text: string }) {
   const { t } = useTranslation();
   const xt = useXt();
+  const cloneLabel = useXeltoNavLabel('/clone');
   if (!isLongDesignText(text)) return null;
   return (
     <p role="note" className="flex items-start gap-1.5 px-1 text-xs text-muted-foreground">
       <InfoIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-      <span>{xt('design.long_text_hint', { clone: t('nav.clone') })}</span>
+      <span>{xt('design.long_text_hint', { clone: cloneLabel ?? t('nav.clone') })}</span>
     </p>
   );
 }

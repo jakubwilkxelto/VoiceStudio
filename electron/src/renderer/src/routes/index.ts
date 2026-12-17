@@ -7,6 +7,11 @@ const HomePage = lazyRouteComponent(() => import('@/features/home/home-page'), '
 
 const ClonePage = lazyRouteComponent(() => import('@/features/clone/clone-page'), 'ClonePage');
 const DesignPage = lazyRouteComponent(() => import('@/features/design/design-page'), 'DesignPage');
+// XELTO: fork V4 — engine-agnostic Design at /voice-design
+const XeltoVoiceDesignPage = lazyRouteComponent(
+  () => import('@/xelto/voice-design/voice-design-page'),
+  'XeltoVoiceDesignPage',
+);
 const DubPage = lazyRouteComponent(() => import('@/features/dub/dub-page'), 'DubPage');
 const BatchPage = lazyRouteComponent(() => import('@/features/batch/batch-page'), 'BatchPage');
 const GalleryPage = lazyRouteComponent(
@@ -69,6 +74,7 @@ export const PAGES = [
   StoriesPage,
   AudiobookPage,
   DesignPage,
+  XeltoVoiceDesignPage, // XELTO: fork V4
   SavedVoicesPage,
   TranscriptionsPage,
   ProjectsPage,
@@ -179,6 +185,13 @@ export const designRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/design',
   component: DesignPage,
+});
+
+// XELTO: fork V4
+export const xeltoVoiceDesignRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/voice-design',
+  component: XeltoVoiceDesignPage,
 });
 
 export const dubRoute = createRoute({
@@ -378,6 +391,7 @@ export const routeTree = rootRoute.addChildren([
   logsRoute,
   dubRoute,
   designRoute,
+  xeltoVoiceDesignRoute, // XELTO: fork V4
   transcriptionsRoute,
   settingsRoute,
   appearanceRoute,

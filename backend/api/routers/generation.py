@@ -640,7 +640,8 @@ def _resolve_profile_conditioning(row, *, ref_text=None, instruct=None,
     elif out["ref_text"]:
         # A stored transcript may hold script markup the take never spoke (#3062).
         out["ref_text"] = strip_script_markup(out["ref_text"]) or None
-    return out
+    from xelto.profile_variants import apply_to_conditioning as _xelto_variant  # XELTO: fork V3
+    return _xelto_variant(row, out)  # XELTO: fork V3 (per-language reference clip)
 
 
 def _note_generate_progress() -> None:

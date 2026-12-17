@@ -23,6 +23,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatRelative } from '@/features/clone/format';
 import { matchingCommands, recentTakes, takeLength, type CommandItem } from './command-palette-items';
 import { useXeltoCommands } from '@/xelto/admin-visibility'; // XELTO: hide admin commands
+import { useXeltoNavLabel } from '@/xelto/nav-hints'; // XELTO: fork V1
 import { CommandPaletteSearchStatus } from './command-palette-search-status';
 import {
   AudioLinesIcon,
@@ -89,6 +90,7 @@ export function CommandPaletteDialog({
   const history = useHistory();
   const profiles = useProfiles();
   const generation = useGenerateClone();
+  const xeltoCloneLabel = useXeltoNavLabel('/clone'); // XELTO: fork V1
   useEffect(() => {
     setQuery('');
     setActiveId(undefined);
@@ -109,8 +111,8 @@ export function CommandPaletteDialog({
     },
     {
       id: 'clone',
-      label: t('nav.clone'),
-      keywords: [t('nav.clone_short'), 'clone', 'cloning'],
+      label: xeltoCloneLabel ?? t('nav.clone'), // XELTO: fork V1
+      keywords: [t('nav.clone_short'), 'clone', 'cloning', 'tts'], // XELTO: fork V1 (+ 'tts')
       group: workspaceGroup,
       icon: AudioLinesIcon,
       run: () => navigate({ to: '/clone' }),

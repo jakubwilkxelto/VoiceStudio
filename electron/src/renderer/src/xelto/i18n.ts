@@ -25,6 +25,7 @@ export const UPSTREAM_GROUPS: Record<string, string> = {
   workflow_run: 'workflowRun',
   workflow_steps: 'workflows', // fork G2.2: workflows.step_http
   settings_skills: 'settings', // fork G2.3: settings.llmskills_workflow_agent_*
+  gallery_zones: 'gallery', // fork V2: gallery.zone_mine
 };
 
 function register() {

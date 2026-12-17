@@ -42,6 +42,7 @@ import { referenceStore } from '@/lib/store/reference';
 import { beginAppActivity } from '@/lib/app-activity';
 import { isPresetOnly, useTtsReadiness } from './use-tts-readiness';
 import { useEngines } from './use-engines';
+import { xeltoPinnedEngine } from '@/xelto/tts-engine-choice'; // XELTO: fork V1
 import { expressionCaps } from '@/lib/expression';
 import { recordActionBreadcrumb } from '@/lib/report-breadcrumb';
 import { captureDiagnosticException, observeDiagnosticConsent } from '@/lib/diagnostic-reports';
@@ -491,6 +492,7 @@ function useGenerateController(): UseGenerateClone {
       // to an engine switched to in Settings meanwhile, which would read this
       // take's engine-specific controls (steps, presets, emotion) differently.
       const engineId =
+        xeltoPinnedEngine(queryClient.getQueryData<EnginesResponse>(queryKeys.engines)) ?? // XELTO: fork V1
         queryClient.getQueryData<EnginesResponse>(queryKeys.engines)?.tts?.active ??
         activeTts?.id ??
         undefined;

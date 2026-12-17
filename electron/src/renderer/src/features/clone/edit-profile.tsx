@@ -3,6 +3,7 @@ import { ProfilePreview } from './profile-preview';
 import { ProfileUsagePanel } from './profile-usage';
 import { LanguagePicker } from './language-picker';
 import { PersonaExport } from './persona-export';
+import { XeltoVoiceLanguages } from '@/xelto/voice-languages'; // XELTO: fork V3
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -292,6 +293,8 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
           onValueChange={(language) => setDraft((previous) => ({ ...previous, language }))}
         />
       </div>
+      {/* XELTO: fork V3 — per-language recordings of this voice */}
+      <XeltoVoiceLanguages profileId={profile.id} baseLanguage={profile.language} disabled={unavailable} />
       <div className="min-w-0">
         <PersonaExport profile={profile} disabled={unavailable} />
       </div>
