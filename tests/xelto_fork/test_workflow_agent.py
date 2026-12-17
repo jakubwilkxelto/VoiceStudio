@@ -209,7 +209,10 @@ def test_agent_in_a_run_uses_the_workflow_agent_skill(alice, calls, monkeypatch)
     assert asked == ["workflow_agent"]
     assert run["items"][0]["agent_steps"] == 1
     assert [c[2] for c in calls if c[0] == "generate"] == ["42"]
-    assert "6 x 7" not in json.dumps(run)  # no prompt or message in the record
+    # The owner sees what went into each step (fork G6.1); lists stay free of prompts.
+    assert run["items"][0]["steps"]["a"]["value"]["text"] == "What is 6 x 7?"
+    listed = alice.get("/api/xelto/runs").json()["runs"]
+    assert listed and "6 x 7" not in json.dumps(listed)
 
 
 def test_agent_without_a_ready_skill_fails_the_clip(alice, monkeypatch):

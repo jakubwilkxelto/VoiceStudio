@@ -3033,6 +3033,371 @@
    },
    "browser_error": "unsupported",
    "error": "mix"
+  },
+  {
+   "name": "parallel branches to one end",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "e",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "sourceLanguage": "Polish",
+      "language": "English"
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "c",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "sourceLanguage": "Polish",
+      "language": "Czech"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-e",
+      "source": "a",
+      "target": "e"
+     },
+     {
+      "id": "a-c",
+      "source": "a",
+      "target": "c"
+     },
+     {
+      "id": "e-s",
+      "source": "e",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     },
+     {
+      "id": "c-z",
+      "source": "c",
+      "target": "z"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "e",
+    "s",
+    "z",
+    "c"
+   ],
+   "browser_error": "graph"
+  },
+  {
+   "name": "parallel branches to ends of their own",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "e",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "sourceLanguage": "Polish",
+      "language": "English"
+     },
+     {
+      "id": "c",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "sourceLanguage": "Polish",
+      "language": "Czech"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     },
+     {
+      "id": "y",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-e",
+      "source": "a",
+      "target": "e"
+     },
+     {
+      "id": "a-c",
+      "source": "a",
+      "target": "c"
+     },
+     {
+      "id": "e-z",
+      "source": "e",
+      "target": "z"
+     },
+     {
+      "id": "c-y",
+      "source": "c",
+      "target": "y"
+     }
+    ]
+   },
+   "steps": [
+    "a",
+    "e",
+    "z",
+    "c",
+    "y"
+   ],
+   "browser_error": "graph"
+  },
+  {
+   "name": "parallel branches meet before the end",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "e",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "sourceLanguage": "Polish",
+      "language": "English"
+     },
+     {
+      "id": "c",
+      "kind": "translate",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "sourceLanguage": "Polish",
+      "language": "Czech"
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-e",
+      "source": "a",
+      "target": "e"
+     },
+     {
+      "id": "a-c",
+      "source": "a",
+      "target": "c"
+     },
+     {
+      "id": "e-s",
+      "source": "e",
+      "target": "s"
+     },
+     {
+      "id": "c-s",
+      "source": "c",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "join",
+   "browser_error": "graph"
+  },
+  {
+   "name": "the same step twice",
+   "document": {
+    "id": "w",
+    "name": "W",
+    "updatedAt": 0,
+    "steps": [
+     {
+      "id": "a",
+      "kind": "start",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "Hi",
+      "phone": ""
+     },
+     {
+      "id": "s",
+      "kind": "speak",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": "",
+      "voiceId": "v"
+     },
+     {
+      "id": "z",
+      "kind": "end",
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "title": "",
+      "text": "",
+      "phone": ""
+     }
+    ],
+    "connections": [
+     {
+      "id": "a-s",
+      "source": "a",
+      "target": "s"
+     },
+     {
+      "id": "again",
+      "source": "a",
+      "target": "s"
+     },
+     {
+      "id": "s-z",
+      "source": "s",
+      "target": "z"
+     }
+    ]
+   },
+   "error": "graph"
   }
  ],
  "conditions": [

@@ -7,8 +7,9 @@ requests the step defines; with neither, the step simply rewrites its input
 by the instruction. Every tool call goes through the outbound gate.
 
 Bounded on every axis: ``max_steps`` model turns (at most 10), 180 s overall,
-tool results cut to 16 KiB. Message contents and tool arguments never reach
-the run record or the log; only the number of turns is kept.
+tool results cut to 16 KiB. Tool arguments and the messages in between never
+reach the run record or the log; the record keeps the number of turns, and the
+step's input and answer for the run's owner alone (:mod:`xelto.workflows.values`).
 """
 from __future__ import annotations
 
