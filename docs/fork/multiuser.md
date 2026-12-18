@@ -78,6 +78,10 @@ Uwagi:
   noszą publiczny issuer `https://auth…/realms/voicestudio`.
 - Konsola admina Keycloaka (`/admin`) jest dostępna z internetu. Jeśli to
   niepożądane, ogranicz ją w Caddyfile (np. `@admin path /admin*` + lista IP).
+- Usługa `ollama` (modele LLM z katalogu silników) nie publikuje portu i jest
+  w osobnej sieci `llm`, do której należy tylko aplikacja: Ollama nie ma
+  logowania. Modele leżą w wolumenie `ollama-models`. Bez GPU usuń blok
+  `deploy` z tej usługi. Szczegóły: [`engine-catalog.md`](engine-catalog.md).
 - Kopia zapasowa: wolumen `voicestudio-data` (`omnivoice.db`, `xelto.db`
   i pliki) oraz baza Keycloaka (`keycloak-db`). Obie bazy SQLite kopiuj
   razem: `xelto.db` mówi, czyje są wiersze w `omnivoice.db`.
@@ -102,6 +106,8 @@ Uwagi:
 | `OMNIVOICE_MULTIUSER_FILES` | `strict` (domyślnie): plik bez ustalonego właściciela daje 404; `lenient`: serwowany każdemu zalogowanemu i logowany (tylko do diagnozy, ostrzeżenie przy starcie) |
 | `OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS` | hosty publiczne, z którymi workflowy mogą się łączyć (krok HTTP, callback, audio z URL), po przecinku; `*.example.com` = subdomeny. Puste (domyślnie): żadne wywołanie nie wychodzi |
 | `OMNIVOICE_WORKFLOW_OUTBOUND_PRIVATE_HOSTS` | usługi w sieci wewnętrznej (np. `n8n`), każda jako jawny wyjątek od blokady adresów prywatnych |
+| `XELTO_OLLAMA_URL` | adres usługi Ollama, którą katalog silników może zarządzać (pobieranie i usuwanie modeli); w compose `http://ollama:11434`. Bez niej zarządzanie jest wyłączone |
+| `OLLAMA_BASE_URL` | dostawca Ollama upstreamu (tłumaczenia, workflowy, agent); w compose `http://ollama:11434/v1` |
 
 Serwer **nie wystartuje**, gdy brakuje którejś z wymaganych zmiennych, gdy
 ustawiono `OMNIVOICE_TRUSTED_NETWORKS` lub `OMNIVOICE_TRUST_HOST_LOOPBACK`,

@@ -20,6 +20,7 @@ Stan na 2026-12-18. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 | Sekcja „Głos”, etap 1 (V1–V4) | wybór silnika w Mowie z tekstu, „Moje głosy”, warianty językowe głosu, nowe Projektuj | [`plans/voice-engines.md`](plans/voice-engines.md) |
 | Użyteczność Workflow (G5) | mapa kroków, kontrola połączeń, paleta w 2 kolumnach, historia runów | [`plans/workflow-usability.md`](plans/workflow-usability.md) |
 | Batch na poziomie Dubbingu (B5) i UI bliżej ElevenLabs (N1–N4) | język mówiony, warianty głosu, dopasowanie długich fraz i jakość tłumaczenia w Batch; grupa „Audio”, Izolator głosu, panel w Mowie z tekstu, szybki start | [`plans/batch-and-elevenlabs-ui.md`](plans/batch-and-elevenlabs-ui.md) |
+| Katalog silników, etap 1 (K1–K4) | manifesty YAML, instalacja z UI przez admina, bramka licencji, import manifestu, Chatterbox Multilingual | [`plans/engine-catalog.md`](plans/engine-catalog.md), [`engine-catalog.md`](engine-catalog.md); gałąź `feat/engine-catalog`, jeszcze nie w `dev` |
 | Workflow: praca na canvasie (G6) | wyniki kroków i uruchomienie częściowe, równoległe gałęzie, kroki LLM, Izolator i Efekt dźwiękowy, szablony | [`plans/workflow-canvas.md`](plans/workflow-canvas.md) |
 
 ## Do zrobienia
@@ -29,8 +30,8 @@ Stan na 2026-12-18. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 - Workflow (G6) jest w `dev` (migracja `x0009`). Zostało sprawdzić w Dockerze
   scenariusze z planu ([`workflow-canvas.md`](plans/workflow-canvas.md) →
   Weryfikacja) na prawdziwych modelach.
-- **Następny etap:** większa baza LLM i silników instalowanych z UI
-  (punkt 4, etap 2).
+- **Następny etap:** katalog silników i LLM-ów instalowanych z UI
+  (punkt 4, [`plans/engine-catalog.md`](plans/engine-catalog.md)).
 - Odłożone z planu Workflow: harmonogram, asystent układający workflow z opisu,
   formularze dla innych użytkowników, pliki powyżej 50 MB na uruchomienie.
 - Odłożone z planu Batch i UI
@@ -102,14 +103,23 @@ gotowy i jest w `dev`. Zostało:
 - warianty językowe głosu w Audiobooku (na razie mówi z nagrania głównego,
   `backend/api/routers/audiobook.py` ma własne wyszukiwanie nagrania głosu);
   w Batch są od B5;
-- etap 2 (silniki), niezaczęty:
-  - Qwen3-TTS z VoiceDesign (upstream ma tylko Base na CUDA, po ręcznym
-    ustawieniu ścieżki do modelu, a VoiceDesign tylko na Macu);
-  - Chatterbox Multilingual, z polskim (upstream ma tylko angielski, na Macu);
-  - XTTS-v2, z polskim i czeskim (licencja NC, za bramką);
-  - opcjonalnie F5-TTS / OpenAudio.
+- etap 2 (silniki): katalog silników i LLM-ów instalowanych przez admina
+  z UI, plan [`plans/engine-catalog.md`](plans/engine-catalog.md). K1–K4
+  i Chatterbox Multilingual gotowe (gałąź `feat/engine-catalog`). Zostało:
+  K5 (Ollama), XTTS-v2, FireRedTTS3, druga fala (K7).
 
-### 5. Porządki
+### 5. Utwardzenie kontenera
+
+Decyzja z 2026-12-18 (przy katalogu silników): kontener aplikacji działa jako
+root, więc kod pakietów z zaimportowanego manifestu ma pełny dostęp do bazy,
+danych użytkowników i sekretów. Osobny PR:
+- użytkownik bez roota w obrazie (`USER`), z migracją uprawnień istniejących
+  wolumenów `omnivoice_data` i testem upgrade'u;
+- `cap_drop: [ALL]`, `no-new-privileges`, system plików tylko do odczytu tam,
+  gdzie się da;
+- sprawdzić instalację silników z katalogu i Ollamę po zmianie.
+
+### 6. Porządki
 
 - Workflowy GitHuba są celowo wyłączone, także nasz `xelto-upstream-sync`.
   Kolejne stable upstreamu sprawdzamy i mergujemy ręcznie według

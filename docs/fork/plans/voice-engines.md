@@ -143,6 +143,11 @@ Po zapisie: toast „Użyj w Mowie z tekstu” (reuse `xelto/use-in-clone.ts`) i
 
 ## Etap 2: nowe silniki (darmowe alternatywy dla ElevenLabs)
 
+> **Zastąpione 2026-12-18** planem [`engine-catalog.md`](engine-catalog.md):
+> katalog silników i LLM-ów instalowanych z UI zamiast dodawania silników po
+> jednym. Qwen3-TTS nie mówi po polsku, więc wchodzi tylko jako endpoint
+> `openai-http`. Poniżej pierwotna wersja.
+
 Każdy silnik według wzoru Wilgi (`docs/fork/wilga.md`):
 - `backend/engines/<id>/`, osobny venv przez `services/sidecar_install.py` (`SPECS`, :485);
 - po jednej linii w `_LAZY_REGISTRY`, `_INSTALL_HINTS`, `_ENGINE_DOCS`;

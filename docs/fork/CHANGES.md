@@ -6,6 +6,20 @@ Funkcje i poprawki dodane w forku `jakubwilkxelto/VoiceStudio` ponad upstream
 
 ## Niewydane
 
+- Katalog silników ([plan](plans/engine-catalog.md), [opis](engine-catalog.md)):
+  nowa strona Ustawienia → Katalog silników (tylko administrator). Silniki są
+  opisane manifestami YAML; instalacja, naprawa i usuwanie jednym kliknięciem,
+  z postępem, w osobnym venv silnika. Filtry: po polsku, użytek komercyjny,
+  mieści się w GPU. Licencje niekomercyjne trzeba zaakceptować przed
+  pierwszym użyciem. Administrator może zaimportować własny manifest
+  (po podglądzie i potwierdzeniu). Silniki: Chatterbox Multilingual (MIT,
+  23 języki z polskim, klonowanie głosu) i XTTS-v2 (polski i czeski,
+  tylko niekomercyjnie).
+  - Modele językowe w usłudze Ollama (nowy kontener w compose multiuser):
+    Bielik 11B v3, Qwen3 14B, Gemma 3 12B. Pobieranie z postępem
+    i „Użyj jako LLM aplikacji”.
+  - Serwer TTS w sieci prywatnej zgodny z OpenAI (np. vLLM-Omni) jako silnik,
+    tylko z adresów sieci prywatnej.
 - Workflow (multiuser): praca na canvasie ([plan](plans/workflow-canvas.md)).
   - Jeden przycisk „Uruchom” uruchamia na serwerze wszystkie rodzaje kroków.
     Na każdym kroku widać stan, czas i wynik (odsłuch albo początek tekstu).
