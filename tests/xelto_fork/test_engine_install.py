@@ -148,3 +148,17 @@ def test_other_desktop_routes_stay_closed(signed_in, idp):
     res = admin.post("/cloud-sync/push", headers=CSRF)
     assert res.status_code == 403
     assert res.json() == {"detail": "desktop origin required"}
+
+
+def test_only_an_admin_reads_and_changes_the_engine_catalog(signed_in, idp):
+    """Fork plan K4: the catalog is the admin's; importing a manifest passes the
+    desktop-only gate for a signed-in admin and nobody else."""
+    admin = signed_in(idp.admin)
+    alice = signed_in(idp.alice)
+    assert admin.get("/xelto/engine-catalog").status_code == 200
+    assert alice.get("/xelto/engine-catalog").status_code == 403
+    body = {"manifest": "id: [not valid"}
+    # 422 is the manifest check: the admin got past require_desktop.
+    assert admin.post("/xelto/engine-catalog/manifests", json=body, headers=CSRF).status_code == 422
+    assert alice.post("/xelto/engine-catalog/manifests", json=body, headers=CSRF).status_code == 403
+    assert alice.delete("/xelto/engine-catalog/manifests/x", headers=CSRF).status_code == 403

@@ -1,0 +1,23 @@
+# Bielik 11B v3 Instruct (SpeakLeash). Checked 2026-12-18: Apache-2.0 on the
+# model card; Ollama tag SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M (6.7 GB).
+schema: 1
+id: bielik-11b-v3
+kind: llm
+name: Bielik 11B v3
+summary:
+  en: Polish language model from SpeakLeash. Best choice for Polish translation, narration scripts and workflow steps.
+  pl: Polski model językowy od SpeakLeash. Najlepszy wybór do tłumaczeń na polski, skryptów narracji i kroków workflow.
+homepage: https://huggingface.co/speakleash/Bielik-11B-v3.0-Instruct
+license:
+  id: Apache-2.0
+  commercial: true
+  url: https://huggingface.co/speakleash/Bielik-11B-v3.0-Instruct
+  credit: Bielik — SpeakLeash, ACK Cyfronet AGH
+languages: [pl, en]
+requirements:
+  cuda: recommended
+  vram_gb: 9
+  disk_gb: 7
+runtime:
+  type: ollama
+  model: SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M

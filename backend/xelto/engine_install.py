@@ -27,6 +27,16 @@ ADMIN_INSTALL_ROUTES = frozenset({
     "/engines/translation/{engine_id}",
     "/engines/translation/argos/packs/install",
 })
+# The fork's own desktop-only routes an admin may use: engine catalog
+# manifests decide what a later install puts on the server (fork plan K4,
+# xelto.engine_catalog.router.MANIFEST_WRITE_ROUTES).
+FORK_INSTALL_ROUTES = frozenset({
+    "/xelto/engine-catalog/manifests",
+    "/xelto/engine-catalog/manifests/{engine_id}",
+    # Model downloads into the Ollama service (fork plan K5).
+    "/xelto/engine-catalog/ollama/{engine_id}/pull",
+    "/xelto/engine-catalog/ollama/{engine_id}",
+})
 INSTALL_STATUS_ROUTES = frozenset({
     "/engines/sidecar/{engine_id}/install/status",
     "/engines/audiocpp/runtime/install/status",
@@ -48,7 +58,8 @@ def admit_admin_installs(app) -> None:
 
     def desktop_or_admin_install(request: Request) -> None:
         route = request.scope.get("route")
-        if getattr(route, "path", None) in ADMIN_INSTALL_ROUTES and is_signed_in_admin(request):
+        path = getattr(route, "path", None)
+        if (path in ADMIN_INSTALL_ROUTES or path in FORK_INSTALL_ROUTES) and is_signed_in_admin(request):
             return
         require_desktop(request)
 

@@ -1,0 +1,24 @@
+# Gemma 3 12B (Google). Checked 2026-12-18: Gemma Terms of Use (not an open
+# source licence, with a prohibited-use policy); Ollama library tag gemma3:12b.
+schema: 1
+id: gemma3-12b
+kind: llm
+name: Gemma 3 12B
+summary:
+  en: Multilingual Google model (over 140 languages). Its own terms of use apply.
+  pl: Wielojęzyczny model Google (ponad 140 języków). Obowiązują jego własne warunki używania.
+homepage: https://ai.google.dev/gemma
+license:
+  id: Gemma
+  commercial: true
+  url: https://ai.google.dev/gemma/terms
+  credit: Gemma — Google
+  notes: Gemma Terms of Use and the Gemma Prohibited Use Policy apply to the model and its outputs.
+languages: [en, pl, cs, de, fr, es, it, pt, uk, ru, ja, ko, zh]
+requirements:
+  cuda: recommended
+  vram_gb: 10
+  disk_gb: 9
+runtime:
+  type: ollama
+  model: gemma3:12b

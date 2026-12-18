@@ -30,6 +30,8 @@ DELETE /profiles/{profile_id}/variants/{language}
 DELETE /projects/{project_id}
 DELETE /pronunciation/{entry_id}
 DELETE /system/api-activity
+DELETE /xelto/engine-catalog/manifests/{engine_id}
+DELETE /xelto/engine-catalog/ollama/{engine_id}
 GET /.well-known/voicestudio-speech
 GET /api/auth/whoami
 GET /api/cloud-sync/devices
@@ -226,6 +228,7 @@ GET /v1/audio/voices
 GET /v1/models
 GET /v1/models/{model_id:path}
 GET /watermark/status
+GET /xelto/engine-catalog
 PATCH /gallery/voices/{voice_id}
 PATCH /projects/{project_id}
 POST /api/auth/session
@@ -403,6 +406,9 @@ POST /v1/audio/transcriptions
 POST /v1/audio/translations
 POST /watermark/detect
 POST /watermark/settings
+POST /xelto/engine-catalog/manifests
+POST /xelto/engine-catalog/ollama/{engine_id}/pull
+POST /xelto/engine-catalog/validate
 PUT /api/cloud-sync/choices
 PUT /api/cloud-sync/local
 PUT /api/integrations/twilio/config
