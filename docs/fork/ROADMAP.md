@@ -4,7 +4,7 @@ Jedno miejsce na stan prac forka: co jest zrobione i co zostało. Szczegóły
 zmian z punktu widzenia użytkownika są w [`CHANGES.md`](CHANGES.md), a szczegóły
 techniczne w planach i opisach, do których prowadzą odnośniki.
 
-Stan na 2026-12-17. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
+Stan na 2026-12-18. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 
 ## Zrobione
 
@@ -20,15 +20,15 @@ Stan na 2026-12-17. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 | Sekcja „Głos”, etap 1 (V1–V4) | wybór silnika w Mowie z tekstu, „Moje głosy”, warianty językowe głosu, nowe Projektuj | [`plans/voice-engines.md`](plans/voice-engines.md) |
 | Użyteczność Workflow (G5) | mapa kroków, kontrola połączeń, paleta w 2 kolumnach, historia runów | [`plans/workflow-usability.md`](plans/workflow-usability.md) |
 | Batch na poziomie Dubbingu (B5) i UI bliżej ElevenLabs (N1–N4) | język mówiony, warianty głosu, dopasowanie długich fraz i jakość tłumaczenia w Batch; grupa „Audio”, Izolator głosu, panel w Mowie z tekstu, szybki start | [`plans/batch-and-elevenlabs-ui.md`](plans/batch-and-elevenlabs-ui.md) |
-| Workflow: praca na canvasie (G6) | wyniki kroków i uruchomienie częściowe, równoległe gałęzie, kroki LLM, Izolator i Efekt dźwiękowy, szablony | [`plans/workflow-canvas.md`](plans/workflow-canvas.md); gałąź `feat/workflow-canvas`, jeszcze nie w `dev` |
+| Workflow: praca na canvasie (G6) | wyniki kroków i uruchomienie częściowe, równoległe gałęzie, kroki LLM, Izolator i Efekt dźwiękowy, szablony | [`plans/workflow-canvas.md`](plans/workflow-canvas.md) |
 
 ## Do zrobienia
 
-### 1. Merge Workflow (G6) → `dev`, potem następny etap
+### 1. Następny etap i odłożone
 
-- Sprawdzić w Dockerze scenariusze z planu
-  ([`workflow-canvas.md`](plans/workflow-canvas.md) → Weryfikacja) na
-  prawdziwych modelach i zmergować do `dev` (migracja `x0009`).
+- Workflow (G6) jest w `dev` (migracja `x0009`). Zostało sprawdzić w Dockerze
+  scenariusze z planu ([`workflow-canvas.md`](plans/workflow-canvas.md) →
+  Weryfikacja) na prawdziwych modelach.
 - **Następny etap:** większa baza LLM i silników instalowanych z UI
   (punkt 4, etap 2).
 - Odłożone z planu Workflow: harmonogram, asystent układający workflow z opisu,
@@ -99,8 +99,9 @@ Bearer dla API działają od P1 (sprawdzone na prawdziwym Keycloaku). Zostało:
 
 Plan: [`plans/voice-engines.md`](plans/voice-engines.md). Etap 1 (V1–V4) jest
 gotowy i jest w `dev`. Zostało:
-- warianty językowe głosu w Audiobooku i Batch (na razie mówią z nagrania
-  głównego);
+- warianty językowe głosu w Audiobooku (na razie mówi z nagrania głównego,
+  `backend/api/routers/audiobook.py` ma własne wyszukiwanie nagrania głosu);
+  w Batch są od B5;
 - etap 2 (silniki), niezaczęty:
   - Qwen3-TTS z VoiceDesign (upstream ma tylko Base na CUDA, po ręcznym
     ustawieniu ścieżki do modelu, a VoiceDesign tylko na Macu);
