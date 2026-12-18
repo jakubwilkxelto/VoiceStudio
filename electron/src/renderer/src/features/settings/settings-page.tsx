@@ -49,6 +49,7 @@ import { AppearanceResetButton, AppearanceSettings, GeneralSettings } from './se
 import { ExistingPythonSettings } from './existing-python-settings';
 import { rememberSettingsRoute } from '@/lib/settings-route';
 import { useXeltoVisibleSettings } from '@/xelto/admin-visibility'; // XELTO: hide admin pages
+import { XELTO_SETTINGS_PAGES } from '@/xelto/engine-catalog/settings-entry'; // XELTO: fork K4
 
 function PerformanceAndPythonSettings() {
   return (
@@ -231,7 +232,10 @@ export function SettingsPage() {
     select: (state) => state.location.pathname,
   });
   // XELTO: hide admin pages from non-admin users in multi-user mode.
-  const extras = useXeltoVisibleSettings(extraSettingsFor(useAccount().state?.available === true));
+  const extras = useXeltoVisibleSettings([
+    ...extraSettingsFor(useAccount().state?.available === true),
+    ...XELTO_SETTINGS_PAGES, // XELTO: fork K4 (engine catalog)
+  ]);
   const extra = extras.find((item) => pathname === item.to);
   const isOpenApi = pathname === '/settings/openapi';
   const isModels = pathname.includes('/models');

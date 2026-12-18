@@ -199,6 +199,13 @@ export const xeltoVoiceDesignRoute = createRoute({
   component: XeltoVoiceDesignPage,
 });
 
+// XELTO: fork K4 (engine catalog in Settings)
+export const xeltoEngineCatalogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/engine-catalog',
+  component: SettingsPage,
+});
+
 // XELTO: fork N1, N2
 export const xeltoVoiceChangerRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -415,6 +422,7 @@ export const routeTree = rootRoute.addChildren([
   designRoute,
   xeltoVoiceDesignRoute, // XELTO: fork V4
   xeltoVoiceChangerRoute, xeltoVoiceIsolatorRoute, xeltoSoundEffectsRoute, // XELTO: fork N1, N2
+  xeltoEngineCatalogRoute, // XELTO: fork K4
   transcriptionsRoute,
   settingsRoute,
   appearanceRoute,
