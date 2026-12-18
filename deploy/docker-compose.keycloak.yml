@@ -56,6 +56,14 @@ services:
       # - OMNIVOICE_WORKFLOW_OUTBOUND_HOSTS=api.example.com,hooks.example.com
       # Services on the internal network, each an explicit exception:
       # - OMNIVOICE_WORKFLOW_OUTBOUND_PRIVATE_HOSTS=n8n
+      # Language models from Settings → Engine catalog (the ollama service
+      # below). OLLAMA_BASE_URL is upstream's Ollama provider; XELTO_OLLAMA_URL
+      # lets the catalog download and remove models there.
+      - OLLAMA_BASE_URL=http://ollama:11434/v1
+      - XELTO_OLLAMA_URL=http://ollama:11434
+    networks:
+      - default
+      - llm
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:3900/health"]
       interval: 30s
@@ -72,6 +80,33 @@ services:
               capabilities: [gpu]
     depends_on:
       - keycloak
+    restart: unless-stopped
+
+  # Language models (fork plan K5). Ollama has no sign-in, so it publishes no
+  # port and sits on the "llm" network, which only the app joins: neither the
+  # proxy nor Keycloak can reach it. It needs the internet to download a model,
+  # which happens only when an admin clicks Download in Settings → Engine catalog.
+  # The image is pinned by digest; to update, take the new digest from
+  # https://hub.docker.com/r/ollama/ollama/tags.
+  ollama:
+    image: ollama/ollama:0.40.24@sha256:f9a92abdf334d4b28a0f4549ba42b155382ed8cfb154e9a88411daa61fad8c60
+    container_name: voicestudio-ollama
+    environment:
+      # Free the GPU for speech engines soon after the last request.
+      - OLLAMA_KEEP_ALIVE=5m
+      - OLLAMA_MAX_LOADED_MODELS=1
+    volumes:
+      - ollama-models:/root/.ollama
+    networks:
+      - llm
+    # NVIDIA GPU, shared with the app. For CPU only, delete this block.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
     restart: unless-stopped
 
   keycloak:
@@ -136,8 +171,13 @@ services:
       - keycloak
     restart: unless-stopped
 
+networks:
+  # The app and Ollama only (fork plan K5).
+  llm:
+
 volumes:
   voicestudio-data:
   keycloak-db:
   caddy-data:
   caddy-config:
+  ollama-models:
