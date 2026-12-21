@@ -6,6 +6,11 @@ techniczne w planach i opisach, do których prowadzą odnośniki.
 
 Stan na 2026-12-21. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 
+> **Od 2026-12-21 priorytetem są Agenci (A1–A7)**, plan
+> [`plans/voice-agents.md`](plans/voice-agents.md). Pozostałe punkty
+> „Do zrobienia” są wstrzymane w obecnym stanie. Wyjątek: merge
+> `feat/engine-catalog` do `dev`, bo Agenci potrzebują Ollamy z katalogu.
+
 ## Zrobione
 
 | Obszar | Zakres | Gdzie opisane |
@@ -25,7 +30,33 @@ Stan na 2026-12-21. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 
 ## Do zrobienia
 
-### 1. Następny etap i odłożone
+### 0. Agenci głosowi (A1–A7), w toku
+
+Plan: [`plans/voice-agents.md`](plans/voice-agents.md). Nowa sekcja „Agenci”
+działająca jak ElevenLabs Agents: agent z grafem rozmowy (subagenci, warunki,
+narzędzia, koniec), rozmowa w przeglądarce, czat i API, telefon (Twilio), widget
+na obcej stronie, historia i analiza rozmów. Obecne Workflow zostają jako
+odpowiednik ElevenLabs Routines i łączą się z agentami (narzędzie, wyzwalacz
+po rozmowie, krok `call`). Tylko tryb multiuser.
+
+Etapy: A1 model i edytor → A2 silnik rozmowy i czat → A3 głos w przeglądarce
+→ A5 historia i analiza → A4 telefon → A6 widget → A7 połączenie z Workflow.
+
+#### Agenci: kolejne etapy (poza A1–A7)
+
+- **Baza wiedzy (RAG)** per agent i subagent: dokumenty, lokalne embeddingi,
+  wyszukiwanie fragmentów w każdej turze.
+- **Testy agenta:** symulowany rozmówca, sprawdzanie następnej odpowiedzi
+  i wywołań narzędzi (parametry), testy tworzone z prawdziwych rozmów,
+  uruchamianie przed zapisaniem zmian.
+- **Transfery:** do innego agenta (z transkryptem, własny prompt, głos
+  i narzędzia odbiorcy) i na numer telefonu (Twilio, ciepły i zimny).
+- Dalej: wersje agenta i podział ruchu, procedury (instrukcje wielokrotnego
+  użytku), połączenia wsadowe i kampanie z workflowu, strumieniowy ASR dla
+  polskiego (dziś rozpoznanie po końcu wypowiedzi), wykrywanie poczty głosowej,
+  DTMF, wiele głosów w jednym agencie, słowniki wymowy, SIP.
+
+### 1. Następny etap i odłożone (wstrzymane)
 
 - Workflow (G6) jest w `dev` (migracja `x0009`). Zostało sprawdzić w Dockerze
   scenariusze z planu ([`workflow-canvas.md`](plans/workflow-canvas.md) →
