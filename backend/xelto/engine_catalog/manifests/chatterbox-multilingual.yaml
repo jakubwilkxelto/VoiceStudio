@@ -1,0 +1,58 @@
+# Chatterbox Multilingual (Resemble AI). Checked 2026-12-18: chatterbox-tts 0.1.7
+# on PyPI (MIT), weights ResembleAI/chatterbox (MIT, not gated). The upstream
+# repository was archived in 2026-08, so both are pinned and nothing floats.
+schema: 1
+id: chatterbox-multilingual
+kind: tts
+name: Chatterbox Multilingual
+summary:
+  en: Expressive voice cloning in 23 languages, including Polish. Light (about 4–6 GB of VRAM), with an emotion intensity control. Output carries Resemble's inaudible watermark.
+  pl: Ekspresyjne klonowanie głosu w 23 językach, w tym po polsku. Lekki (około 4–6 GB VRAM), z suwakiem intensywności emocji. Wynik ma niesłyszalny znak wodny Resemble.
+homepage: https://github.com/resemble-ai/chatterbox
+license:
+  id: MIT
+  commercial: true
+  url: https://huggingface.co/ResembleAI/chatterbox
+  credit: Chatterbox — Resemble AI
+  notes: Code and weights are MIT. Generated audio carries a PerTh watermark.
+languages: [ar, da, de, el, en, es, fi, fr, he, hi, it, ja, ko, ms, nl, "no", pl, pt, ru, sv, sw, tr, zh]
+capabilities:
+  cloning: true
+  voice_design: false
+  emotion: false
+  instruct: none
+requirements:
+  cuda: recommended
+  vram_gb: 6
+  disk_gb: 12
+runtime:
+  type: sidecar
+  adapter: chatterbox_ml
+  python: "3.11"
+  packages:
+    - chatterbox-tts==0.1.7
+    # resemble-perth (the watermark) imports pkg_resources, gone from setuptools 81.
+    - setuptools<81
+  # chatterbox-tts pins torch 2.6.0, for which PyTorch publishes no CUDA 12.8
+  # build (RTX 50 series); 2.7.0 runs it unchanged.
+  torch: [torch==2.7.0, torchaudio==2.7.0]
+  overrides: [torch==2.7.0, torchaudio==2.7.0]
+  # perth swallows its own import error, so the watermark module is checked by name.
+  probe: [chatterbox.mtl_tts, perth.perth_net.perth_net_implicit.perth_watermarker]
+  sample_rate: 24000
+  weights:
+    repo: ResembleAI/chatterbox
+    revision: 5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18
+    files:
+      - ve.pt
+      - t3_mtl23ls_v2.safetensors
+      - s3gen.pt
+      - grapheme_mtl_merged_expanded_v1.json
+      - conds.pt
+      - Cangjie5_TC.json
+    config: grapheme_mtl_merged_expanded_v1.json
+    gb: 3.3
+  options:
+    exaggeration: 0.5
+    cfg_weight: 0.5
+    temperature: 0.8

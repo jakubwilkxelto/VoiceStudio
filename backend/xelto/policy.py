@@ -45,6 +45,8 @@ RULES: list[tuple[str, str, RouteClass]] = [
     ("POST", "/export/reveal", D),
     ("POST", "/tools/probe", D),
     # Engine installs are ADMIN (fork D3, xelto.engine_install), below.
+    # The engine catalog (fork plan K4) is the admin's: it decides what runs on the server.
+    (_ANY, "/xelto/engine-catalog*", A),
     ("POST", "/engines/sonitranslate/dub", D),
 
     # ── No sign-in needed: health, startup progress, the SPA shell, demo audio.

@@ -1,0 +1,23 @@
+# Qwen3 14B (Alibaba). Checked 2026-12-18: Apache-2.0 on the model card;
+# Ollama library tag qwen3:14b (about 9 GB).
+schema: 1
+id: qwen3-14b
+kind: llm
+name: Qwen3 14B
+summary:
+  en: Multilingual model with strong Czech, German and English. A good second model next to Bielik for languages other than Polish.
+  pl: Model wielojęzyczny, mocny w czeskim, niemieckim i angielskim. Dobry drugi model obok Bielika dla języków innych niż polski.
+homepage: https://huggingface.co/Qwen/Qwen3-14B
+license:
+  id: Apache-2.0
+  commercial: true
+  url: https://huggingface.co/Qwen/Qwen3-14B
+  credit: Qwen3 — Alibaba Cloud
+languages: [en, zh, pl, cs, de, fr, es, it, pt, ru, uk, ja, ko]
+requirements:
+  cuda: recommended
+  vram_gb: 11
+  disk_gb: 10
+runtime:
+  type: ollama
+  model: qwen3:14b

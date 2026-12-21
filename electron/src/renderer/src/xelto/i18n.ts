@@ -27,6 +27,7 @@ export const UPSTREAM_GROUPS: Record<string, string> = {
   settings_skills: 'settings', // fork G2.3: settings.llmskills_workflow_agent_*
   gallery_zones: 'gallery', // fork V2: gallery.zone_mine
   upstream_nav_new: 'nav', // fork N1: nav.audio, nav.voice_changer…
+  settings_pages: 'xeltoSettings', // fork K4: labels of the fork's Settings pages
 };
 
 /**

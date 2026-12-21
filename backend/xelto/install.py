@@ -70,6 +70,10 @@ def _include_fork_routes(app) -> None:
     # Speech without music and noise (fork N2).
     if voice_isolator.ROUTE not in paths:
         app.include_router(voice_isolator.router)
+    # Engines and LLMs from YAML manifests (fork plan K1–K4).
+    from xelto import engine_catalog
+
+    engine_catalog.install(app)
 
 
 def _check_browser_origin(settings: Settings) -> None:

@@ -23,6 +23,17 @@ from xelto.identity import Identity, current_identity
 from .fake_idp import CLIENT_ID, CLIENT_SECRET, ISSUER, FakeIdP
 
 PUBLIC_URL = "https://studio.test"
+
+
+@pytest.fixture(autouse=True)
+def _engine_catalog_left_clean():
+    """``xelto.install`` registers catalog engines into upstream's tables; take
+    them out after each fork test so later upstream tests see upstream's own
+    engines only (fork plan K3)."""
+    yield
+    from xelto.engine_catalog.registry import unregister_all
+
+    unregister_all()
 MARKER = "x-test-backend"
 
 MULTIUSER_ENV = {
