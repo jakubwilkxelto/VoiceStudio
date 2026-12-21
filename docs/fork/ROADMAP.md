@@ -4,7 +4,7 @@ Jedno miejsce na stan prac forka: co jest zrobione i co zostało. Szczegóły
 zmian z punktu widzenia użytkownika są w [`CHANGES.md`](CHANGES.md), a szczegóły
 techniczne w planach i opisach, do których prowadzą odnośniki.
 
-Stan na 2026-12-18. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
+Stan na 2026-12-21. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 
 ## Zrobione
 
@@ -20,7 +20,7 @@ Stan na 2026-12-18. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 | Sekcja „Głos”, etap 1 (V1–V4) | wybór silnika w Mowie z tekstu, „Moje głosy”, warianty językowe głosu, nowe Projektuj | [`plans/voice-engines.md`](plans/voice-engines.md) |
 | Użyteczność Workflow (G5) | mapa kroków, kontrola połączeń, paleta w 2 kolumnach, historia runów | [`plans/workflow-usability.md`](plans/workflow-usability.md) |
 | Batch na poziomie Dubbingu (B5) i UI bliżej ElevenLabs (N1–N4) | język mówiony, warianty głosu, dopasowanie długich fraz i jakość tłumaczenia w Batch; grupa „Audio”, Izolator głosu, panel w Mowie z tekstu, szybki start | [`plans/batch-and-elevenlabs-ui.md`](plans/batch-and-elevenlabs-ui.md) |
-| Katalog silników, etap 1 (K1–K4) | manifesty YAML, instalacja z UI przez admina, bramka licencji, import manifestu, Chatterbox Multilingual | [`plans/engine-catalog.md`](plans/engine-catalog.md), [`engine-catalog.md`](engine-catalog.md); gałąź `feat/engine-catalog`, jeszcze nie w `dev` |
+| Katalog silników, etap 1 (K1–K5) | manifesty YAML, instalacja z UI przez admina, bramka licencji, import manifestu, Chatterbox Multilingual, XTTS-v2, LLM-y przez Ollamę (Bielik 11B v3, Qwen3 14B, Gemma 3 12B) | [`plans/engine-catalog.md`](plans/engine-catalog.md), [`engine-catalog.md`](engine-catalog.md); gałąź `feat/engine-catalog`, jeszcze nie w `dev` |
 | Workflow: praca na canvasie (G6) | wyniki kroków i uruchomienie częściowe, równoległe gałęzie, kroki LLM, Izolator i Efekt dźwiękowy, szablony | [`plans/workflow-canvas.md`](plans/workflow-canvas.md) |
 
 ## Do zrobienia
@@ -30,8 +30,10 @@ Stan na 2026-12-18. Upstream v0.6.1 (najnowszy stable) jest w `dev`.
 - Workflow (G6) jest w `dev` (migracja `x0009`). Zostało sprawdzić w Dockerze
   scenariusze z planu ([`workflow-canvas.md`](plans/workflow-canvas.md) →
   Weryfikacja) na prawdziwych modelach.
-- **Następny etap:** katalog silników i LLM-ów instalowanych z UI
-  (punkt 4, [`plans/engine-catalog.md`](plans/engine-catalog.md)).
+- **Następny etap:** merge `feat/engine-catalog` do `dev` (gałąź nie jest
+  jeszcze na `origin`) i scenariusze z planu
+  ([`engine-catalog.md`](plans/engine-catalog.md) → Weryfikacja): XTTS-v2
+  z bramką licencji, Ollama z Bielikiem w tłumaczeniu dubbingu PL→EN.
 - Odłożone z planu Workflow: harmonogram, asystent układający workflow z opisu,
   formularze dla innych użytkowników, pliki powyżej 50 MB na uruchomienie.
 - Odłożone z planu Batch i UI
@@ -104,9 +106,10 @@ gotowy i jest w `dev`. Zostało:
   `backend/api/routers/audiobook.py` ma własne wyszukiwanie nagrania głosu);
   w Batch są od B5;
 - etap 2 (silniki): katalog silników i LLM-ów instalowanych przez admina
-  z UI, plan [`plans/engine-catalog.md`](plans/engine-catalog.md). K1–K4
-  i Chatterbox Multilingual gotowe (gałąź `feat/engine-catalog`). Zostało:
-  K5 (Ollama), XTTS-v2, FireRedTTS3, druga fala (K7).
+  z UI, plan [`plans/engine-catalog.md`](plans/engine-catalog.md). K1–K5,
+  Chatterbox Multilingual i XTTS-v2 gotowe (gałąź `feat/engine-catalog`).
+  Zostało: FireRedTTS3 (wstrzymany: wymaga źródła git w manifeście i serwera
+  z 24 GB VRAM, szczegóły w planie), druga fala (K7).
 
 ### 5. Utwardzenie kontenera
 
